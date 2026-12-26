@@ -533,6 +533,17 @@ In force since 2026-12-26, when its migration was applied.
 
 Tested in `tests/db/live-shared.test.ts`, `tests/unit/live-wire.test.ts` and, with two server processes, `tests/auth/workspace-zzzzzzzz-desktop-connector.spec.ts`.
 
+## Adaptive synchronization and overload (P2K.7-R)
+
+- **Same proofs.** Every message still needs the device token; a synchronization checks identity, sequence, account and workspace in its transaction, as before. Every
+  shared live write proves the token and the workspace's connection counter. Live checks in memory last up to 10 minutes only while those writes confirm them;
+  without one for a minute the device is checked at once. A revoked device is refused with its next shared write, at most 4.5 s later.
+- **Watching** is recorded only for a session the database just confirmed as the owner's, per workspace, and expires by itself after 25 s. The connector learns only yes or no.
+- **Announced silence** (`every`) is bounded to 1-600 s and never makes old figures "Live": after 20 s the page says Connected with their time, and Stale once the announced silence is over.
+- **Overload** refuses new connector work before the database is asked. It ends no authorization, and a refused message is sent again from the terminal's own history.
+- **Packed bodies** are unpacked only after the token and rate checks and only up to the size limit of a plain message.
+- **Nothing new in the connector:** no trade function, password, open port or additional address; the source audits are unchanged.
+
 ## Browser and hosting protection (P2K.6)
 
 Built 2026-12-26. No migration, no new package, nothing bought.

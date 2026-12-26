@@ -247,17 +247,20 @@ describe("P2J-R multi-account synchronization (K, L, M, N, AA, AD)", () => {
     expect(await count("SELECT count(*) n FROM app.connector_devices WHERE status = 'revoked' AND account_id = $1", [d.account.id])).toBe(1);
   });
 
-  test("AD: floating-only changes add a snapshot at most every 30 s; a balance change is stored at once", async () => {
+  test("AD: floating-only changes add a snapshot at most every 5 minutes; a balance change is stored at once", async () => {
     const viewer = await newUser();
     const [d] = await connectDesktop(viewer, [await addAccount(viewer)]);
     const snaps = () => count("SELECT count(*) n FROM app.account_snapshots WHERE account_id = $1", [d.account.id]);
     await send(d);
     expect(await snaps()).toBe(1);
     for (const profit of ["11.00", "12.00", "13.00"]) await send(d, { account: { ...money, profit, equity: `500${profit}` } });
-    expect(await snaps()).toBe(1); // within 30 s: prices only, no new row
+    expect(await snaps()).toBe(1); // prices only, no new row
     await send(d, { account: { ...money, balance: "50150.00", equity: "50160.00" } });
     expect(await snaps()).toBe(2);
     await admin.query("UPDATE app.account_snapshots SET observed_at = observed_at - interval '31 seconds' WHERE account_id = $1", [d.account.id]);
+    await send(d, { account: { ...money, balance: "50150.00", equity: "50165.00", profit: "15.00" } });
+    expect(await snaps()).toBe(2); // P2K.7-R: no longer every 30 s
+    await admin.query("UPDATE app.account_snapshots SET observed_at = observed_at - interval '5 minutes' WHERE account_id = $1", [d.account.id]);
     await send(d, { account: { ...money, balance: "50150.00", equity: "50170.00", profit: "20.00" } });
     expect(await snaps()).toBe(3);
   });

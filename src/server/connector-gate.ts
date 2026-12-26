@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 import { PERSONAL } from "@/lib/mode";
 import { enter } from "@/server/concurrency";
 import { bearerToken, noteToken, RATE, sha256, tokenBlocked, tokenKnown, withinLimit } from "@/server/connector-auth";
+import { comeBack, full, Overloaded } from "@/server/connector-load";
 import { answer, clientKey, refuse } from "@/server/connector-route";
 import { noteDenied, takeRate } from "@/server/rate-limit";
 
@@ -38,6 +39,8 @@ export async function deviceGate(
   const hash = sha256(token);
   if (tokenBlocked(hash, client)) return { refusal: refuse(429, "rate", "Too many refused requests. Wait 10 minutes.", DENIED_WAIT) };
   if (!withinLimit(`${rate}:${hash}`, RATE[rate].limit, RATE[rate].windowMs)) return { refusal: refuse(429, "rate", SLOWER, RATE[rate].windowMs / 1000) };
+  // After a start every device is unknown: beyond a short queue they are asked to come back before the database hears of them.
+  if (!tokenKnown(hash) && full("check")) return { refusal: overloaded() };
   const done = enter(`${rate}:${hash}`, atOnce);
   if (!done) return { refusal: refuse(429, "busy", "An earlier message of this connector is still being saved. It retries.", 2) };
   // Accepted devices are never limited by their address: many can share one.
@@ -58,4 +61,12 @@ export async function deviceAnswer(gate: { hash: string; client: string }, resul
   }
   // The connector keeps a refused screenshot and asks again; nothing changes until the owner saved some or freed space.
   return answer(result.status, result.body, result.status === 429 ? 600 : undefined);
+}
+
+const overloaded = () => refuse(503, "busy", "TradeAxis is busy. The connector tries again by itself.", comeBack());
+/** The answer to a message that failed: overload asks to come back later, anything else is reported by name only. */
+export function deviceFailure(what: string, error: unknown, message: string) {
+  if (error instanceof Overloaded) return overloaded();
+  console.error(`connector ${what} failed:`, (error as Error).name);
+  return refuse(503, "unavailable", message, comeBack());
 }

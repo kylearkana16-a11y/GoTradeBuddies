@@ -1,5 +1,7 @@
 import "server-only";
 import { isIP } from "node:net";
+import { promisify } from "node:util";
+import { gunzip } from "node:zlib";
 import { NextResponse, type NextRequest } from "next/server";
 import { LIMITS } from "@/lib/connector/protocol";
 import { readBody } from "@/server/request-body";
@@ -45,16 +47,31 @@ export function clientOf(headers: Pick<Headers, "get">): string {
 /** Largest message of each endpoint, in bytes: an account list or a code never needs the room of a synchronization. */
 export const BODY = { sync: LIMITS.bodyBytes, claim: 64_000, small: 16_000 } as const;
 
-/** Reads at most `limit` bytes and parses JSON. Oversized, slow or malformed bodies are refused without reading on. */
+const unpack = promisify(gunzip);
+
+/**
+ * Reads at most `limit` bytes, packed (gzip, P2K.7-R) or not; and parses JSON. unpacking stops at the same limit. Oversized, slow or malformed
+ * bodies are refused without reading on.
+ */
 export async function readJson(request: NextRequest, limit: number): Promise<{ value: unknown } | { status: number; error: string }> {
   if (!(request.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) return { status: 415, error: "Send JSON." };
+  const encoding = (request.headers.get("content-encoding") ?? "").trim().toLowerCase();
+  if (encoding && encoding !== "identity" && encoding !== "gzip") return { status: 415, error: "Send plain or gzip JSON." };
   const body = await readBody(request, limit);
   if ("refused" in body) {
     return body.refused === "too-large" ? { status: 413, error: "The message is too large." } : { status: 408, error: "The message did not arrive completely." };
   }
   if (!body.bytes.length) return { status: 400, error: "The message is empty." };
+  let bytes = Buffer.from(body.bytes.buffer);
+  if (encoding === "gzip") {
+    try {
+      bytes = await unpack(bytes, { maxOutputLength: limit });
+    } catch (error) {
+      return (error as { code?: string }).code === "ERR_BUFFER_TOO_LARGE" ? { status: 413, error: "The message is too large." } : { status: 400, error: "The message is damaged." };
+    }
+  }
   try {
-    return { value: JSON.parse(Buffer.from(body.bytes.buffer).toString("utf8")) };
+    return { value: JSON.parse(bytes.toString("utf8")) };
   } catch {
     return { status: 400, error: "The message is not valid JSON." };
   }

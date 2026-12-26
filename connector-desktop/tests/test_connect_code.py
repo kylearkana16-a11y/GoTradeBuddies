@@ -318,4 +318,7 @@ def test_live_figures_wait_for_the_first_synchronization(monkeypatch):
     pc.app.command(key("1001"), "sync")
     pc.run(2)
     worker.live()
+    assert Live.sent == []  # the synchronization just now carried the same picture
+    worker.clock = lambda now=worker.clock() + 11: now
+    worker.live()
     assert len(Live.sent) == 1

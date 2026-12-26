@@ -1,0 +1,77 @@
+# Infrastructure costs (P2K.7-R, 2026-12-26)
+
+Planning figures. Nothing here is bought, deployed or billed.
+
+| Kind | What it is |
+|---|---|
+| **Measured** | Requests, statements, rows and processor time of synthetic connectors on one PC: `implementation-plan.md`, "P2K.7-R" |
+| **Extrapolated** | All monthly amounts below: the synchronization rules multiplied by assumed use and by list prices |
+| **Untested** | Hosted latency and capacity, more than 1,000 connectors, real MT5 terminals in numbers, real user behaviour |
+
+## Assumptions
+
+- Vercel Pro (region iad1) and Supabase Pro list prices, read 2026-12-26. Check them again before a decision.
+- Processor time per request: 8 ms for a live message, 44 ms for a synchronization. Deliberately high.
+- 22 market days and 8 weekend days a month; compressed uploads only for connector 1.4.0.
+- **Not included:** taxes, support, marketing, email, domain, code-signing certificate, payment disputes, advertising income.
+
+| | Public testing | Free | Essential | Pro |
+|---|---|---|---|---|
+| Share of registered users | 100 % | 80 % | 14 % | 6 % |
+| Active in a month | 60 % | 35 % | 70 % | 80 % |
+| Accounts per active user | 1.8 | 1 | 2 | 4 |
+| Connector running, hours a day | 16 | 8 | 14 | 24 |
+| Page open, hours a day | 1.5 | 0.4 | 1 | 2.5 |
+| Time with open positions, and how many | 50 %, 6 | 40 %, 3 | 50 %, 5 | 60 %, 8 |
+| Synchronization | adaptive | every 10 min | adaptive | adaptive |
+
+## Public testing: every tester has the Pro functions, no income
+
+| Registered users | Before, a month | After, a month | Saved |
+|---|---|---|---|
+| 100 | $189 | $155 | 18 % |
+| 500 | $805 | $434 | 46 % |
+| 1,000 | $1,559 | $588 | 62 % |
+| 5,000 | $7,739 | $2,472 | 68 % |
+| 10,000 | $15,461 | $4,943 | 68 % |
+
+At 5,000 users and more: about $0.82 per active user and $0.46 per active account. Small numbers save less because the fixed fees dominate.
+
+## Future plans: 80 % Free, 14 % Essential, 6 % Pro
+
+| Registered users | Before | After, with plans | Saved | Income after card fees | Gross margin (infrastructure only) |
+|---|---|---|---|---|---|
+| 100 | $165 | $67 | 59 % | $372 | 82 % |
+| 500 | $487 | $179 | 63 % | $1,862 | 90 % |
+| 1,000 | $911 | $228 | 75 % | $3,725 | 94 % |
+| 5,000 | $4,353 | $1,146 | 74 % | $18,625 | 94 % |
+| 10,000 | $8,689 | $2,290 | 74 % | $37,250 | 94 % |
+
+Card fees: 2.9 % and $0.30 per payment. "With plans" also assumes that detailed snapshots are kept for about a week (planned, not active).
+The paying shares are guesses: at 5,000 users the infrastructure is covered as long as paid income is above about $1,150, or some 60 paying users.
+
+| At 5,000 users | Added cost per active user | Per registered user | Margin on the price after card fees |
+|---|---|---|---|
+| Free | $0.02 | $0.01 | no income |
+| Essential | $0.71 | $0.50 | 97 % |
+| Pro | $2.47 | $1.98 | 93 % |
+
+| Heaviest use by one user, a month | Cost |
+|---|---|
+| Free, 24 h, every 10 minutes | $0.04 |
+| Free, 24 h, adaptive (as in public testing) | $1.50 |
+| Essential, 3 accounts, 24 h | $3.98 |
+| Pro, 8 accounts, 24 h, page open 8 h | $16.81 (before: $44.71) |
+
+## Free plan: what decides whether it pays
+
+- With synchronization every 5-15 minutes it costs almost nothing; with adaptive synchronization it costs up to about 40 times more. The interval must therefore be enforced
+  by the server, not only by the connector.
+- It earns nothing by itself. No advertising income is assumed; it pays only through users who upgrade.
+- Abuse to design against before Phase 3: several free workspaces per person, one MT5 account in several workspaces, repeated Pro trials, scripts that keep pages open.
+- Today an account counts as offline after 180 s without a message. That limit must follow the plan's interval first, or every Free account looks offline.
+
+## What to measure on the real host
+
+Processor time per message, requests per account and day, database size and compute, bandwidth, and the share of refused requests. Replace the assumptions above with those
+figures before prices or limits are decided.

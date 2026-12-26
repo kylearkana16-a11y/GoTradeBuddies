@@ -187,7 +187,7 @@ chart into `MQL5\Files`.
 | Identity guard | Login, server or currency differing from the device's → 409, **Sync failed** with the reason, nothing written. The connector also stops on its own when the terminal switches accounts (one state file and token per login and server) |
 | Closed trades | Deals inserted once by ticket (`trade_deals`, `source = 'sync'`), then the P2I position builder (`reviewDeals`) rebuilds the positions touched: one trade per closed position, `POSITION:<id>`, partial closes = one trade with all deals; netting reversals (`in/out`) refused as in P2I. Deals arriving out of order or twice change nothing |
 | Open positions, orders | Full replacement per message in `open_positions` / `pending_orders` (ticket, symbol, side, volume, prices, SL/TP, MT5 profit and swap, observed time); unchanged rows are not rewritten. Never realized P&L, never in the ledger |
-| Account figures | `account_snapshots` (`source = 'sync'`): balance, equity, credit, floating P&L = `ACCOUNT_PROFIT`, margin, free margin, margin level. Written when they change, or every 15 minutes |
+| Account figures | `account_snapshots` (`source = 'sync'`): balance, equity, credit, floating P&L = `ACCOUNT_PROFIT`, margin, free margin, margin level. Balance or credit change at once, moving prices at most every 5 minutes, hourly otherwise (P2K.7-R) |
 | Balance history | Deposits, withdrawals, credits, charges, corrections and bonuses are stored as broker deals and listed under the account ("Broker balance operations"); never a ledger record |
 | Risk | The connector sends, per opening deal, `OrderCalcProfit` between entry price and the entry SL (and TP) for the deal volume, only when MT5 can compute it reliably (profit currency = account currency, or the deal is under 2 minutes old so today's rate is the entry rate). Trade `original_risk` = Σ over opening deals; `original_reward` likewise. A later SL/TP change never replaces them. Missing = N/A |
 | Events | `trading_events`, unique (account, event key): position opened, TP executed, SL executed, stop out (from `DEAL_REASON`), partial close, full close, connection lost/restored, sync stale. Stored only; no notification center |
@@ -229,6 +229,8 @@ old deals in another profit currency. Rate limits are in-memory (one local serve
    cost one. The connector waited for that answer before it read MT5 again. The earlier "p50 63 ms" was measured with a local database.
 
 **Three separate mechanisms**
+
+The intervals in this section are those of connector 1.3.0; the current ones are under P2K.7-R below.
 
 | What | Where | How often |
 |---|---|---|
@@ -295,6 +297,43 @@ of one process there is one row per account in PostgreSQL (`app.live_pictures`),
 | Cost | $2.50 per million messages, sender and receivers counted; connection limits per plan | No extra service |
 
 It can be reconsidered if polling the database becomes the limit; only `src/server/live-shared.ts` would change.
+
+### P2K.7-R: adaptive synchronization (2026-12-26)
+
+No migration, no formula change, still read-only. The connector (1.4.0) looks at MT5 every second on the PC, which costs no request, and sends only what
+is worth one. TradeAxis answers every message with whether a page of that workspace is open and visible.
+
+| Situation | Regular messages | Before (1.3.0) |
+|---|---|---|
+| Page open, positions open | moving prices every 2 s, unchanged ones confirmed every 10 s | every 1 s, 5 s |
+| Page open, nothing open | every 5 s at most when something changed, else every 10 s | every 2 s, 10 s |
+| No page, positions open, prices moving | every 15 s | every 5 s |
+| No page, nothing open, or a closed market | every 60 s | every 5 to 10 s |
+| Position, order, stop, target or deal appears, changes or goes | at once, whatever the row above says | at once |
+| Paused, disconnected, revoked | nothing | nothing |
+
+- **One message instead of two.** `/sync` (saved, every 60 s and at every trade event) carries the complete picture and replaces a live message. Low-resource
+  mode sends at most every 5 s while a page is open.
+- **Who is watching** comes from `app.live_watchers`: written only for a session the database just confirmed, shared by all processes, gone 25 s after a
+  process or page dies. Hidden tabs close their stream; several tabs of a workspace count as one for the connector.
+- **Opening a page** speeds the connector up with its next message: at most 15 s with open positions, 60 s with none. Until then the page says
+  Connected, not Live, with the time of the figures. The connector announces its longest silence (`every`), so a missing message still turns Stale.
+- **Sync now** travels with the next live message (seconds while a page is open), once per request.
+- **Saved figures.** Moving prices add a snapshot at most every 5 minutes (before: 30 s), hourly when nothing changes, and at once for a balance or credit
+  change. Pages read the newer of the last snapshot and the last accepted message (`account_connections.live_*`), so no figure on a page gets older.
+- **Missed trades.** The history cursor stands still while MT5 has no broker connection. When it returns, and once more a minute later, the last seven days are
+  read again. A position that went without its deal is looked for the same way. Before, a trade closed during a broker outage of more than an hour could stay missing until
+  the connector restarted. Stored deals stay insert-only, so nothing is counted twice.
+- **Overload.** Failures wait 5 s doubling to 5 minutes (30 s to 10 minutes for refusals the owner must solve), times a random 1 to 2, never less than
+  `Retry-After`. A refused live message no longer makes the connector save more often. After a start, accounts begin one after another with a random wait.
+- **Server side** (`src/server/connector-load.ts`): per process 2 device checks, 3 synchronizations and 2 shared writes at a time with short queues; the rest gets 503 and a
+  random `Retry-After` of 3 to 14 s before the database is asked. Messages of one device share one check. A check is one statement (was four) and
+  stays valid while the shared writes, which prove the token and the workspace's connections each time, confirm it.
+- **Packed messages.** From 1 KB on, gzip, once TradeAxis said that it reads it. Unpacking stops at the same 1 MB limit.
+- **Compatibility.** Connector 1.3.0 keeps working at its own pace; 1.4.0 works with an older TradeAxis.
+
+Tests: `connector-desktop/tests/test_live.py`, `tests/unit/adaptive-sync.test.ts`, `tests/db/adaptive-sync.test.ts`. Measurements: `implementation-plan.md`, "P2K.7-R".
+Costs: `infrastructure-costs.md`.
 
 ### P2J-R1: automatic screenshots, Paused, broker precision (2026-12-25)
 

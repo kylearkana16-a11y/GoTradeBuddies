@@ -70,7 +70,8 @@ interface NewestSnapshot {
 export type AccountRow = SavedAccount & { snapshot: NewestSnapshot | null };
 
 /**
- * Adds each account's newest snapshot: the pages show the latest recorded balance and never a history that was not recorded. One indexed
+ * Adds each account's newest recorded figures: the last snapshot, or the figures of the connector's last accepted message when those are
+ * newer (P2K.7-R: moving prices become a snapshot only now and then). Never a history that was not recorded. One indexed
  * lookup per account inside one statement (P2K.3); a relation with `take: 1` reads the whole history of every account to keep one row.
  */
 export async function withSnapshots(db: Db, workspaceId: string, rows: SavedAccount[]): Promise<AccountRow[]> {
@@ -79,8 +80,14 @@ export async function withSnapshots(db: Db, workspaceId: string, rows: SavedAcco
     SELECT a.id AS "accountId", s.observed_at AS "observedAt", s.balance, s.equity, s.margin, s.free_margin AS "freeMargin",
       s.floating_pl AS "floatingPl", s.source
     FROM unnest(${rows.map((r) => r.id)}::uuid[]) AS a(id) CROSS JOIN LATERAL (
-      SELECT * FROM app.account_snapshots n WHERE n.account_id = a.id AND n.workspace_id = ${workspaceId}::uuid
-      ORDER BY n.observed_at DESC, n.created_at DESC LIMIT 1) s`);
+      SELECT * FROM (
+        (SELECT n.observed_at, n.balance, n.equity, n.margin, n.free_margin, n.floating_pl, n.source, n.created_at FROM app.account_snapshots n
+          WHERE n.account_id = a.id AND n.workspace_id = ${workspaceId}::uuid ORDER BY n.observed_at DESC, n.created_at DESC LIMIT 1)
+        UNION ALL
+        SELECT c.live_observed_at, c.live_balance, c.live_equity, c.live_margin, c.live_free_margin, c.live_floating_pl, 'sync', c.live_observed_at
+          FROM app.account_connections c
+          WHERE c.account_id = a.id AND c.workspace_id = ${workspaceId}::uuid AND c.live_observed_at IS NOT NULL AND c.live_balance IS NOT NULL) x
+      ORDER BY x.observed_at DESC, x.created_at DESC LIMIT 1) s`);
   const of = new Map(newest.map((s) => [s.accountId, s]));
   return rows.map((row) => ({ ...row, snapshot: of.get(row.id) ?? null }));
 }

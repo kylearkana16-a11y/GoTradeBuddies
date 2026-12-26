@@ -1353,10 +1353,64 @@ transfer into functions, the database traffic of `/sync` and the growth of saved
 - While the database does not answer, each process shows only what it receives itself.
 - Not tested: a real MT5 terminal, a moving market, a real hosting provider.
 
+## P2K.7-R: adaptive synchronization and start-up protection (2026-12-26)
+
+Connector 1.4.0 and server changes. No migration, new dependency, purchase or deployment; financial formulas, trade records and the read-only MT5 access are unchanged.
+Design: `mt5-integration.md`, "P2K.7-R". Rules: `security.md`. Costs: `infrastructure-costs.md`.
+
+### Measured (synthetic, on the owner's PC)
+
+Real HTTP to three server processes running the app's own route handlers, a local PostgreSQL, virtual connectors following the rules of 1.3.0 ("before") and 1.4.0 ("after").
+Users have 1, 3 or 8 accounts (7:2:1), about 10 % have a page open, half of the accounts have 8 positions with moving prices; 10 % of the accounts open and close
+a trade in the same moment. 60 s per run, start spread over 15 s, one run each. The PC was 71-100 % busy, other programs included. **Not a statement about a hosted system:**
+no Next.js server, Supabase, Vercel, network or real MT5 terminal was involved, and one minute shows no long-term effect.
+
+| Connectors | Requests per account and day | Refused or lost | Synchronization p50 / p95 | Price to page p50 / p95 | Trade event stored p50 / p95 |
+|---|---|---|---|---|---|
+| 10 | 17,400 -> 6,300 | 0 -> 0 | 54 / 261 -> 51 / 182 ms | - | - |
+| 50 | 16,900 -> 5,300 | 0 -> 0 | 51 / 568 -> 50 / 365 ms | 237 / 506 -> 159 / 967 ms | 755 / 912 -> 286 / 367 ms |
+| 100 | 19,100 -> 6,700 | 0 -> 0 | 65 / 308 -> 68 / 425 ms | 120 / 954 -> 254 / 957 ms | 414 / 705 -> 445 / 766 ms |
+| 200 | 20,900 -> 7,800 | 0 -> 0 | 92 / 990 -> 68 / 860 ms | 205 / 897 -> 209 / 1,002 ms | 992 / 1,181 -> 755 / 1,042 ms |
+| 300 | 19,300 -> 6,900 | 0.1 -> 0.07 % | 164 / 1,678 -> 89 / 1,004 ms | 257 / 1,012 -> 260 / 895 ms | 1,232 / 2,490 -> 912 / 1,781 ms |
+| 500 | 18,700 -> 6,900 | 0.03 -> 0.04 % | 848 / 8,578 -> 134 / 1,460 ms | 332 / 1,172 -> 331 / 978 ms | 1,811 / 4,772 -> 1,390 / 1,992 ms |
+| 1,000 | 15,800 -> 7,200 | 5.3 -> 0.5 % | 7,684 / 15,199 -> 144 / 1,303 ms | 858 / 7,665 -> 301 / 1,008 ms | 5,983 / 31,483 -> 1,508 / 16,838 ms |
+
+"Price to page" counts from the moment a message is made; the price itself can be 2 s old while a page is open (before: 1 s).
+The first "before" run with 100 connectors was disturbed by the PC (synchronization p50 8.2 s) and repeated; the table shows the repetition. These runs used 2 places and a queue of 16
+for synchronizations; the final 3 and 40 were measured only in the simultaneous start below.
+
+At 500 connectors, per account and day:
+
+| | Before | After |
+|---|---|---|
+| Database statements | 108,000 | 44,000 |
+| Rows read | 824,000 | 365,000 |
+| Rows written, live table included | 42,000 | 20,400 |
+| Snapshot rows | 1,270 | 46 |
+| Upload | 38 MB | 6.8 MB |
+| Server processor time, all connectors | 0.70 cores | 0.32 cores |
+
+| Special case | Before | After |
+|---|---|---|
+| 200 connectors start in the same second: first success, median / p95 | 7.3 / 10.9 s | 6.7 / 19.6 s; 52 were asked to come back |
+| 15 s without a server, 100 connectors: first success after it, median / p95 | 2 / 12 s | 14 / 35 s |
+| ... trade events right after it stored, median / p95 | 11 / 39 s | 1.5 / 2.3 s |
+| Connector per terminal, page open: processor, requests a minute, upload | 0.42 % of a core, 62, 127 KB | 0.16 %, 31, 20 KB |
+| ... no page open | 0.16 %, 16, 33 KB | 0.10 %, 5, 6 KB |
+| Connector worker memory (synthetic, without the MT5 package) | 21-22 MB | 21-22 MB |
+
+- **Completeness:** in every run each trade event was stored exactly once and each trade built once; no figure reached another user and none arrived out of order.
+- **Price of the change:** after an outage, regular figures return more slowly, because connectors spread out. A page that opens waits up to 15 s (60 s with nothing open) for the first new figure.
+- **Not measured:** more than 1,000 connectors, hours of operation, eight real terminals, a real host.
+
+### Checks
+
+Connector 105 tests, unit 556, database 429, typecheck and lint. New: `tests/unit/adaptive-sync.test.ts`, `tests/db/adaptive-sync.test.ts`, twelve connector tests.
+
 ## Exact next task
 
-**P2K.7:** owner verification with a real MT5 account while the market is open: connect it, watch the live figures, pause, resume, disconnect. Owner
-decisions: idle connector cadence (5 s or 15 s), how long snapshots are kept, the start-up protection. P2K.8 is not started.
+**P2K.7 and P2K.7-R:** owner verification with a real MT5 account while the market is open: install connector 1.4.0, connect, watch the live figures, close the page and
+open it again, open and close a trade, pause, resume, disconnect. Snapshot retention needs its own review (P2K.8, not started).
 
 **P2K.6:** owner verification: start with the launcher, sign in, check the charts, a private image and a PDF in both themes, and preview one MT5
 report. Decide on Cloudflare Turnstile.

@@ -10,7 +10,7 @@ export type WireEvent = LiveEvent | LiveTick;
 
 /** Everything a tick does not carry. */
 const frame = (p: LivePicture) =>
-  JSON.stringify([p.streaming, p.terminalConnected, p.paused, p.orders, p.digits, p.positions.map(({ ticket, symbol, direction, volume, openPrice, openedAt, stopLoss, takeProfit }) =>
+  JSON.stringify([p.streaming, p.terminalConnected, p.paused, p.everyMs ?? null, p.orders, p.digits, p.positions.map(({ ticket, symbol, direction, volume, openPrice, openedAt, stopLoss, takeProfit }) =>
     [ticket, symbol, direction, volume, openPrice, openedAt, stopLoss, takeProfit])]);
 const price = (x: LivePicture["positions"][number]): Price => [x.currentPrice, x.profit, x.swap];
 

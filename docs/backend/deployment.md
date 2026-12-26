@@ -106,7 +106,7 @@ and the EA distributed inside the signed installer.
 
 ## Desktop connector distribution (P2J-R, for P2K/P2L)
 
-The installer is built locally and served from `public/connector/` (git-ignored), so a Vercel deployment would not contain it. Before
+The installer is built locally and served from `public/connector/` (git-ignored), so a Vercel deployment would not contain it. Current connector: 1.4.0 (P2K.7-R), unsigned; never publish it unsigned. Before
 public use: decide where the installer is hosted (for example a GitHub release asset or a build step), set the connector's default server
 address to the production `https://` URL, and decide on code signing (an Authenticode certificate is a paid purchase that needs owner
 approval; unsigned installers show a SmartScreen warning) and on an authenticated update channel. Nothing here is deployed in P2J-R.
@@ -120,5 +120,5 @@ Vercel's figures as read for P2K.1 and P2K.4 on 2026-12-26; verify on the real h
 | Request body 4.5 MB | Files 3 MB, connector messages 1 MB, screenshots 3 MB, reports packed (above), forms 1 MB |
 | Function time 300 s | Routes that wait for a slow sender declare 300 s. The live stream ends after 285 s and the page reconnects |
 | Several server processes | Limits, quotas and sessions are shared in PostgreSQL; live figures too (P2K.7) |
-| Function calls | Connectors cause most of them. Monthly estimate by usage pattern, and the capacity tests: `implementation-plan.md`, "P2K.7". Measure on the real host in P2L |
+| Function calls | Connectors cause most of them. Monthly estimate by usage pattern, and the capacity tests: `infrastructure-costs.md` and `implementation-plan.md`, "P2K.7-R". Measure on the real host in P2L |
 | Caching between users | Personal pages and API answers are `no-store`; only files without user data are cached |

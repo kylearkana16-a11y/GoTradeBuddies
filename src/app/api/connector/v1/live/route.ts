@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { parseBatch } from "@/lib/connector/protocol";
-import { deviceAnswer, deviceGate } from "@/server/connector-gate";
+import { deviceAnswer, deviceFailure, deviceGate } from "@/server/connector-gate";
 import { BODY, readJson, refuse } from "@/server/connector-route";
 import { receiveLive } from "@/server/dal/connector";
 
@@ -20,8 +20,7 @@ export async function POST(request: NextRequest) {
     if ("error" in batch) return refuse(422, "invalid", batch.error);
     return await deviceAnswer(gate, await receiveLive(gate.hash, batch));
   } catch (error) {
-    console.error("connector live failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not check this connector. It tries again.");
+    return deviceFailure("live", error, "TradeAxis could not check this connector. It tries again.");
   } finally {
     gate.done();
   }

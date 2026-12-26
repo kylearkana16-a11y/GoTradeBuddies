@@ -7,13 +7,14 @@ import type { LiveOrder, LivePicture } from "@/lib/connector/live";
 import {
   changeCount, changedSince, content, dropPicture, ordersOf, publishPicture, trustedDevices, watched, type LiveDevice, type TrustedDevice,
 } from "@/server/live-hub";
+import { inPlace } from "@/server/connector-load";
 import { announce, forgetDevices, pause, put, PUT_MS } from "@/server/live-shared";
 import { accountSync, OFFLINE_AFTER_MS, type AccountSync, type DeviceState } from "@/lib/connector/state";
 import { isSupportedZone, parseDecimal, reviewDeals, type ExistingRecords, type PositionItem, type TradeDealRow } from "@/lib/mt5-import";
 import { detectAccount } from "@/lib/mt5-report";
 import { Prisma } from "@/generated/prisma/client";
 import { challengeOf, connectCodeHash, desktopClaimHash, newConnectCode, newDeviceToken, newPairingCode, sha256 } from "@/server/connector-auth";
-import { type ConnectorOwner, livePairings, liveStore, type VerifiedClaims, withConnector } from "@/server/db";
+import { type ConnectorOwner, livePairings, type VerifiedClaims, withConnector } from "@/server/db";
 import { effectiveSwitches, expireCaptures, withdrawRevokedDevices } from "./captures";
 import { audit, type Db, EXPIRED, idleTooLong, inWorkspace, inWorkspaceThenRecheck, RecordError } from "./core";
 import { requireSyncConsent } from "./identity";
@@ -29,13 +30,13 @@ import { accountPlaces, accountsFull } from "./usage";
  * Journal entries, strategies, corrections and files are separate rows that no synchronization writes.
  */
 
-const STALE_SNAPSHOT_MS = 15 * 60_000;
+const STALE_SNAPSHOT_MS = 60 * 60_000;
 /**
- * P2J-R: with open positions equity and floating P&L change on every price, and the desktop connector reports every few seconds. A change
- * of those figures alone adds a snapshot row at most every 30 seconds (about 2,900 rows a day per account with positions open all day,
- * none while flat beyond the 15-minute series); a balance or credit change is always stored at once. Prices are never stored per tick.
+ * With open positions equity and floating P&L change on every price. A change of those figures alone adds a snapshot row at most every 5
+ * minutes (P2K.7-R; about 290 a day per account with positions open all day, before about 2,800), hourly while nothing changes; a balance
+ * or credit change is always stored at once. The newest figures are kept apart (`account_connections.live_*`), so no page shows older ones.
  */
-const FLOATING_SNAPSHOT_MS = 30_000;
+const FLOATING_SNAPSHOT_MS = 5 * 60_000;
 const MAX_PENDING_CODES = 3;
 const BALANCE_TYPES = new Set(["balance", "credit", "charge", "correction", "bonus", "commission", "commission_daily", "commission_monthly",
   "agent_commission_daily", "agent_commission_monthly", "interest", "dividend", "dividend_franked", "tax"]);
@@ -228,13 +229,17 @@ export function disconnectAll(viewer: VerifiedClaims) {
   }).then(() => dropEnded(ended));
 }
 
-/** Asks the account's connector for a full resend at its next message (within about a minute). */
-export function requestSync(viewer: VerifiedClaims, accountId: string) {
-  return inWorkspace(viewer, async (db, workspaceId) => {
+/** Asks the account's connector for a full resend at its next message, which is seconds away while a page is open. */
+export async function requestSync(viewer: VerifiedClaims, accountId: string) {
+  let asked = "";
+  const data = await inWorkspace(viewer, async (db, workspaceId) => {
     const { count } = await db.connectorDevice.updateMany({ where: { workspaceId, accountId, status: "active" }, data: { syncRequestedAt: now() } });
     if (!count) throw new RecordError("invalid", "This account has no approved connector. Connect it first.");
+    asked = workspaceId;
     return connectorDataOf(db, workspaceId);
   });
+  await forgetDevices(asked); // every process reads the request with the device's next live message
+  return data;
 }
 
 /* ---------------- account details: live broker state ---------------- */
@@ -554,8 +559,8 @@ const sameDeal = (stored: Prisma.TradeDealGetPayload<object>, d: SyncDeal) =>
  * on the device (so the page can show Sync failed); it stores no broker data.
  */
 export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error: string }): Promise<ConnectorAnswer> {
-  let after = async () => {}; // what open pages are told, only once the transaction is committed
-  const result = await withConnector("device", tokenHash, async (db, owner) => {
+  let after: () => Promise<boolean | void> = async () => {}; // what open pages are told, only once the transaction is committed; whether one is open
+  const result = await inPlace("sync", () => withConnector("device", tokenHash, async (db, owner) => {
     const [device] = await db.$queryRaw<{ id: string }[]>`SELECT id FROM app.connector_devices WHERE id = ${owner.deviceId}::uuid FOR UPDATE`;
     if (!device) return refuse(401, "revoked", "This connector was revoked. Pair it again in TradeAxis.");
     const d = await db.connectorDevice.findUniqueOrThrow({ where: { id: owner.deviceId } });
@@ -639,7 +644,8 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
       }
     }
 
-    // 1. Account snapshot: a new row only when a figure changed or the last one is 15 minutes old (a series for later equity charts).
+    // 1. Account snapshot: a new row at once when balance or credit changed, every 5 minutes while only prices move, hourly
+    // when nothing does (a series for later equity charts; the newest figures themselves are in step 1b).
     if (batch.account) {
       const a = batch.account;
       const last = await db.accountSnapshot.findFirst({ where: { ...where, source: "sync" }, orderBy: { observedAt: "desc" } });
@@ -660,7 +666,8 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
     // the same message as the open positions it lists whenever the connector sent both together. live_positions_at marks the newest
     // message that carried the complete position list; account figures sampled in a later message keep their own time. Written only
     // when a figure changed, the message carried positions, or the stored time is older than the heartbeat write interval.
-    if (batch.account && connection) {
+    const live: Prisma.AccountConnectionUpdateInput = {};
+    if (batch.account) {
       const a = batch.account;
       const eq = (v: Prisma.Decimal | null, w: string | null) => (v === null ? w === null : w !== null && v.toFixed(2) === money2(w));
       const same = connection.liveBalance !== null && eq(connection.liveBalance, a.balance) && eq(connection.liveEquity, a.equity)
@@ -668,12 +675,10 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
         && eq(connection.liveMarginLevel, a.marginLevel) && eq(connection.liveCredit, a.credit);
       const fresh = connection.liveObservedAt && at.getTime() - connection.liveObservedAt.getTime() < CADENCE.heartbeatWrite * 1000;
       if (!same || batch.positions || !fresh) {
-        await db.accountConnection.update({
-          where: { id: connection.id },
-          data: {
-            liveBalance: a.balance, liveEquity: a.equity, liveFloatingPl: a.profit, liveMargin: a.margin, liveFreeMargin: a.freeMargin,
-            liveMarginLevel: a.marginLevel, liveCredit: a.credit, liveObservedAt: at, ...(batch.positions && { livePositionsAt: at }),
-          },
+        // Written together with the connection status in step 5: one row, one write.
+        Object.assign(live, {
+          liveBalance: a.balance, liveEquity: a.equity, liveFloatingPl: a.profit, liveMargin: a.margin, liveFreeMargin: a.freeMargin,
+          liveMarginLevel: a.marginLevel, liveCredit: a.credit, liveObservedAt: at, ...(batch.positions && { livePositionsAt: at }),
         });
       }
     }
@@ -794,9 +799,10 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
           ...(requested && batch.history?.complete && { syncRequestedAt: null }),
         },
       });
-      await db.accountConnection.update({ where: { id: connection.id }, data: { status: "current", lastSuccessAt: at, cursor } });
+      await db.accountConnection.update({ where: { id: connection.id }, data: { status: "current", lastSuccessAt: at, cursor, ...live } });
     } else {
       await db.connectorDevice.update({ where: { id: d.id }, data: { lastSeq: batch.seq, lastBatchId: batch.batchId } });
+      if (Object.keys(live).length) await db.accountConnection.update({ where: { id: connection.id }, data: live });
     }
     // P2J-R: a run is recorded for history (deals or a history window), not for every few-second refresh of prices and figures.
     if (batch.deals.length > 0 || batch.history !== null) {
@@ -808,23 +814,31 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
     after = async () => {
       if ("error" in batch) return;
       const picture = pictureOf(accountId, zone, batch, at.getTime(), false, ordersOf(owner.workspaceId, accountId));
+      let open: boolean | undefined;
+      const entry = trustedDevices().get(tokenHash);
       if (picture) {
         publishPicture(owner.workspaceId, picture, Date.parse(batch.sentAt));
-        await put(tokenHash, null, picture, owner.workspaceId, Date.parse(batch.sentAt));
+        const answer = await put(tokenHash, null, picture, owner.workspaceId, Date.parse(batch.sentAt));
+        // The store not answering says nothing about pages elsewhere: the connector keeps the pace it has.
+        open = watched(owner.workspaceId) || (answer.outcome === "alone" ? undefined : answer.watched);
+        if (entry && answer.outcome === "stored") entry.put = { at: Date.now(), content: content(picture), elsewhere: answer.elsewhere, watched: answer.watched };
       } else await pause(tokenHash, owner.workspaceId, accountId, false);
+      if (entry && requested && batch.history?.complete) entry.device.syncRequested = undefined;
       // New deals, and a synchronization that works again after a failure: the page still shows Sync failed.
       if (counts.newDeals > 0 || d.lastError !== null) await announce(owner.workspaceId, "records");
+      return open;
     };
     return {
       status: 200,
       body: {
-        ok: true, status: "active", ack: batch.seq, cursor: cursor ?? "", syncRequested: requested && !batch.history?.complete, backfillDone, poll: CADENCE.heartbeat,
+        ok: true, status: "active", ack: batch.seq, cursor: cursor ?? "", syncRequested: requested && !batch.history?.complete, backfillDone, poll: CADENCE.heartbeat, gzip: true,
         // P2J-R1: the screenshot switches the owner consented to for this account; the connector captures nothing else.
         capture: await effectiveSwitches(db, owner.workspaceId, accountId, connection),
       },
     } as ConnectorAnswer;
-  });
-  if (result) await after();
+  }));
+  const open = result ? await after() : undefined;
+  if (result?.status === 200 && typeof open === "boolean") Object.assign(result.body, { watched: open });
   return result ?? refuse(401, "revoked", "This connector is not paired or was revoked. Pair it again in TradeAxis.");
 }
 
@@ -840,6 +854,7 @@ function pictureOf(accountId: string, zone: string, batch: SyncBatch, received: 
   };
   return {
     accountId, receivedAt: new Date(received).toISOString(), streaming, terminalConnected: batch.terminal.connected, paused: false,
+    ...(batch.every && { everyMs: batch.every * 1000 }),
     figures: {
       balance: money2(a.balance), equity: money2(a.equity), floatingPl: money2(a.profit), margin: money2(a.margin), freeMargin: money2(a.freeMargin),
       marginLevel: a.marginLevel === null ? null : money2(a.marginLevel), credit: money2(a.credit),
@@ -864,36 +879,57 @@ function pictureOf(accountId: string, zone: string, batch: SyncBatch, received: 
 }
 
 /**
- * A live message comes every second; its device is not looked up every second. A checked device is checked again after `checkMs` (the
- * current message does not wait for it) and never trusted beyond `trustMs`. Whatever ends or changes a connection calls `forgetDevices`
- * after its commit: this process checks at the next live message, every other one at its next shared write, at most `PUT_MS` later (P2K.7).
+ * A device is not looked up for every live message. Every shared write (at most `PUT_MS` apart, and with every message of a connector that
+ * nobody watches) asks the database whether the token is still active and whether any connection of the workspace changed since the check,
+ * so a check stays good while those writes confirm it: it is repeated after `checkMs` (the current message does not wait for it) and never
+ * used beyond `trustMs`. Without a confirmation for `provedMs`, because the store does not answer, the device is checked at once. Whatever
+ * ends or changes a connection calls `forgetDevices` after its commit (P2K.7).
  */
-const LIVE_TRUST = { checkMs: 30_000, trustMs: 60_000 } as const;
+const LIVE_TRUST = { checkMs: 5 * 60_000, trustMs: 10 * 60_000, provedMs: 60_000 } as const;
 
-async function checkLiveDevice(tokenHash: string): Promise<LiveDevice | ConnectorAnswer> {
+const checks = () => ((globalThis as { tradeAxisChecks?: Map<string, Promise<LiveDevice | ConnectorAnswer>> }).tradeAxisChecks ??= new Map());
+/** One check per device at a time, a few in total: messages that arrive together share it. */
+function checkLiveDevice(tokenHash: string): Promise<LiveDevice | ConnectorAnswer> {
+  const running = checks().get(tokenHash);
+  if (running) return running;
+  const check = inPlace("check", () => readLiveDevice(tokenHash)).finally(() => checks().delete(tokenHash));
+  checks().set(tokenHash, check);
+  return check;
+}
+
+interface LiveDeviceRow {
+  status: string; lastSeenAt: Date | null; pairedAt: Date | null; login: string; serverKey: string; currency: string; accountId: string | null; requested: Date | null;
+  accountLogin: string | null; accountServer: string | null; accountCurrency: string | null; archivedAt: Date | null; zone: string | null; connections: string;
+}
+async function readLiveDevice(tokenHash: string): Promise<LiveDevice | ConnectorAnswer> {
   const before = changeCount();
   const found = await withConnector("device", tokenHash, async (db, owner): Promise<LiveDevice | ConnectorAnswer | null> => {
-    const connections = await liveStore.connections(db, owner.workspaceId);
-    const d = await db.connectorDevice.findUniqueOrThrow({ where: { id: owner.deviceId } });
+    // One statement, so the counter of connection changes and the rows belong to the same moment.
+    const [d] = await db.$queryRaw<LiveDeviceRow[]>`
+      SELECT d.status, d.last_seen_at AS "lastSeenAt", d.paired_at AS "pairedAt", d.mt5_login AS login, d.mt5_server_key AS "serverKey", d.mt5_currency AS currency,
+        d.account_id AS "accountId", d.sync_requested_at AS requested, a.login AS "accountLogin", a.server AS "accountServer", a.currency AS "accountCurrency",
+        a.archived_at AS "archivedAt", c.broker_timezone AS zone, app.live_connections(d.workspace_id)::text AS connections
+      FROM app.connector_devices d
+        LEFT JOIN app.accounts a ON a.id = d.account_id AND a.workspace_id = d.workspace_id
+        LEFT JOIN app.account_connections c ON c.account_id = a.id AND c.workspace_id = a.workspace_id
+      WHERE d.id = ${owner.deviceId}::uuid AND d.workspace_id = ${owner.workspaceId}::uuid`;
     // Revoked between finding its token and reading its row.
-    if (d.status === "revoked") return null;
+    if (!d || d.status === "revoked") return null;
     if (idleTooLong(d, now())) return refuse(401, "expired", EXPIRED);
-    const account = d.accountId ? await db.account.findFirst({
-      where: { id: d.accountId, workspaceId: owner.workspaceId },
-      select: { archivedAt: true, login: true, server: true, currency: true, connection: { select: { brokerTimezone: true } } },
-    }) : null;
-    const zone = account?.connection?.brokerTimezone;
-    if (d.status !== "active" || !d.accountId || !account || account.archivedAt || !zone
-      || account.login.trim() !== d.mt5Login || serverKeyOf(account.server) !== d.mt5ServerKey || account.currency !== d.mt5Currency) {
+    if (d.status !== "active" || !d.accountId || d.accountLogin === null || d.accountServer === null || d.archivedAt || !d.zone
+      || d.accountLogin.trim() !== d.login || serverKeyOf(d.accountServer) !== d.serverKey || d.accountCurrency !== d.currency) {
       return refuse(409, "account", "This connector's account is not ready for live figures.");
     }
-    return { connections, workspaceId: owner.workspaceId, accountId: d.accountId, login: d.mt5Login, serverKey: d.mt5ServerKey, currency: d.mt5Currency, zone };
+    return {
+      connections: d.connections, workspaceId: owner.workspaceId, accountId: d.accountId, login: d.login, serverKey: d.serverKey, currency: d.currency, zone: d.zone,
+      ...(d.requested && { syncRequested: d.requested.toISOString() }),
+    };
   });
   // A connection of this workspace changed meanwhile: what was read may be from before it.
-  if (found && "workspaceId" in found && changedSince(found.workspaceId, before)) return checkLiveDevice(tokenHash);
+  if (found && "workspaceId" in found && changedSince(found.workspaceId, before)) return readLiveDevice(tokenHash);
   const result = found ?? refuse(401, "revoked", "This connector is not paired or was revoked. Pair it again in TradeAxis.");
   if ("body" in result) trustedDevices().delete(tokenHash);
-  else trustedDevices().set(tokenHash, { device: result, at: Date.now(), checking: false, put: trustedDevices().get(tokenHash)?.put });
+  else trustedDevices().set(tokenHash, { device: result, at: Date.now(), proved: Date.now(), checking: false, put: trustedDevices().get(tokenHash)?.put });
   return result;
 }
 
@@ -937,13 +973,30 @@ export async function receiveLive(tokenHash: string, batch: SyncBatch, again = f
       }
       return receiveLive(tokenHash, { ...batch }, true);
     }
-    if (entry) entry.put = { at: received, content: now, elsewhere: answer.elsewhere, watched: answer.watched };
-    return { status: 200, body: { ok: true, shown: shown || again, watched: answer.watched || watched(device.workspaceId) } };
+    const alone = answer.outcome === "alone";
+    if (alone && entry && received - entry.proved > LIVE_TRUST.provedMs) {
+      const checked = await checkLiveDevice(tokenHash);
+      if ("body" in checked) {
+        dropPicture(device.workspaceId, device.accountId);
+        return checked;
+      }
+    }
+    // The store not answering says nothing about pages elsewhere: the connector keeps its pace.
+    const open = alone ? (last?.watched ?? false) : answer.watched;
+    if (entry) {
+      entry.put = { at: received, content: now, elsewhere: alone ? (last?.elsewhere ?? false) : answer.elsewhere, watched: open };
+      if (!alone) entry.proved = received;
+    }
+    return liveAnswer(device, shown || again, open || watched(device.workspaceId));
   }
-  return { status: 200, body: { ok: true, shown, watched: watched(device.workspaceId) || last.watched } };
+  return liveAnswer(device, shown, watched(device.workspaceId) || last.watched);
 }
 
 /** The signed-in owner's workspace, for the live stream. */
+/** `gzip`: packed messages are welcome. `syncRequested`: the owner asked for a synchronization at that time; the connector follows each time once. */
+const liveAnswer = (device: LiveDevice, shown: boolean, open: boolean): ConnectorAnswer =>
+  ({ status: 200, body: { ok: true, shown, watched: open, gzip: true, ...(device.syncRequested && { syncRequested: device.syncRequested }) } });
+
 export const workspaceIdOf = (viewer: VerifiedClaims) => inWorkspace(viewer, async (_db, workspaceId) => workspaceId);
 
 interface PositionValues {

@@ -124,6 +124,8 @@ export interface SyncBatch {
   history: { from: string; to: string; complete: boolean } | null;
   /** P2J-R1: MT5 SYMBOL_DIGITS of symbols in this message, sent when first seen or changed; only what MT5 reported. Display only. */
   symbols: { symbol: string; digits: number }[];
+  /** P2K.7-R: the longest silence, in seconds, until the connector's next message; null from an older connector. */
+  every?: number | null;
 }
 
 export interface PairRequest {
@@ -302,6 +304,8 @@ export function parseBatch(body: unknown): SyncBatch | Fail {
       deals: body.deals === undefined ? [] : list(body.deals, LIMITS.deals, "deals", deal),
       history: null,
       symbols: body.symbols === undefined || body.symbols === null ? [] : list(body.symbols, LIMITS.symbols, "symbols", symbolDigits),
+      every: body.every === undefined || body.every === null ? null
+        : need(Number.isInteger(body.every) && (body.every as number) >= 1 && (body.every as number) <= CADENCE.maximum ? (body.every as number) : null, "Message interval is invalid."),
     };
     if (body.history !== null && body.history !== undefined) {
       const h = body.history;

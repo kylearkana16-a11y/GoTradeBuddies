@@ -68,6 +68,41 @@ def test_ordinary_and_error_answers_are_read_as_before(monkeypatch):
         bad.shutdown()
 
 
+def test_messages_are_packed_only_after_tradeaxis_said_it_reads_them():
+    import gzip
+    import json
+    bodies = []
+
+    def keep(handler):
+        reply(200, b'{"ok":true,"gzip":true}')(handler)
+
+    server, _ = serve(keep)
+    handler = server.RequestHandlerClass
+
+    class Reading(handler):
+        def do_POST(self):
+            bodies.append((self.headers.get("content-encoding"), self.rfile.read(int(self.headers["content-length"]))))
+            keep(self)
+
+    server.RequestHandlerClass = Reading
+    try:
+        client, message = api.Client(f"http://127.0.0.1:{server.server_port}"), {"text": "abc" * 1000}
+        client.post("/x", message), client.post("/x", message), client.post("/x", {"small": 1})
+        assert [b[0] for b in bodies] == [None, "gzip", None]
+        assert json.loads(gzip.decompress(bodies[1][1])) == message and len(bodies[1][1]) < 100
+    finally:
+        server.shutdown()
+
+
+@pytest.mark.parametrize("header, seconds", [("12", 12.0), ("99999", 600.0), ("Wed, 21 Oct 2026 07:28:00 GMT", None), ("-5", None)])
+def test_retry_after_is_read_and_bounded(header, seconds):
+    server, _ = serve(reply(503, b'{"code":"busy"}', **{"retry-after": header}))
+    try:
+        assert api.Client(f"http://127.0.0.1:{server.server_port}").post("/x", {}).retry_after == seconds
+    finally:
+        server.shutdown()
+
+
 def test_the_unused_image_expression_module_is_neither_imported_nor_shipped():
     """P2K.3: PIL.ImageMath has an advisory without a fixed version."""
     root = Path(__file__).resolve().parent.parent

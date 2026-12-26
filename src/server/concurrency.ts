@@ -52,3 +52,6 @@ export async function enterInTurn(key: string, max: number, waiting: number, wai
     if (!queue.length) queues().delete(key);
   }
 }
+
+/** True when `waiting` others already wait for `key`: one more would only make the queue longer. */
+export const crowded = (key: string, waiting: number) => (queues().get(key)?.length ?? 0) >= waiting;
