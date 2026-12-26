@@ -335,6 +335,8 @@ test("sessions are listed and end at once, and the password changes only with th
   await expect(ana.getByRole("alert").filter({ hasText: "current password is incorrect" })).toBeVisible();
   await change(ANA.password, NEXT);
   await expect(ana).toHaveURL("/login?notice=password");
+  // The address can change a moment before the browser loads the page behind it, and that load would interrupt the next one.
+  await expect(() => open(ana, "/login")).toPass({ timeout: 15_000 });
   await signIn(ana, ANA.email, ANA.password);
   await expect(ana.getByRole("alert").filter({ hasText: "incorrect" })).toBeVisible();
   await signIn(ana, ANA.email, NEXT);
