@@ -586,3 +586,16 @@ in the production deployment, so a preview never reaches it. The project's publi
 
 Tested in `tests/unit/browser-security.test.ts`, `turnstile.test.ts`, `import-transfer.test.ts`, `tests/auth/auth.spec.ts` and
 `tests/auth-public/bot-check.spec.ts`. Every browser suite also fails when a page breaks the policy (`tests/e2e/hydrated.ts`).
+
+## Operations (P2K.8)
+
+- **Tables.** `snapshot_rollups` is readable by its own workspace only and writable by nobody through the app role. The six `ops_*` tables have RLS, no policy and no grant: the app reaches them only through
+  fixed functions with a pinned `search_path`.
+- **Scheduler.** `CRON_SECRET` needs 32 characters or more; otherwise the address answers 404. It is compared in constant time, wrong tries are limited per address, and it starts the four database jobs and nothing else.
+- **Operators.** Only the database owner adds one. Everybody else gets 404, signed in or not.
+- **Health check.** `/api/health` is public and says one word.
+- **Privacy.** Figures and logs hold route names, counts, durations and error codes. No user, address, account, amount, token or link. So an alert tells that sign-ins fail unusually often, not whose.
+- **Alerts:** failed sign-ins, pairing attempts, refused connectors, request volume, refused uploads and nearly full workspaces, API errors and slowness, failed imports, uploads and
+  synchronizations, late jobs, backups and cleanup, database size and budget. They are stored and logged; **nobody is notified yet**.
+- **Backups** hold password hashes and every private record: encrypted, signed, in a folder only the current Windows user can open. The key is stored apart.
+- **Limits:** counts of a process that stops are lost for up to a minute. Pages and form actions are not counted, except sign-in.

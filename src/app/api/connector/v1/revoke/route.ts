@@ -2,11 +2,12 @@ import type { NextRequest } from "next/server";
 import { deviceAnswer, deviceGate } from "@/server/connector-gate";
 import { refuse } from "@/server/connector-route";
 import { revokeSelf } from "@/server/dal/connector";
+import { measured } from "@/server/ops/metrics";
 
 /** P2J-R: a connector disconnects itself with its own device token. Records stay; the token never works again. */
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   const gate = await deviceGate(request, { rate: "capture", atOnce: 1, unpaired: "This connector is not paired." });
   if ("refusal" in gate) return gate.refusal;
   try {
@@ -21,3 +22,5 @@ export async function POST(request: NextRequest) {
     gate.done();
   }
 }
+
+export const POST = measured("connector.revoke", handle);

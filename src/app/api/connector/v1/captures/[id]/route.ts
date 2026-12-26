@@ -4,6 +4,7 @@ import { deviceAnswer, deviceGate } from "@/server/connector-gate";
 import { refuse } from "@/server/connector-route";
 import { receiveCapture } from "@/server/dal/captures";
 import { readBody } from "@/server/request-body";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J-R1: the bytes of one authorized screenshot, sent once with its single-use ticket. Read up to the authorized maximum plus one byte;
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handle(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const gate = await deviceGate(request, { rate: "capture", atOnce: 2 });
   if ("refusal" in gate) return gate.refusal;
   try {
@@ -34,3 +35,5 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     gate.done();
   }
 }
+
+export const PUT = measured("connector.capture_bytes", handle);

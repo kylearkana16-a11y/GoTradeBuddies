@@ -61,10 +61,13 @@ export const EDITABLE: Record<string, string[]> = {
 /** Tables the app only reads and adds to. */
 export const CLOSED = ["account_snapshots", "audit_events", "goals", "journal_images", "strategy_accounts", "strategy_images", "sync_runs", "trading_events"];
 
-/** Tables the app only reads (P2K.4): the database owner alone changes limits. usage.test.ts covers its isolation. */
-export const READ_ONLY = ["usage_limits"];
-/** Tables only database functions reach (P2K.4, P2K.5, P2K.7). */
-export const UNREACHABLE = ["account_deletions", "live_pictures", "live_rooms", "live_watchers", "rate_limits", "usage_slots"];
+/** Tables the app only reads: the database owner alone changes limits (P2K.4), a background job alone writes summaries (P2K.8). Their isolation:
+    usage.test.ts and operations.test.ts. */
+export const READ_ONLY = ["snapshot_rollups", "usage_limits"];
+/** Tables only database functions reach (P2K.4, P2K.5, P2K.7, P2K.8). */
+export const UNREACHABLE = [
+  "account_deletions", "live_pictures", "live_rooms", "live_watchers", "ops_alerts", "ops_jobs", "ops_metrics", "ops_operators", "ops_runs", "ops_settings", "rate_limits", "usage_slots",
+];
 /** Records of a user, not of a workspace (P2K.5). Read only to the app role; public-accounts.test.ts covers their isolation. */
 export const PERSONAL_RECORDS = ["user_consents", "user_sessions"];
 

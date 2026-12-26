@@ -144,7 +144,7 @@ jobs:
           docker exec "$db" sh -c 'pg_dump -U postgres -Fc --schema=app -f /tmp/app.dump postgres && createdb -U postgres restore_check &&
             pg_restore -U postgres --no-owner --exit-on-error -d restore_check /tmp/app.dump'
           count=$(docker exec "$db" psql -U postgres -d restore_check -tAc "select count(*) from pg_tables where schemaname = 'app' and tablename <> '_prisma_migrations' and rowsecurity")
-          test "$count" = 38
+          test "$count" = 45
 
   # A personal build with real sign-in, against Supabase's own Auth server and a mail catcher on the runner. No message leaves it.
   auth:
@@ -218,6 +218,15 @@ jobs:
         env:
           TRADEAXIS_REGISTRATION: open
           PLAYWRIGHT_HTML_OPEN: never
+      # P2K.8: encrypted backup, recovery and storage cleanup against Supabase's own Auth tables and Storage server, on synthetic records.
+      - name: Rehearse backup, recovery and cleanup
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y > /dev/null
+          sudo apt-get install -y -qq postgresql-client-17 > /dev/null
+          node tests/ops/rehearsal.mjs --stack
+        env:
+          REHEARSAL_URL: ${{ env.LOCAL_URL }}
+          PG_TOOLS: /usr/lib/postgresql/17/bin
       # Synthetic evidence of the authenticated acceptance: PDFs (A4 and Letter), HTML and CSV exports, database readback and timings.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

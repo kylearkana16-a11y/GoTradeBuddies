@@ -1,6 +1,7 @@
 import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { type Prisma, PrismaClient } from "@/generated/prisma/client";
+import type { Check, Sample } from "@/lib/ops/alerts";
 import { readServerEnv } from "./env";
 
 /** Claims of a session that the server has verified. Never build them from request input. */
@@ -143,6 +144,42 @@ export const liveStore = {
     await client().$queryRaw`SELECT 1 FROM (SELECT app.live_unwatch(${server}::uuid, ${workspaceId}::uuid)) AS r`;
   },
 };
+
+/**
+ * P2K.8 operations (src/server/ops). Every call is one short transaction of its own; the app role cannot read or change the ops_ tables, and
+ * only these functions reach them. `seconds` ends a statement that takes longer than its job may.
+ */
+const bounded = <T>(seconds: number, work: (db: Prisma.TransactionClient) => Promise<T>) =>
+  client().$transaction(async (db) => {
+    await db.$queryRaw`SELECT set_config('statement_timeout', ${String(seconds * 1000)}, true), set_config('TimeZone', 'UTC', true)`;
+    return work(db);
+  }, { timeout: (seconds + 5) * 1000, maxWait: 10_000 });
+export const opsStore = {
+  async begin(job: string, trigger: "schedule" | "manual", dry: boolean) {
+    const [row] = await client().$queryRaw<{ outcome: "started" | "busy" | "disabled" | "waiting" | "unknown"; run: string; seconds: number }[]>`
+      SELECT outcome, run::text, seconds FROM app.ops_begin(${job}, ${trigger}, ${dry})`;
+    return row;
+  },
+  async end(run: string, succeeded: boolean, result: object, code: string | null) {
+    const [row] = await client().$queryRaw<{ held: boolean }[]>`SELECT app.ops_end(${run}::uuid, ${succeeded}, ${JSON.stringify(result)}::text::jsonb, ${code}) AS held`;
+    return row.held;
+  },
+  async count(counts: { m: string; n: number; t: number; p: number }[]) {
+    await client().$queryRaw`SELECT 1 FROM (SELECT app.ops_count(${JSON.stringify(counts)}::text::jsonb)) AS r`;
+  },
+  sample: (seconds: number) => bounded(seconds, async (db) => (await db.$queryRaw<{ s: Sample }[]>`SELECT app.ops_sample() AS s`)[0].s),
+  /** Opens, counts on and closes alerts; returns the new ones. */
+  async check(checks: Check[]) {
+    const [row] = await client().$queryRaw<{ fresh: { kind: string; subject: string; severity: string }[] }[]>`SELECT app.ops_check(${JSON.stringify(checks)}::text::jsonb) AS fresh`;
+    return row.fresh;
+  },
+  expire: (batch: number, dry: boolean, seconds: number) => bounded(seconds, async (db) => (await db.$queryRaw<{ r: OpsCounts }[]>`SELECT app.ops_expire(${batch}::int, ${dry}) AS r`)[0].r),
+  rollup: (batch: number, seconds: number) => bounded(seconds, async (db) => (await db.$queryRaw<{ r: OpsCounts }[]>`SELECT app.ops_rollup_snapshots(${batch}::int) AS r`)[0].r),
+  prune: (batch: number, dry: boolean, seconds: number) => bounded(seconds, async (db) => (await db.$queryRaw<{ r: OpsCounts }[]>`SELECT app.ops_prune_snapshots(${batch}::int, ${dry}) AS r`)[0].r),
+  /** Whether the database answers within three seconds. */
+  reachable: () => bounded(3, (db) => db.$queryRaw`SELECT 1`).then(() => true, () => false),
+};
+type OpsCounts = Record<string, number | boolean>;
 export interface LiveAnswer {
   /** Pages (counted from 1) whose session ended or that never owned the workspace. */
   ended: number[];

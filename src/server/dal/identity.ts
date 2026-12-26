@@ -70,7 +70,7 @@ export async function requireSyncConsent(db: Db, viewer: VerifiedClaims) {
 
 /** Every table with records of a workspace, and the columns that hold a secret or a storage address. Compared with the database in tests. */
 export const EXPORT_TABLES: Record<string, string[]> = {
-  prop_firms: [], accounts: [], account_connections: [], account_snapshots: [], account_symbols: [], sync_runs: [], trades: [], trade_deals: [],
+  prop_firms: [], accounts: [], account_connections: [], account_snapshots: [], snapshot_rollups: [], account_symbols: [], sync_runs: [], trades: [], trade_deals: [],
   strategies: [], strategy_accounts: [], strategy_images: [], journal_entries: [], journal_images: [], ledger_entries: [], payout_settlements: [], goals: [],
   certificates: [], files: ["bucket", "object_key", "write_token_sha256", "client_key"], import_batches: [], import_rows: [], exchange_rates: [],
   open_positions: [], pending_orders: [], trading_events: [], trade_captures: ["content", "upload_token_sha256"],

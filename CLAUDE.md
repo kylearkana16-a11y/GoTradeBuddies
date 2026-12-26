@@ -300,8 +300,12 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
    order or deal never waits. A refusal never makes a connector ask more often: it backs off with jitter and keeps `Retry-After`. Connector work on
    the server goes through `inPlace` (`src/server/connector-load.ts`), so a start with many devices cannot fill the connection pool. Figures nobody
    confirmed for 20 s are never called Live.
-14. Snapshots are not history of record: moving prices add one at most every 5 minutes, a balance or credit change at once. Never delete them or
-   build a retention job without its own approved phase (planned targets: `docs/ROADMAP.md`).
+14. Snapshots are not history of record: moving prices add one at most every 5 minutes, a balance or credit change at once. Never delete them
+   outside the P2K.8 retention job, and never set `ops_settings.snapshot_deletion` without the owner's approval of `docs/backend/data-retention.md`.
+15. Operations (P2K.8; `docs/backend/operations.md`, "Background jobs"): every job goes through `app.ops_begin` / `app.ops_end`, starts disabled and is
+   switched on only by the owner. The app never gets the service role key, `pg_dump` or a backup key: backups and object cleanup are operator scripts in
+   `scripts/ops`. A metric is a fixed name with a number: never an address, id, email, token, URL or private amount. Keep measured, estimated
+   and billed costs apart. New private-file purposes and references must be added to the exclusions in `scripts/ops/cleanup.mjs`.
 
 ## Personal Authentication Rules
 

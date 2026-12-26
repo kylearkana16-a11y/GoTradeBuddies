@@ -111,3 +111,11 @@ Before: the connector sent every look at the prices, and the server decided what
    thin series. Trades come from broker deals only.
 
 The server stays authoritative for identity, authorization, workspace, limits and every stored figure. See `mt5-integration.md`, "P2K.7-R".
+
+## Operations (P2K.8)
+
+1. **Jobs.** A scheduler calls `/api/ops/run` with a secret. PostgreSQL holds schedule, lock, attempts and history (`app.ops_jobs`, `app.ops_runs`), so many callers start one run. A lock is a
+   lease with an end: a server that died loses it, and its late answer is refused. Failures wait longer each time, then stop with an alert.
+2. **Figures.** Routes count in memory (`src/server/ops/metrics.ts`) and add their sums at most once a minute per process. The monitor job adds sizes and device states, then opens and closes alerts.
+3. **Reading.** `/api/ops/status` answers only users in `app.ops_operators`, checked again inside the database. It is the base of a later Founder Dashboard; there is no page.
+4. **Outside the app.** Backups, recovery and removal of stored objects need administrative keys: `scripts/ops`, with the same lock and history.

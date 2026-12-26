@@ -8,6 +8,7 @@ import { importFile } from "@/server/import-run";
 import { fromOwnPage } from "@/server/origin";
 import { readBody } from "@/server/request-body";
 import { currentViewer } from "@/server/session";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2K.6: checks (`preview`) or imports (`confirm`) one MT5 report or CSV file. Raw bytes instead of a server action, whose base64 made a
@@ -27,7 +28,7 @@ function answer<T>(result: Result<T>, status = result.ok ? 200 : STATUS[result.c
 }
 const refuse = (status: number, code: FailureCode, error: string) => answer({ ok: false, code, error: `${error} Nothing was imported.` }, status);
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ step: string }> }) {
+async function handle(request: NextRequest, { params }: { params: Promise<{ step: string }> }) {
   if (!PERSONAL) return refuse(404, "unavailable", "Importing needs the private workspace.");
   if (request.headers.get(IMPORT_HEADER) !== "1" || !fromOwnPage(request)) return refuse(403, "denied", "This request was refused. Reload the page and try again.");
   const viewer = await currentViewer();
@@ -44,3 +45,5 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     }),
   );
 }
+
+export const POST = measured("imports", handle);

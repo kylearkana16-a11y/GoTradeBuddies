@@ -112,6 +112,11 @@ grants to `tradeaxis_app`, 0 browser grants; every existing row unchanged. Order
 works before and after it; the P2K.7 app needs it. Recovery: return the app to P2K.6, then `TradeAxis-backups/rollback-p2k7.sql` (rehearsed;
 restores the exact earlier schema and removes only live pictures, which the next messages would replace anyway).
 
+**Not applied yet:** the P2K.8 migration `20261230000000_operations`, checksum
+`146f57924e9469377cb586333f17ab3ba8d50da89a27229926293f35f5b485cd`. Afterwards 45 tables with RLS, 114 policies, 73 table grants and 222 column UPDATE grants to
+`tradeaxis_app`, 0 browser grants. Order: fresh backup, migration, then the P2K.8 app. The released P2K.7-R app works before and after it; the P2K.8 app needs it. Recovery: return the
+app, then `TradeAxis-backups/rollback-p2k8.sql` (rehearsed; restores the exact earlier schema, and refuses if snapshot details were deleted).
+
 Change a workspace's limits (database owner only; the default row has no workspace):
 
 ```sql
@@ -130,7 +135,32 @@ select
   (select count(*) from auth.users) as users;
 ```
 
+## Background jobs (P2K.8)
+
+| Job | Planned every | Runs in | Does |
+|---|---|---|---|
+| `monitor` | 15 min | app | Sizes, devices, users, checks and alerts |
+| `expire` | 15 min | app | Ends unfinished upload and screenshot reservations, removes expired technical rows |
+| `rollup` | 1 h | app | Makes hourly and daily snapshot summaries |
+| `retention` | 1 day | app | Counts what the policy would remove; removes it only after `snapshot_deletion` is set |
+| `storage_cleanup` | 1 h | `scripts/ops/cleanup.mjs` | Removes unusable stored files |
+| `backup` | 1 day | `scripts/ops/backup.mjs` | `disaster-recovery.md` |
+
+All are **off** after the migration. As the database owner, after approval:
+
+```sql
+UPDATE app.ops_jobs SET enabled = true WHERE job = 'monitor';
+INSERT INTO app.ops_operators (user_id) VALUES ('<user id>');            -- may read /api/ops/status
+UPDATE app.ops_settings SET monthly_budget_usd = 100;                    -- alerts at 50, 75, 90 and 100 %
+UPDATE app.ops_settings SET billed_usd = 61, billed_month = '2027-01-01'; -- from an invoice; replaces the estimate for that month
+```
+
+By hand, with `Authorization: Bearer <CRON_SECRET>`: `/api/ops/run?job=expire&manual=1`, with `&dry=1` to change nothing. This is also how a job that gave up is started again.
+Cleanup: `node scripts/ops/cleanup.mjs --dry --manual` first. Look at `SELECT * FROM app.ops_alerts WHERE resolved_at IS NULL` and the newest rows of `app.ops_runs`.
+
 ## Backups
+
+**Since P2K.8** use `scripts/ops/backup.mjs` once its migration is applied (`disaster-recovery.md`). The commands below stay the way before a migration.
 
 On 2026-12-21 the project listed no backup, and point-in-time recovery was off. Paid options (daily backups, point-in-time recovery) need the
 owner's approval. Until then backups are manual: **before the first real record, before every migration, and weekly while in use.**

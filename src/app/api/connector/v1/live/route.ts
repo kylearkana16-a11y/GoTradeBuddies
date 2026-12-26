@@ -3,6 +3,7 @@ import { parseBatch } from "@/lib/connector/protocol";
 import { deviceAnswer, deviceFailure, deviceGate } from "@/server/connector-gate";
 import { BODY, readJson, refuse } from "@/server/connector-route";
 import { receiveLive } from "@/server/dal/connector";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J-R1-R: the newest account figures, open positions and pending orders of one account, for the live pages only. Same device token and
@@ -10,7 +11,7 @@ import { receiveLive } from "@/server/dal/connector";
  */
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   const gate = await deviceGate(request, { rate: "live", atOnce: 4, unpaired: "This connector is not paired. Pair it in TradeAxis." });
   if ("refusal" in gate) return gate.refusal;
   try {
@@ -25,3 +26,5 @@ export async function POST(request: NextRequest) {
     gate.done();
   }
 }
+
+export const POST = measured("connector.live", handle);

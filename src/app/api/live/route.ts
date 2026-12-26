@@ -7,6 +7,7 @@ import { follow, MAX_STREAMS } from "@/server/live-hub";
 import { openPage } from "@/server/live-shared";
 import { takePlace, takeRate } from "@/server/rate-limit";
 import { currentViewer } from "@/server/session";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J-R1-R: pushes the signed-in owner's live pictures to an open page (server-sent events, one direction, same origin). Nothing is read
@@ -21,7 +22,7 @@ const PING_MS = 15_000;
 const refused = (status: number, retryAfter?: number) =>
   new Response(null, { status, headers: { "cache-control": "no-store", ...(retryAfter !== undefined && { "retry-after": String(retryAfter) }) } });
 
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (!PERSONAL) return refused(404);
   const viewer = await currentViewer();
   if (!viewer) return refused(401);
@@ -87,3 +88,5 @@ export async function GET(request: NextRequest) {
   // no-transform: a compressing server or proxy would hold small messages back.
   return new Response(stream, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store, no-transform", "x-accel-buffering": "no" } });
 }
+
+export const GET = measured("live", handle);

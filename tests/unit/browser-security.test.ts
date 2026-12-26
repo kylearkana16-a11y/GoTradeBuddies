@@ -175,6 +175,18 @@ test("every route under /api checks who asks before anything else", () => {
     const text = readFileSync(`src/app/api/${file}`, "utf8");
     // Codes, pairing and claims are what a connector without a token calls; they are limited per address instead.
     const open = ["connect", "pair", "desktop/claim"].some((p) => file === `connector/v1/${p}/route.ts`);
+    if (file === "health/route.ts") {
+      // For uptime checks without a session: one word, from a cached look at the database.
+      expect(text, file).not.toMatch(/request|searchParams|error\.message/);
+      continue;
+    }
+    if (file === "ops/run/route.ts") {
+      // For a scheduler without a session: nothing is read or started before its secret is compared.
+      expect(text.indexOf("timingSafeEqual(digest("), file).toBeGreaterThan(0);
+      expect(text.indexOf("timingSafeEqual(digest("), file).toBeLessThan(text.indexOf("nextUrl"));
+      expect(text, file).not.toMatch(/access-control-allow/i);
+      continue;
+    }
     expect(text, file).toMatch(file.startsWith("connector/") ? (open ? /takeRate\(/ : /await deviceGate\(/) : /await currentViewer\(\)/);
     expect(text, file).not.toMatch(/access-control-allow/i);
   }

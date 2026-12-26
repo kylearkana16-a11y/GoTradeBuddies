@@ -3,11 +3,12 @@ import { parseStateReport } from "@/lib/connector/capture";
 import { deviceAnswer, deviceGate } from "@/server/connector-gate";
 import { BODY, readJson, refuse } from "@/server/connector-route";
 import { reportState } from "@/server/dal/captures";
+import { measured } from "@/server/ops/metrics";
 
 /** P2J-R1: the connector reports Pause/Resume of one account and its screenshot component's status. Device token only. */
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   const gate = await deviceGate(request, { rate: "capture", atOnce: 2 });
   if ("refusal" in gate) return gate.refusal;
   try {
@@ -23,3 +24,5 @@ export async function POST(request: NextRequest) {
     gate.done();
   }
 }
+
+export const POST = measured("connector.state", handle);

@@ -35,6 +35,7 @@ model UserProfile {
   workspaces  Workspace[]
   consents    UserConsent[]
   sessions    UserSession[]
+  operator      OpsOperator?
 
   @@unique([photoFileId])
   @@map("user_profiles")
@@ -84,6 +85,7 @@ model Workspace {
   usageLimit         UsageLimit?
   liveRoom           LiveRoom?
   liveWatchers       LiveWatcher[]
+  snapshotRollups SnapshotRollup[]
 
   @@index([ownerId])
   @@map("workspaces")
@@ -152,6 +154,7 @@ model Account {
   symbols        AccountSymbol[]
   captures       TradeCapture[]
   livePicture    LivePicture?
+  snapshotRollups SnapshotRollup[]
 
   @@unique([workspaceId, id])
   @@unique([workspaceId, serverKey, login])
@@ -1015,5 +1018,147 @@ model AccountDeletion {
   completedAt DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
 
   @@map("account_deletions")
+  @@schema("app")
+}
+
+/// P2K.8 one row per hour and per day of an account's synchronized snapshots: first, last, lowest and highest figures with their times, and the
+/// inputs of the largest fall. Written only by app.ops_rollup_snapshots; the app reads its own workspace's rows. Never a formula's result.
+model SnapshotRollup {
+  id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId    String    @map("workspace_id") @db.Uuid
+  accountId      String    @map("account_id") @db.Uuid
+  /// hour (UTC) or day (in `zone`, the workspace's reporting time zone when the row was made).
+  grain          String    @db.Text
+  startsAt       DateTime  @map("starts_at") @db.Timestamptz(6)
+  endsAt         DateTime  @map("ends_at") @db.Timestamptz(6)
+  zone           String    @db.Text
+  source         String    @default("sync") @db.Text
+  /// Snapshots this row was made from, and the first and last of them.
+  snapshots      Int       @db.Integer
+  firstAt        DateTime  @map("first_at") @db.Timestamptz(6)
+  lastAt         DateTime  @map("last_at") @db.Timestamptz(6)
+  balanceFirst   Decimal   @map("balance_first") @db.Decimal(20, 2)
+  balanceLast    Decimal   @map("balance_last") @db.Decimal(20, 2)
+  balanceMin     Decimal   @map("balance_min") @db.Decimal(20, 2)
+  balanceMax     Decimal   @map("balance_max") @db.Decimal(20, 2)
+  /// Snapshots with an equity figure; the equity columns are null without one.
+  equitySnapshots Int      @map("equity_snapshots") @db.Integer
+  equityFirst    Decimal?  @map("equity_first") @db.Decimal(20, 2)
+  equityLast     Decimal?  @map("equity_last") @db.Decimal(20, 2)
+  equityMin      Decimal?  @map("equity_min") @db.Decimal(20, 2)
+  equityMinAt    DateTime? @map("equity_min_at") @db.Timestamptz(6)
+  equityMax      Decimal?  @map("equity_max") @db.Decimal(20, 2)
+  equityMaxAt    DateTime? @map("equity_max_at") @db.Timestamptz(6)
+  /// The highest equity before the largest fall by amount within the row, and the lowest after it. Equal when it never fell.
+  fallFrom       Decimal?  @map("fall_from") @db.Decimal(20, 2)
+  fallTo         Decimal?  @map("fall_to") @db.Decimal(20, 2)
+  /// The same for the largest fall by percentage.
+  dropFrom       Decimal?  @map("drop_from") @db.Decimal(20, 2)
+  dropTo         Decimal?  @map("drop_to") @db.Decimal(20, 2)
+  floatingMin    Decimal?  @map("floating_min") @db.Decimal(20, 2)
+  floatingMax    Decimal?  @map("floating_max") @db.Decimal(20, 2)
+  marginMax      Decimal?  @map("margin_max") @db.Decimal(20, 2)
+  marginLevelMin Decimal?  @map("margin_level_min") @db.Decimal(20, 2)
+  creditLast     Decimal?  @map("credit_last") @db.Decimal(20, 2)
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  workspace      Workspace @relation(fields: [workspaceId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  account        Account   @relation(fields: [workspaceId, accountId], references: [workspaceId, id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@unique([accountId, grain, startsAt])
+  @@index([workspaceId, accountId])
+  @@map("snapshot_rollups")
+  @@schema("app")
+}
+
+/// P2K.8 background jobs: schedule and lock. Every schedule starts disabled; only the database owner enables one. No grant (all ops_ tables):
+/// reached only through the app.ops_* functions.
+model OpsJob {
+  job            String    @id @db.Text
+  enabled        Boolean   @default(false) @db.Boolean
+  everySeconds   Int       @map("every_seconds") @db.Integer
+  timeoutSeconds Int       @map("timeout_seconds") @db.Integer
+  maxAttempts    Int       @default(4) @map("max_attempts") @db.Integer
+  /// The run that holds the job until lease_until.
+  runId          String?   @map("run_id") @db.Uuid
+  leaseUntil     DateTime? @map("lease_until") @db.Timestamptz(6)
+  attempts       Int       @default(0) @db.Integer
+  nextAt         DateTime  @default(now()) @map("next_at") @db.Timestamptz(6)
+  lastSuccessAt  DateTime? @map("last_success_at") @db.Timestamptz(6)
+
+  @@map("ops_jobs")
+  @@schema("app")
+}
+
+/// P2K.8 history of job runs: counts and a code, never a name, address, amount or object key.
+model OpsRun {
+  id         String    @id @db.Uuid
+  job        String    @db.Text
+  trigger    String    @db.Text
+  dryRun     Boolean   @map("dry_run") @db.Boolean
+  status     String    @default("running") @db.Text
+  attempt    Int       @db.Integer
+  startedAt  DateTime  @default(now()) @map("started_at") @db.Timestamptz(6)
+  finishedAt DateTime? @map("finished_at") @db.Timestamptz(6)
+  result     Json      @default("{}") @db.JsonB
+  errorCode  String?   @map("error_code") @db.Text
+
+  @@index([job, startedAt(sort: Desc)])
+  @@index([startedAt])
+  @@map("ops_runs")
+  @@schema("app")
+}
+
+/// P2K.8 counters and measurements per hour, for the whole installation. No user, workspace or address.
+model OpsMetric {
+  metric String   @db.Text
+  hour   DateTime @db.Timestamptz(6)
+  n      BigInt
+  total  Decimal  @db.Decimal(30, 3)
+  peak   Decimal  @db.Decimal(30, 3)
+
+  @@id([metric, hour])
+  @@index([hour])
+  @@map("ops_metrics")
+  @@schema("app")
+}
+
+/// P2K.8 alerts. One open alert per kind and subject; it counts how often it was seen.
+model OpsAlert {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind       String    @db.Text
+  subject    String    @db.Text
+  severity   String    @db.Text
+  details    Json      @default("{}") @db.JsonB
+  seen       Int       @default(1) @db.Integer
+  firstAt    DateTime  @default(now()) @map("first_at") @db.Timestamptz(6)
+  lastAt     DateTime  @default(now()) @map("last_at") @db.Timestamptz(6)
+  resolvedAt DateTime? @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([lastAt])
+  @@map("ops_alerts")
+  @@schema("app")
+}
+
+/// P2K.8 one row of settings, changed only by the database owner. `snapshotDeletion` stays false until the owner approves the retention policy.
+model OpsSetting {
+  singleton        Boolean   @id @default(true) @db.Boolean
+  monthlyBudgetUsd Decimal?  @map("monthly_budget_usd") @db.Decimal(12, 2)
+  /// What the providers really billed for `billedMonth`, entered by the owner. Never computed.
+  billedUsd        Decimal?  @map("billed_usd") @db.Decimal(12, 2)
+  billedMonth      DateTime? @map("billed_month") @db.Date
+  snapshotDeletion Boolean   @default(false) @map("snapshot_deletion") @db.Boolean
+
+  @@map("ops_settings")
+  @@schema("app")
+}
+
+/// P2K.8 users who may read the monitoring report. Only the database owner adds one.
+model OpsOperator {
+  userId  String      @id @map("user_id") @db.Uuid
+  addedAt DateTime    @default(now()) @map("added_at") @db.Timestamptz(6)
+  user    UserProfile @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+
+  @@map("ops_operators")
   @@schema("app")
 }
