@@ -94,8 +94,8 @@ every token of this connector and clears them locally. Tray icon: Open, status, 
 ## Settings
 
 TradeAxis address (default `http://localhost:3000`; plain `http` only for this PC, `https` for any other host), positions interval (2–10 s, default 3),
-account interval (5–30 s, default 10), low-resource mode (10 s / 30 s; live figures every 2 s). These
-intervals apply only while TradeAxis does not accept live figures: otherwise prices move every second and are saved every 31 s (mt5-integration.md,
+account interval (5–30 s, default 10), low-resource mode (10 s / 30 s; live figures every 5 s). These
+intervals apply only while TradeAxis does not accept live figures: otherwise the adaptive cadence of P2K.7-R decides (mt5-integration.md,
 "P2J-R1-R"), automatic reconnect, start with Windows (writes or removes the
 `HKCU\...\Run` entry only when you change it), theme. Chart screenshots are set only in the web app. Saved in
 `%LOCALAPPDATA%\TradeAxis Connector\settings.json`.
@@ -119,7 +119,7 @@ intervals apply only while TradeAxis does not accept live figures: otherwise pri
 ## Architecture
 
 - **Excluded module (P2K.3):** Pillow's `ImageMath` has an open advisory with no fixed version. The connector never uses it, so the build leaves
-  it out. This and the P2K.2 redirect fix ship with the next tested installer; the published 1.3.0 is unchanged.
+  it out. This and the P2K.2 redirect fix ship with 1.4.0.
 - **App:** Python 3.12 packaged with PyInstaller (one folder, all dependencies inside) and an Inno Setup 6 installer. UI in tkinter, tray
   via pystray, MT5 data via the official `MetaTrader5` Python package (5.0.6231), which talks to a running terminal over its local IPC.
 - **One process per terminal** (`multiprocessing`, spawn). The MT5 package keeps one terminal connection per process, so separate
@@ -137,7 +137,7 @@ intervals apply only while TradeAxis does not accept live figures: otherwise pri
     server, currency, trade mode and that the account is still active, then activates the device and returns a token once
     (single-use). Other devices of that account are revoked.
   - `POST /api/connector/v1/sync` (unchanged P2J ingestion), `POST /api/connector/v1/revoke` (the connector revokes its own token).
-  - Floating-only changes are stored as a snapshot at most every 30 s; balance changes at once; the 15-minute series is unchanged.
+  - Floating-only changes are stored as a snapshot at most every 5 minutes, balance changes at once, unchanged figures hourly (P2K.7-R).
   - Tokens idle for 90 days are revoked at their next use.
 - **Pages:** synced trades go through the same engine as before, so Overview, Accounts, Account Details, Prop Firms, Calendar, Journal,
   Analytics, Strategies, Monthly Analytics, Reports and charts need no change. Portfolio totals keep Real/Demo apart and disclose stale
@@ -252,3 +252,11 @@ account has its own control file, queue (`%LOCALAPPDATA%\TradeAxis\captures`, 50
 Install stays disabled until TradeAxis has switched capture on for the account. It is never enabled for an Alpha Capital Group Free Trial,
 which the server refuses, or where MT5 reports Expert Advisors disabled (`not_permitted`). A burst beyond the queues is recorded as
 `unavailable: queue_full`; nothing is dropped silently. Details: `automatic-screenshots.md`.
+
+## Connector 1.4.0 (P2K.7-R)
+
+Adaptive synchronization: `mt5-integration.md`, "P2K.7-R". Install it over 1.3.0; authorizations, settings, message numbers and history cursors stay. The window
+looks the same. New in the files: nothing; an account file of 1.3.0 is read as it is, and 1.3.0 can read one of 1.4.0.
+
+- MT5 is still read every second, so a trade event leaves the PC within about a second. Only regular price messages became fewer.
+- After a TradeAxis restart the accounts return spread over several seconds, not all at once.

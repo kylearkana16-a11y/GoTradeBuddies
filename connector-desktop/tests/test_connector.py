@@ -228,7 +228,7 @@ def test_unreachable_tradeaxis_backs_off_then_resends_everything():
     w = worker(fake, rec, [authorize().key], clock=lambda: now[0])
     w.step()
     run = next(iter(w.runs.values()))
-    assert run.failures == 1 and run.next_try >= now[0] + 30 and not load_accounts()[0].backfill_done
+    assert run.failures == 1 and now[0] + 5 <= run.next_try <= now[0] + 10 and not load_accounts()[0].backfill_done
     w.step()
     assert len(rec.messages) == 1  # waiting: no retry storm
     now[0] = run.next_try + 1

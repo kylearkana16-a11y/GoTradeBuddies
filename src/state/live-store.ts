@@ -21,7 +21,7 @@ const subscribe = (listener: () => void) => {
 
 function put(picture: LivePicture, ageMs: number) {
   // The age counts from here on with this browser's clock, so a clock that differs from the server's cannot make old figures look new.
-  entries.set(picture.accountId, { picture, seenAt: Date.now() - ageMs, health: healthOf(ageMs) });
+  entries.set(picture.accountId, { picture, seenAt: Date.now() - ageMs, health: healthOf(ageMs, picture.everyMs) });
 }
 
 /** Applies one stream message. Returns the versions it carried, if any. */
@@ -42,7 +42,7 @@ export function receive(message: WireEvent): LiveVersions | null {
 export function age() {
   let any = false;
   for (const [id, entry] of entries) {
-    const health = healthOf(Date.now() - entry.seenAt);
+    const health = healthOf(Date.now() - entry.seenAt, entry.picture.everyMs);
     if (health === entry.health) continue;
     entries.set(id, { ...entry, health });
     any = true;

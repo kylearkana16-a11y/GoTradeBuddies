@@ -3,6 +3,7 @@ the server can acknowledge, ask for a resend or report an error, never instruct 
 
 from __future__ import annotations
 
+import gzip
 import json
 import ssl
 import threading
@@ -14,6 +15,7 @@ from typing import Callable
 from . import __version__
 
 TIMEOUT = 15
+PACK_FROM = 1_000  # bytes; smaller messages gain nothing from gzip
 MAX_ANSWER = 2_000_000  # bytes; TradeAxis answers with a few hundred
 
 
@@ -28,6 +30,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 class Answer:
     status: int  # HTTP status; 0 = TradeAxis unreachable
     body: dict
+    retry_after: float | None = None  # seconds TradeAxis asked to wait, at most ten minutes
 
     @property
     def ok(self) -> bool:
@@ -41,11 +44,17 @@ class Answer:
 class Client:
     def __init__(self, base_url: str):
         self.base = base_url.rstrip("/")
+        self.packs = False  # TradeAxis said that it reads gzip; an older one never says so and gets plain JSON
         # Windows certificate store; certificates are always verified.
         self.opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl.create_default_context()))
 
     def post(self, path: str, body: dict, token: str | None = None) -> Answer:
-        return self.send("POST", path, json.dumps(body, separators=(",", ":")).encode(), "application/json", token)
+        data = json.dumps(body, separators=(",", ":")).encode()
+        packed = self.packs and len(data) >= PACK_FROM
+        answer = self.send("POST", path, gzip.compress(data, 5) if packed else data, "application/json", token, {"Content-Encoding": "gzip"} if packed else None)
+        if answer.ok or answer.status == 415:
+            self.packs = answer.body.get("gzip") is True
+        return answer
 
     def send(self, method: str, path: str, data: bytes, content_type: str, token: str | None = None, extra: dict | None = None) -> Answer:
         headers = {"Content-Type": content_type, "User-Agent": f"TradeAxisConnector/{__version__}", **(extra or {})}
@@ -58,7 +67,7 @@ class Client:
         except urllib.error.HTTPError as error:
             if 300 <= error.code < 400:
                 return Answer(error.code, {"error": "This address sends the connector somewhere else. Enter the exact TradeAxis address in Settings."})
-            return Answer(error.code, _json(error.read(MAX_ANSWER)))
+            return Answer(error.code, _json(error.read(MAX_ANSWER)), _seconds(error.headers.get("Retry-After")))
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             return Answer(0, {})
 
@@ -121,3 +130,7 @@ def _json(raw: bytes) -> dict:
         return value if isinstance(value, dict) else {}
     except (UnicodeDecodeError, ValueError):
         return {}
+
+
+def _seconds(value: str | None) -> float | None:
+    return float(min(600, int(value))) if value and value.isascii() and value.isdigit() else None

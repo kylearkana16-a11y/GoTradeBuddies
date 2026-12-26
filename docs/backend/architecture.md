@@ -99,3 +99,15 @@ Windows app in `connector-desktop/` (Python, packaged): UI process with a superv
 the terminal through the official MetaTrader5 Python package behind a read-only allow-list and post P2J sync messages over HTTP(S) to
 TradeAxis. Server side: `/connector/authorize` (owner approval), `/api/connector/v1/desktop/claim`, `/sync`, `/revoke`, all through
 `src/server/dal/connector.ts` under RLS (`withConnector`). No new table. See `desktop-connector.md`.
+
+## Adaptive synchronization (P2K.7-R)
+
+Before: the connector sent every look at the prices, and the server decided what to keep. Now the PC does the looking and comparing:
+
+1. The worker of each terminal reads MT5 every second, compares, and sends trade events at once and prices at the pace the situation needs.
+2. The server process that receives a message takes a place for that kind of work (`connector-load.ts`), proves the device, stores what changed and answers with
+   `watched`.
+3. `app.live_pictures` holds the newest picture per account for all processes; `account_connections.live_*` the newest saved figures; `account_snapshots` a
+   thin series. Trades come from broker deals only.
+
+The server stays authoritative for identity, authorization, workspace, limits and every stored figure. See `mt5-integration.md`, "P2K.7-R".

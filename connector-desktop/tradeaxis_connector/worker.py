@@ -32,18 +32,24 @@ from .store import AccountState, Settings, account_key, adopt_state, load_accoun
 
 log = logging.getLogger("tradeaxis")  # configured per process in its entry point (log_setup)
 
-HEARTBEAT = 60  # seconds without any message
+HEARTBEAT = 60  # seconds without a saved message; with nothing open and no page open this is the only regular one
 DEALS_CHECK = 5  # seconds between cheap "new deals?" checks
-DEALS_FORCE = 300  # an incremental history pass at least every 5 minutes
+DEALS_FORCE = 900  # an incremental history pass at least every 15 minutes; new deals are noticed by their count long before
 ORDERS_EVERY = 60
 OFFSET_EVERY = 600
-# P2J-R1-R live figures (memory of TradeAxis only, for open pages). Synchronization (saved in the database) stays separate and slower.
-LIVE_OPEN = 1.0  # seconds between looks at an account with positions or orders while a TradeAxis page is open
-LIVE_FLAT = 2.0  # ... with nothing open, or in low-resource mode
-LIVE_UNWATCHED = 5.0  # ... while no page is open
-LIVE_CONFIRM = (5.0, 10.0)  # an unchanged account is confirmed this often: with something open, flat (the page calls 20 s without a message stale)
-LIVE_SAVE = 31  # while live figures are accepted, moving prices are saved this often (the server keeps at most one snapshot per 30 s)
+# P2K.7-R adaptive cadence. MT5 is read on this PC every second whatever happens (`step`), so a position, order or deal that appears,
+# changes or goes is synchronized at once; only prices wait. TradeAxis says with every answer whether a page is open and visible.
+LOOK = 1.0  # seconds between looks at the prices while a page is open
+LOOK_SLOW = 2.0  # ... with nothing open, or in low-resource mode
+LIVE_OPEN = 2.0  # moving prices go out at most this often while a page is open
+LIVE_FLAT = 5.0  # ... with nothing open, or in low-resource mode
+LIVE_CONFIRM = 10.0  # ... and unchanged ones are confirmed this often (the page calls 20 s without a message stale)
+IDLE_OPEN = 15.0  # no page open: moving prices of open positions
+LIVE_SAVE = 60  # moving prices are saved this often while TradeAxis takes live figures; with nothing open and no page open, HEARTBEAT does it
 LIVE_DEALS_CHECK = 2  # ... and new deals are looked for this often
+SETTLE = 60  # after MT5 got its broker connection back, or a position went without its deal: read the last week once more after this long
+# Trying again: a busy or unreachable TradeAxis soon, a refusal that needs the owner (another account, a wrong clock) slowly.
+RETRY = {"busy": (5, 300), "refused": (30, 600)}  # first wait and longest wait, seconds
 LATER = 2 * 86_400  # history queries end two days after "now", whatever the broker zone
 
 
@@ -62,6 +68,14 @@ def fingerprint(value: Any) -> str:
 def same_account(after: Any, before: Any) -> bool:
     """Login, server and currency are unchanged since `before` was read."""
     return after is not None and (int(after.login), str(after.server), str(after.currency)) == (int(before.login), str(before.server), str(before.currency))
+
+
+def retry_wait(failures: int, kind: str, retry_after: float | None = None) -> float:
+    """Exponential, and spread over a wide window so that connectors which failed together do not come back together. TradeAxis's own
+    Retry-After is the least that is waited."""
+    first, longest = RETRY[kind]
+    wait = min(longest, first * 2 ** (max(1, failures) - 1)) * random.uniform(1, 2)
+    return max(wait, retry_after * random.uniform(1, 1.5)) if retry_after else wait
 
 
 class Reader:
@@ -208,6 +222,14 @@ class AccountRun:
         self.live_ok = False  # TradeAxis accepts live figures (an older one answers 404)
         self.live_failures = 0
         self.watched = True
+        # P2K.7-R
+        self.sync_asked = ""  # the owner's last "synchronize now" that was followed
+        self.broker_ok: bool | None = None  # MT5's own connection to the broker at the last look
+        self.tickets: set[str] = set()  # open positions of the last accepted message
+        self.missing: set[str] = set()  # positions that went without a deal so far
+        self.dealt: set[str] = set()  # positions whose closing deals were accepted since the last look
+        self.recheck_at = 0.0  # one pass over the last week for the missing ones at this time
+        self.again_at = 0.0  # one more pass over the last week at this time
 
 
 class TerminalWorker:
@@ -394,6 +416,10 @@ class TerminalWorker:
         now = self.clock()
         if self.live_client is None or run is None or run.state.paused or run.state.awaiting or not self.reader.attached or now < run.live_next:
             return
+        if not run.last_sent:
+            return  # the first message is a synchronization: it says whether a page is open
+        if not run.watched and not run.live_shape:
+            return  # nothing open and nobody looking: the heartbeat is enough, and `step` notices whatever appears
         token = run.state.device_token()
         if not token:
             return
@@ -414,16 +440,21 @@ class TerminalWorker:
             run.live_next = now + 1
             return
         busy = bool(positions or orders)
-        every = LIVE_FLAT if self.settings.low_resource or not busy else LIVE_OPEN
-        run.live_next = now + (every if run.watched else LIVE_UNWATCHED)
-        shape = fingerprint([[[p["ticket"], p["volume"], p["sl"], p["tp"]] for p in positions], orders])
-        if shape != run.live_shape:
-            self.nudged = bool(run.live_shape)
+        slow = self.settings.low_resource or not busy
+        run.live_next = now + (LOOK_SLOW if slow or not run.watched else LOOK)
+        shape = self.shape_of(positions, orders)
+        news = shape != run.live_shape
+        if news:
+            self.nudged = True  # `step` synchronizes it now
             run.live_shape = shape
-        fp = fingerprint([figures, positions, orders, terminal["connected"]])
-        if fp == run.live_fp and now - run.live_sent < LIVE_CONFIRM[0 if busy else 1] - 0.5:
+        fp = self.live_print(figures, positions, orders, terminal)
+        gap = (LIVE_FLAT if slow else LIVE_OPEN) if run.watched else IDLE_OPEN
+        if fp == run.live_fp:
+            gap = max(gap, LIVE_CONFIRM if run.watched else HEARTBEAT)
+        if not (news and run.watched) and now - run.live_sent < gap - 0.2:
             return
         message = payload.batch(1, now, payload.identity(info), terminal, figures, positions, orders)
+        message["every"] = self.silence(run)
         symbols = sorted({x["symbol"] for x in [*positions, *orders]} & self.reader._known)[:payload.PAGE]
         if symbols:
             message["symbols"] = [{"symbol": s, "digits": self.reader._digits[s]} for s in symbols]
@@ -432,11 +463,33 @@ class TerminalWorker:
             run.live_ok, run.live_failures = True, 0
             run.live_fp, run.live_sent = fp, now
             run.watched = answer.body.get("watched") is not False
+            asked = str(answer.body.get("syncRequested") or "")
+            if asked and asked != run.sync_asked:  # the owner's Sync now, without waiting for the next synchronization
+                run.sync_asked, run.full, self.nudged = asked, True, True
             return
-        # Refused or unreachable: synchronization goes on at its own cadence, and only it decides about the connection and its status.
-        run.live_ok, run.live_fp = False, ""
-        run.live_failures = min(run.live_failures + 1, 5)
-        run.live_next = now + (600 if answer.status in (404, 405) else 2 ** run.live_failures * random.uniform(0.75, 1.25))  # not all connectors in step
+        # Refused or unreachable: synchronization goes on at its own cadence, and only it decides about the connection and its status. Only a
+        # TradeAxis without live figures gets prices saved more often instead: doing that to a busy one would keep it busy.
+        run.live_fp = ""
+        run.live_failures = min(run.live_failures + 1, 7)
+        if answer.status in (404, 405):
+            run.live_ok, run.live_next = False, now + 600
+            run.next_positions = run.next_account = 0.0  # from now on at the faster cadence of a synchronization alone
+        else:
+            run.live_next = now + retry_wait(run.live_failures, "busy", answer.retry_after)
+
+    @staticmethod
+    def silence(run: AccountRun) -> int:
+        """Seconds until the next message at the latest, so a page that opens later knows whether this account is overdue."""
+        return int(LIVE_CONFIRM if run.watched and run.live_ok else HEARTBEAT)
+
+    @staticmethod
+    def shape_of(positions: list[dict], orders: list[dict]) -> str:
+        """What is open, without its moving price; empty when nothing is."""
+        return fingerprint([[[p["ticket"], p["volume"], p["sl"], p["tp"]] for p in positions], orders]) if positions or orders else ""
+
+    @staticmethod
+    def live_print(figures: dict, positions: list[dict], orders: list[dict], terminal: dict) -> str:
+        return fingerprint([figures, positions, orders, terminal["connected"]])
 
     def serve(self, run: AccountRun, info: Any, now: float) -> None:
         state = run.state
@@ -452,6 +505,15 @@ class TerminalWorker:
         server_now = int(now) + offset * 60 if offset is not None else None
         account = payload.account_state(info)
         acc_fp = fingerprint(account)
+        connected = bool(term.connected) if term is not None else False
+        if connected and run.broker_ok is False:
+            # MT5 was cut off from the broker: whatever was closed meanwhile arrives now with times that may be long past, and maybe not at once.
+            run.full, run.again_at = True, now + SETTLE
+        run.broker_ok = connected
+        if run.again_at and now >= run.again_at:
+            run.full, run.again_at = True, 0.0
+        if run.recheck_at and now >= run.recheck_at:
+            run.full, run.recheck_at, run.missing = True, 0.0, set()  # once: a deal MT5 does not have is not asked for again
 
         if shape != run.positions_fp:
             run.next_deals_check = 0  # a position that changed or went has a deal: look now, not at the next check
@@ -460,6 +522,7 @@ class TerminalWorker:
             run.next_deals_check = now + (LIVE_DEALS_CHECK if run.live_ok else DEALS_CHECK)
             deals_due = self.reader.deals_total(run.check_start, (server_now or int(now)) + LATER) != run.deals_seen
         orders = self.reader.orders() if (deals_due or now >= run.next_orders or run.live_ok) else None
+        whole = run.live_ok and orders is not None  # a saved message then carries the complete picture and replaces a live one
         orders_changed = orders is not None and fingerprint(orders) != run.orders_fp
         positions_due = shape != run.positions_fp or (bool(positions) and now >= run.next_positions)
         account_due = (acc_fp != run.account_fp and now >= run.next_account) or now - run.last_sent >= HEARTBEAT
@@ -478,11 +541,19 @@ class TerminalWorker:
         else:
             if not confirmed():
                 return
-            answer = self.send(run, payload.batch(0, now, ident, terminal, account, positions if positions_due else None,
-                                                  orders if orders_changed else None))
+            answer = self.send(run, payload.batch(0, now, ident, terminal, account, positions if positions_due or whole else None,
+                                                  orders if orders_changed or whole else None))
             ok = answer is not None and self.accept(run, answer, now)
         if ok:
+            tickets = {p["ticket"] for p in positions}
+            run.missing = (run.missing | (run.tickets - tickets)) - run.dealt
+            run.dealt = set()
+            run.recheck_at = (run.recheck_at or now + SETTLE) if run.missing else 0.0  # its deal may carry a time before the usual window
+            run.tickets = tickets
             run.positions_fp, run.account_fp = shape, acc_fp
+            if orders is not None:
+                run.live_shape = self.shape_of(positions, orders)
+                run.live_fp, run.live_sent = self.live_print(account, positions, orders, terminal), now
             if orders is not None:
                 run.orders_fp = fingerprint(orders)
                 run.next_orders = now + ORDERS_EVERY
@@ -507,7 +578,8 @@ class TerminalWorker:
         if not confirmed():
             return False
         pages = [deals[i:i + payload.PAGE] for i in range(0, len(deals), payload.PAGE)] or [[]]
-        end = max(server_now or 0, newest, start)
+        # Without its broker connection MT5 cannot know what happened until now: the cursor stays at what is known.
+        end = max((server_now or 0) if terminal["connected"] else 0, newest, start)
         for index, page in enumerate(pages):
             complete = index == len(pages) - 1
             last = max((int(datetime.strptime(d["time"], "%Y.%m.%d %H:%M:%S").replace(tzinfo=timezone.utc).timestamp()) for d in page), default=start)
@@ -515,6 +587,7 @@ class TerminalWorker:
             answer = self.send(run, payload.batch(0, now, ident, terminal, account, positions, orders, page, history))
             if answer is None or not self.accept(run, answer, now):
                 return False
+            run.dealt |= {d["position"] for d in page if d["position"] and d["entry"] != "in"}
             if complete:
                 state.backfill_done = True
                 state.cursor = max(state.cursor, end)
@@ -532,6 +605,7 @@ class TerminalWorker:
         state.seq += 1
         state.save()  # saved before sending, so a restart never reuses a sequence number
         message["seq"] = state.seq
+        message["every"] = self.silence(run)
         # P2J-R1: the broker's own price precision of symbols not yet reported in this session (only digits MT5 reported).
         fresh = sorted(s for s in self.reader._known if s not in run.digits_sent)[:payload.PAGE]
         if fresh:
@@ -550,6 +624,10 @@ class TerminalWorker:
             state.extra["lastSuccess"] = int(now)  # written with the next saved sequence number; shown after a restart
             if answer.body.get("syncRequested"):
                 run.full = True
+            if "watched" in answer.body:  # P2K.7-R: this TradeAxis takes live figures and says whether a page is open
+                if answer.body["watched"] is True and not run.watched:
+                    run.live_next = 0.0
+                run.live_ok, run.watched = True, answer.body["watched"] is True
             switches = answer.body.get("capture")
             if isinstance(switches, dict):  # P2J-R1: exactly what the owner consented to for this account
                 run.capture.entry, run.capture.exit = switches.get("entry") is True, switches.get("exit") is True
@@ -567,7 +645,8 @@ class TerminalWorker:
         if answer.status == 409 and answer.body.get("code") == "sequence":
             state.seq += 1000  # a restored older state file: move past the server's last accepted number
             state.save()
-        self.fail(run, now, answer.error if answer.status else "TradeAxis is unreachable. Retrying.")
+        busy = answer.status in (0, 408, 429) or answer.status >= 500 or answer.body.get("code") == "sequence"
+        self.fail(run, now, answer.error if answer.status else "TradeAxis is unreachable. Retrying.", "busy" if busy else "refused", answer.retry_after)
         return False
 
     # ---------- P2J-R1: pause reporting and screenshots ----------
@@ -633,11 +712,18 @@ class TerminalWorker:
             else:
                 cs.backoff = now + 60
 
-    def fail(self, run: AccountRun, now: float, detail: str) -> None:
-        run.failures = min(run.failures + 1, 6)
-        run.next_try = now + min(600, 15 * 2 ** run.failures) + random.uniform(0, 15)  # exponential backoff with jitter, at most 10 min
-        run.full = True
+    def fail(self, run: AccountRun, now: float, detail: str, kind: str = "busy", retry_after: float | None = None) -> None:
+        run.failures = min(run.failures + 1, 8)
+        run.next_try = now + retry_wait(run.failures, kind, retry_after)
+        # The cursor moves only with accepted messages, so the next pass brings everything missed; the whole week again is not needed.
+        run.next_deals = 0.0
         self.set(run, "failed" if run.failures > 1 else "retrying", detail)
+
+    def stagger(self) -> None:
+        """A PC that starts, or one that starts together with many others, does not send everything in one moment: each account begins after
+        a short random wait, one after another."""
+        for i, run in enumerate(self.runs.values()):
+            run.next_try = self.clock() + i + random.uniform(0, 3)
 
     def run_forever(self, commands: "queue.Queue | Any") -> None:
         import multiprocessing
@@ -668,6 +754,7 @@ def run_terminal(path: str, keys: list[str], settings: Settings, commands: Any, 
     log.info("worker for %s starting with %d account(s)", path, len(keys))
     try:
         worker = TerminalWorker(path, keys, settings, report=statuses.put)
+        worker.stagger()
         log.info("worker for %s serves %d authorized account(s)", path, len(worker.runs))
         worker.run_forever(commands)
     except Exception:

@@ -2,6 +2,7 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import type { LivePicture } from "@/lib/connector/live";
 import { liveStore, type VerifiedClaims } from "@/server/db";
+import { inPlace, Overloaded } from "@/server/connector-load";
 import * as hub from "@/server/live-hub";
 import { withTimeout } from "@/server/rate-limit";
 
@@ -42,7 +43,8 @@ async function ask<T>(work: () => Promise<T>): Promise<T | null> {
   try {
     return await withTimeout(work());
   } catch (error) {
-    failed(error);
+    // No place in time is this process being busy, not the store being away.
+    if (!(error instanceof Overloaded)) failed(error);
     return null;
   }
 }
@@ -58,10 +60,10 @@ const bothFirst = (error: unknown) => /23505|live_pictures_workspace_id_account_
 /** Hands a picture to the other processes. "alone": the store did not answer. */
 export async function put(tokenHash: string, expected: string | null, picture: Omit<LivePicture, "changedAt">, workspaceId: string, sentAt: number) {
   const store = () => liveStore.put(tokenHash, expected, state().server, { ...picture, changedAt: picture.receivedAt }, new Date(sentAt));
-  const answer = await ask(() => store().catch((error: unknown) => {
+  const answer = await ask(() => inPlace("share", () => store().catch((error: unknown) => {
     if (bothFirst(error)) return store();
     throw error;
-  }));
+  })));
   if (!answer) return { outcome: "alone" as const, watched: false, elsewhere: false };
   if (answer.outcome === "stored" && answer.saved) hub.noteShared(workspaceId, picture.accountId, sentAt, answer.saved, answer.known_digits);
   return answer;

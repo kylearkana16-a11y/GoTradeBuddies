@@ -102,6 +102,7 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2K.5 | Public registration, email verification, password recovery, onboarding, profile, consent records, sessions, data export and account deletion. Registration stays closed on the official project until P2L | **Released 2026-12-26** (PR #53). Migration `20261228000000_public_onboarding` owner-approved and applied, every existing row unchanged. Registration stays closed. **Ready for owner verification.** Details: `docs/backend/implementation-plan.md`, "P2K.5" |
 | P2K.6 | Browser protections, request origins, compact report transfer, bot check (built, off), hosted settings, local launcher | **Built 2026-12-26** (PR #54), no migration, no new dependency, no formula change. **Ready for owner verification.** Details: `docs/backend/implementation-plan.md`, "P2K.6" |
 | P2K.7 | Live MT5 figures shared by every server process: one overwritten picture per account in PostgreSQL behind the existing private stream. Supabase Realtime was evaluated first and not chosen | **Released 2026-12-26** (PR #55). Migration `20261229000000_shared_live_pictures` owner-approved and applied, every existing row unchanged. **Ready for owner verification**; real-terminal and real-host tests pending. Details: `docs/backend/implementation-plan.md`, "P2K.7" |
+| P2K.7-R | Adaptive MT5 synchronization, start-up protection, lower infrastructure cost: connector 1.4.0, no migration | **Built 2026-12-26** on `feat/p2k7r-adaptive-sync`. Real-market acceptance pending. Details: `docs/backend/implementation-plan.md`, "P2K.7-R"; costs: `docs/backend/infrastructure-costs.md` |
 | P2K.8 and later | Remaining public-readiness steps | Not started; each needs separate owner approval |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
@@ -120,9 +121,9 @@ the personal authentication settings, the official Supabase project and the Gmai
 
 ## Future brand (owner decision, 2026-12-26)
 
-**TraderBuddies** is the approved future brand and **gotraderbuddies.com** the proposed domain. This is a direction only: the product, code, emails,
-installer and documents stay TradeAxis until the owner approves a rebranding phase. Nothing is configured for the domain. Phase 3
-stays on hold.
+**GoTradeBuddies** is the final brand and **gotradebuddies.com** the final domain (this replaces the earlier TraderBuddies proposal). This is a
+direction only: the product, code, emails, installer and documents stay TradeAxis until the owner approves a rebranding phase. Nothing is
+configured for the domain. Phase 3 stays on hold.
 
 ## Public testing access and future pricing
 
@@ -134,8 +135,41 @@ Permanent owner decision, 2026-12-26.
 - No payment, checkout, card, feature lock, automatic charge or trial expiry during public testing.
 - Profile and ranking visibility is private by default. Public profiles and leaderboards belong to Phase 3 (on hold); none exists today, and a
   user's profile can be read only by that user.
-- **Provisional proposal, Phase 3 only (on hold):** Free $0, Essential $14.99 and Pro $29.99 a month, a 7-day Pro trial, account and
-  synchronization limits per tier, optional account, storage and VPS add-ons. Prices and entitlements wait for measured infrastructure costs.
+- No payment information is asked for. The 100 MB workspace storage, the 8-account limit and the upload and import limits stay on.
+
+### Subscription plans (approved strategy, Phase 3, on hold)
+
+Owner decision, 2026-12-26. Documentation only: nothing here is built, billed or enforced, and the code has no plan, price or lock.
+
+| | Free | Essential | Pro |
+| --- | --- | --- | --- |
+| Price a month | $0 | $14.99 | $29.99 |
+| MT5 accounts | 1 | 3 | 8 |
+| Synchronization | Regular, every 5 to 15 minutes | Enhanced | Near real-time, adaptive (P2K.7-R) |
+| Analytics | Basic | Advanced | Full |
+| Portfolio folders | 1 | 5 | Multiple |
+| Storage | 10 MB | 100 MB | 500 MB |
+| Automatic screenshots | Locked | Limited | Yes, with broker permission and the user's consent |
+| Advertising | Yes | No | No |
+
+- 14-day Pro trial (replaces the earlier 7 days), with protection against repeated trials.
+- No automatic charge without explicit consent.
+- A downgrade keeps every existing record.
+- Entitlements and quotas are enforced by the server, never by the page or the connector alone.
+- Security and privacy protections are the same on every plan.
+- Costs, margins and abuse risks per plan: `docs/backend/infrastructure-costs.md`.
+
+### Snapshot retention (planned, not active)
+
+| Data | Planned time |
+| --- | --- |
+| Detailed intraday snapshots | 7 days |
+| Hourly aggregates | 90 days |
+| Daily performance summaries | Long-term |
+| Closed trades, journal entries, financial records | Kept, subject to the approved account-deletion and retention policies |
+
+Planning targets only. No cleanup exists and no record is deleted. Building it needs its own review in P2K.8. An aggregate is a new row computed from
+snapshots; it never changes a trade, a ledger entry or a total, because no financial figure is computed from snapshot history today.
 
 ## Deferred to the backend phases
 

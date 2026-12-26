@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { parseBatch } from "@/lib/connector/protocol";
-import { deviceAnswer, deviceGate } from "@/server/connector-gate";
+import { deviceAnswer, deviceFailure, deviceGate } from "@/server/connector-gate";
 import { BODY, readJson, refuse } from "@/server/connector-route";
 import { ingestBatch } from "@/server/dal/connector";
 
@@ -20,8 +20,7 @@ export async function POST(request: NextRequest) {
     if ("error" in body) return refuse(body.status, "invalid", body.error);
     return await deviceAnswer(gate, await ingestBatch(gate.hash, parseBatch(body.value)));
   } catch (error) {
-    console.error("connector sync failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not save this message. The connector retries it.");
+    return deviceFailure("sync", error, "TradeAxis could not save this message. The connector retries it.");
   } finally {
     gate.done();
   }

@@ -27,6 +27,8 @@ export interface LivePicture {
   streaming: boolean;
   terminalConnected: boolean;
   paused: boolean;
+  /** P2K.7-R: the longest silence the connector announced until its next message; absent or null from an older one. */
+  everyMs?: number | null;
   figures: LiveFigures;
   positions: LivePosition[];
   orders: LiveOrder[];
@@ -41,13 +43,18 @@ export type LiveEvent =
   | { type: "versions"; versions: LiveVersions };
 export interface LiveVersions { records: string; captures: string }
 
-/** The connector confirms an unchanged account at least every 10 s, so this long without a message is no longer live. */
+/** While a page is open the connector confirms an unchanged account every 10 s, so this long without a message is no longer live. */
 export const STALE_AFTER_MS = 20_000;
 /** Without a price change for this long the page says so (closed or quiet market); the connection itself is still live. */
 export const QUIET_AFTER_MS = 60_000;
 
-export type LiveHealth = "live" | "stale" | "offline";
-export const healthOf = (ageMs: number): LiveHealth => (ageMs > OFFLINE_AFTER_MS ? "offline" : ageMs > STALE_AFTER_MS ? "stale" : "live");
+/** A message may be this late before an announced silence counts as too long. */
+const LATE_MS = 15_000;
+
+/** "resting": no longer live, but within the silence the connector announced while no page was open (P2K.7-R). */
+export type LiveHealth = "live" | "resting" | "stale" | "offline";
+export const healthOf = (ageMs: number, everyMs?: number | null): LiveHealth =>
+  ageMs <= STALE_AFTER_MS ? "live" : ageMs > OFFLINE_AFTER_MS ? "offline" : everyMs && everyMs > STALE_AFTER_MS && ageMs <= everyMs + LATE_MS ? "resting" : "stale";
 
 /**
  * The connection state a page shows: the saved state (`sync`) corrected by a streaming picture. "Live" needs a message within
@@ -64,5 +71,7 @@ export function liveSync(sync: AccountSync, picture: LivePicture | undefined, he
   if (health === "offline") return out("offline", SYNC_LABEL.offline, "The connector has not reported recently. MT5 or the PC may be closed.");
   if (health === "stale") return out("stale", SYNC_LABEL.stale, "No new message from the connector for more than 20 seconds.");
   if (!picture.terminalConnected) return out("stale", SYNC_LABEL.stale, "MT5 reports no connection to the broker.");
+  // Just opened: the connector learns with its next message that somebody looks. Until then the figures carry their time and are not called live.
+  if (health === "resting") return out("connected", SYNC_LABEL.connected);
   return out("connected", "Live");
 }

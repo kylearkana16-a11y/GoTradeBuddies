@@ -295,6 +295,13 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
 12. Live figures on several servers (P2K.7; `docs/backend/mt5-integration.md`): one overwritten, unlogged row per account, reached only through
    `app.live_*` and `src/server/live-shared.ts`. Never store a price movement as history, never keep live state in one process only, and never
    give the browser a Supabase key or channel for it.
+13. Adaptive synchronization (P2K.7-R; `docs/backend/mt5-integration.md`): the connector reads MT5 every second on the PC and decides there what is
+   worth a request. Prices wait for the cadence (2 s with a page open, 15 s without, 60 s with nothing open); a new, changed or closed position,
+   order or deal never waits. A refusal never makes a connector ask more often: it backs off with jitter and keeps `Retry-After`. Connector work on
+   the server goes through `inPlace` (`src/server/connector-load.ts`), so a start with many devices cannot fill the connection pool. Figures nobody
+   confirmed for 20 s are never called Live.
+14. Snapshots are not history of record: moving prices add one at most every 5 minutes, a balance or credit change at once. Never delete them or
+   build a retention job without its own approved phase (planned targets: `docs/ROADMAP.md`).
 
 ## Personal Authentication Rules
 
@@ -342,8 +349,8 @@ Full plan: `docs/backend/deployment.md`.
 5. No paid service without the owner's approval.
 6. Public testing access (permanent owner decision, 2026-12-26): during P2L every registered tester gets every implemented function free, at
    the planned Pro level, up to the 8-account limit. The P2K.4 limits and all security rules stay on. Never add a payment, checkout, card
-   request, feature lock, automatic charge or trial expiry. Free, Essential and Pro prices are provisional and belong to Phase 3 (on hold):
-   `docs/ROADMAP.md`, "Public testing access and future pricing".
+   request, feature lock, automatic charge or trial expiry. Free, Essential and Pro belong to Phase 3 (on hold):
+   `docs/ROADMAP.md`, "Subscription plans".
 7. Profile and ranking visibility is private by default (permanent owner decision, 2026-12-26). Public profiles and leaderboards belong to
    Phase 3 (on hold).
 8. Never open registration before every line of `docs/backend/deployment.md`, "Launch gates", is verified.
@@ -363,12 +370,12 @@ Full plan: `docs/backend/deployment.md`.
    repository secrets. CI uses only the disposable database on the runner. Never expose production credentials to a pull request workflow.
    Secret scanning and push protection are on. Dependabot alerts and security updates are on (2026-12-24).
 4. Phase 3 remains on hold. Local-first MT5 synchronization remains approved.
+5. This change authorizes no production deployment, database change, migration, registration change, paid service or new phase.
 
 ## Future Brand (owner decision, 2026-12-26)
 
-TraderBuddies is the approved future brand, gotraderbuddies.com the proposed domain. Do not rename anything until the owner approves a
+GoTradeBuddies is the final brand, gotradebuddies.com the final domain (replaces TraderBuddies). Do not rename anything until the owner approves a
 rebranding phase (`docs/ROADMAP.md`, "Future brand").
-5. This change authorizes no production deployment, database change, migration, registration change, paid service or new phase.
 
 ## Git and Release Rules
 

@@ -27,9 +27,12 @@ interface Room {
 }
 /** A device whose live messages are accepted without asking the database each time (rules: `receiveLive` in dal/connector.ts). */
 /** `connections`: the shared counter of connection changes that the check was based on. */
-export interface LiveDevice { connections: string; workspaceId: string; accountId: string; login: string; serverKey: string; currency: string; zone: string }
+export interface LiveDevice { connections: string; workspaceId: string; accountId: string; login: string; serverKey: string; currency: string; zone: string;
+  /** When the owner last asked for a synchronization that is still open. */
+  syncRequested?: string }
 /** `put`: the last message written for the other processes. `elsewhere`, `watched`: whether pages were open then, there or anywhere. */
-export interface TrustedDevice { device: LiveDevice; at: number; checking: boolean; put?: { at: number; content: string; elsewhere: boolean; watched: boolean } }
+/** `proved`: when the database last confirmed this device, by a check or by a shared write that found nothing changed since the check. */
+export interface TrustedDevice { device: LiveDevice; at: number; proved: number; checking: boolean; put?: { at: number; content: string; elsewhere: boolean; watched: boolean } }
 interface Hub {
   boot: string;
   rooms: Map<string, Room>;
@@ -112,7 +115,10 @@ export function publishPicture(workspaceId: string, picture: Omit<LivePicture, "
   const next: LivePicture = { ...picture, digits: digitsOf(old?.picture, picture), changedAt: picture.receivedAt };
   if (old && content(old.picture) === content(next)) next.changedAt = old.picture.changedAt;
   // An ordinary synchronization between two live messages does not end the stream.
-  if (old?.picture.streaming && now - old.at < STALE_AFTER_MS) next.streaming = true;
+  if (old?.picture.streaming && now - old.at < STALE_AFTER_MS) {
+    next.streaming = true;
+    next.everyMs ??= old.picture.everyMs;
+  }
   r.pictures.set(picture.accountId, { picture: next, sentAt, at: now, version: old?.version, fed: old?.fed ?? 0 });
   send(r, { type: "live", account: next, ageMs: 0 });
   return true;
@@ -160,6 +166,7 @@ export function knownVersions(workspaceIds: Iterable<string>): Record<string, st
 /** The database keeps JSON in an order of its own; pictures are compared as text, so they get the order of `pictureOf` back. */
 const ordered = (p: SharedPicture["picture"] & object, digits: Record<string, number>): LivePicture => ({
   accountId: p.accountId, receivedAt: p.receivedAt, changedAt: p.changedAt, streaming: p.streaming, terminalConnected: p.terminalConnected, paused: p.paused,
+  ...(p.everyMs && { everyMs: p.everyMs }),
   figures: {
     balance: p.figures.balance, equity: p.figures.equity, floatingPl: p.figures.floatingPl, margin: p.figures.margin, freeMargin: p.figures.freeMargin,
     marginLevel: p.figures.marginLevel, credit: p.figures.credit,
