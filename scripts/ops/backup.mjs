@@ -298,12 +298,17 @@ async function restore() {
     const { env, done } = toolEnv(into);
     try {
       for (const name of Object.keys(PARTS).filter((n) => manifest.files[`${n}.enc`])) {
-        const extra = name.endsWith("-schema") ? ["--no-privileges"] : name.startsWith("app") ? [] : ["--disable-triggers"];
+        const extra = name.endsWith("-schema") ? ["--no-privileges"] : [];
+        // Supabase's own triggers must not run on recovered rows. References are still checked, and no superuser is needed.
+        const named = PARTS[name].filter((a) => a.startsWith("--table=")).map((a) => a.slice(8));
+        const quiet = (await db.query("SELECT t FROM unnest($1::text[]) t WHERE to_regclass(t) IS NOT NULL", [named])).rows.map((r) => r.t);
+        for (const table of quiet) await db.query(`ALTER TABLE ${table} DISABLE TRIGGER USER`);
         const { child, ended } = start("pg_restore", ["--no-owner", "--exit-on-error", ...extra, `--dbname=${into.database}`], env, ["pipe", "ignore", "pipe"]);
         await Promise.all([unseal(join(path, `${name}.enc`), k.seal, `${manifest.id}/${name}`, child.stdin).catch((error) => {
           // pg_restore stopping early closes its input; its own message says why.
           if (error.code !== "EPIPE" && error.code !== "EOF") throw error;
         }), ended]);
+        for (const table of quiet) await db.query(`ALTER TABLE ${table} ENABLE TRIGGER USER`);
       }
     } finally {
       done();
