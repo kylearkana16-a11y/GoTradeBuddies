@@ -185,7 +185,13 @@ async function create() {
       for (const old of readdirSync(path).filter((n) => /^tradeaxis-\d{8}T\d{6}Z\.partial$/.test(n))) {
         if (locked || Date.now() - statSync(join(path, old)).mtimeMs > 6 * 3_600_000) rmSync(join(path, old), { recursive: true });
       }
-      const id = `tradeaxis-${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`;
+      const nameNow = () => `tradeaxis-${new Date().toISOString().replace(/[-:]|\.\d+/g, "")}`;
+      let id = nameNow();
+      // A small backup takes less than a second: wait for a name of its own.
+      while (existsSync(join(path, id))) {
+        await new Promise((r) => setTimeout(r, 200));
+        id = nameNow();
+      }
       const work = join(path, `${id}.partial`);
       mkdirSync(work, { mode: 0o700 });
       await db.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");

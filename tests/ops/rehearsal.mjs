@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -99,7 +99,16 @@ try {
   const storage = createClient(env().NEXT_PUBLIC_SUPABASE_URL, env().SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }).storage.from("workspace-files");
   const put = async (name, bytes) => assert.equal((await storage.upload(name, new Blob([bytes], { type: "image/png" }), { contentType: "image/png" })).error, null);
   const stored = async () => new Set((await db.query("SELECT name FROM storage.objects")).rows.map((r) => r.name));
-  const others = await stored();
+  // The sign-in tests leave files of their own on the shared stack: what is unusable goes first, and the rest is the starting point.
+  const foreign = { missing: 0, size: 0 };
+  if (stack) {
+    await db.query("SELECT app.ops_expire(200, false)");
+    const slate = await run("cleanup", ["--manual"]);
+    const found = JSON.parse(slate.text.match(/cleanup: (\{.*\})/)?.[1] ?? assert.fail(slate.text));
+    console.log(`starting point: ${JSON.stringify(found)}`);
+    Object.assign(foreign, { missing: found.readyWithoutObject, size: found.readyWithOtherSize });
+  }
+  const others = new Set((await db.query("SELECT o.name FROM storage.objects o JOIN app.files f ON f.object_key = o.name WHERE f.status = 'ready'")).rows.map((r) => r.name));
 
   // ---- Two synthetic users with one record of every kind and every state of a file
   const people = [];
@@ -259,8 +268,17 @@ try {
   assert.equal((await db.query("SELECT count(*)::int AS n FROM app.ops_runs WHERE job = 'backup' AND status = 'abandoned'")).rows[0].n, 1);
   assert.match(again.text, /"copied":0/, "private files are copied once");
   passed("E", "a killed backup is never taken for a finished one; the next run records it, removes it and succeeds");
+  // Names count seconds, and a small backup takes less than one: a name in use is never taken again.
+  const taken = Array.from({ length: 8 }, (_, i) => join(backups, `tradeaxis-${new Date(Date.now() + i * 1_000).toISOString().replace(/[-:]|\.\d+/g, "")}`)).filter((p) => !existsSync(p));
+  for (const p of taken) mkdirSync(join(p, "in-use"), { recursive: true });
+  const next = await backup("create", backups, "--manual");
+  assert.equal(next.code, 0, next.text);
+  for (const p of taken) {
+    assert.deepEqual(readdirSync(p), ["in-use"]);
+    rmSync(p, { recursive: true });
+  }
   const both = await Promise.all([backup("create", backups, "--manual"), backup("create", backups, "--manual")]);
-  assert.deepEqual(both.map((b) => b.code).sort(), [0, 3]);
+  assert.deepEqual(both.map((b) => b.code).sort(), [0, 3], both.map((b) => b.text).join("\n"));
   passed("F", "of two backups started together one ran");
   assert.match((await backup("prune", backups)).text, /would remove/);
   assert.equal((await backup("prune", backups, "--apply")).code, 0);
@@ -272,7 +290,7 @@ try {
   const rowsOf = async (s) => (await db.query("SELECT count(*)::int AS n FROM app.trades WHERE workspace_id = $1", [s.workspace])).rows[0].n;
   const before = await stored();
   const dry = await run("cleanup", ["--dry"]);
-  assert.equal(dry.code, 0, dry.text);
+  assert.equal(dry.code, foreign.missing + foreign.size ? 2 : 0, dry.text);
   assert.deepEqual(await stored(), before);
   const expired = (await db.query("SELECT app.ops_expire(200, false) AS r")).rows[0].r;
   assert(expired.files >= 4);
@@ -285,9 +303,10 @@ try {
   const ms = Date.now() - started;
   assert.equal(together.filter((r) => r.code === 3).length, 1, together.map((r) => r.text).join());
   const cleaned = JSON.parse(together.find((r) => r.code !== 3).text.match(/cleanup: (\{.*\})/)[1]);
-  assert.equal(cleaned.files, goneIds.length);
+  if (stack) assert(cleaned.files >= goneIds.length);
+  else assert.equal(cleaned.files, goneIds.length);
   assert.equal(cleaned.orphans, 2);
-  assert.equal(cleaned.readyWithoutObject + cleaned.readyWithOtherSize + cleaned.failed, 0);
+  assert.deepEqual([cleaned.readyWithoutObject, cleaned.readyWithOtherSize, cleaned.failed], [foreign.missing, foreign.size, 0]);
   const now = await stored();
   for (const name of gone) assert(!now.has(name), "still stored");
   assert.equal((await db.query("SELECT count(*)::int AS n FROM app.files WHERE id = ANY ($1)", [goneIds])).rows[0].n, 0);
@@ -306,17 +325,17 @@ try {
   }
   passed("J", "the used quota equals the files that are left");
   const second = await run("cleanup", ["--manual"]);
-  assert.equal(second.code, 0, second.text);
+  assert.equal(second.code, foreign.missing + foreign.size ? 2 : 0, second.text);
   assert.match(second.text, /"files":0,"bytes":0,"orphans":0/);
   assert.deepEqual(await stored(), now);
   passed("K", "two cleanups at once and one more afterwards remove nothing twice");
-  const many = Array.from({ length: 25 }, () => `${people[0].workspace}/journal/${randomUUID()}`);
+  const many = Array.from({ length: Math.max(25, Math.ceil(now.size / 8)) }, () => `${people[0].workspace}/journal/${randomUUID()}`);
   for (const name of many) await put(name, bytesOf());
   await db.query("UPDATE storage.objects SET created_at = now() - interval '2 days' WHERE name = ANY ($1)", [many]);
   const refused = await run("cleanup", ["--manual"]);
   assert.notEqual(refused.code, 0);
   assert.match(refused.text, /older database/);
-  assert.equal((await stored()).size, now.size + 25);
+  assert.equal((await stored()).size, now.size + many.length);
   passed("+", "with an older database behind newer files the cleanup removes nothing");
 
   const secret = readFileSync(key, "utf8").trim();
