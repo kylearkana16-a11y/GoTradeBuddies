@@ -517,7 +517,7 @@ deletion. Settings says it is not available.
 
 ## Shared live figures (P2K.7)
 
-Built 2026-12-26; in force once its migration is applied (owner approval required).
+In force since 2026-12-26, when its migration was applied.
 
 - **Private stream only.** `GET /api/live` needs the signed-in session and uses its own workspace; there is no channel name to guess or join. No key,
   token or broker password reaches the browser.

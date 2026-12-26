@@ -410,10 +410,13 @@ test("P2K.7: a page on another server process follows both accounts and survives
   let other = await startOther();
   try {
     await open(page, `${OTHER}/`);
-    await show(4, "2.50");
-    await expect(total).toHaveText("+$10.00", { timeout: 10_000 });
+    // The connector's own process learns of a page elsewhere at its next shared write, a few seconds at most, and holds back what comes before
+    // it. A connector keeps sending, also an unchanged picture; one single message would depend on when the test before this one last sent.
+    await expect(async () => {
+      await show(4, "2.50");
+      await expect(total).toHaveText("+$10.00", { timeout: 1_000 });
+    }).toPass({ timeout: 15_000 });
     await expect(live.getByTestId("live-overview-state")).toHaveText("Live");
-    // The connector's own process learns of a page elsewhere at its next shared write, a few seconds at most; a connector keeps sending.
     await expect(async () => {
       await show(4, "2.75");
       await expect(total).toHaveText("+$11.00", { timeout: 1_000 });

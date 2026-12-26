@@ -266,7 +266,7 @@ the reload). Live pictures lived in one server process; P2K.7 below shares them.
 
 ### P2K.7: live figures on several server processes (2026-12-26)
 
-Built; the migration awaits owner approval. The three mechanisms of P2J-R1-R stay. Only the place of the live picture changes: beside the memory
+Released 2026-12-26. The three mechanisms of P2J-R1-R stay. Only the place of the live picture changes: beside the memory
 of one process there is one row per account in PostgreSQL (`app.live_pictures`), which every process can read.
 
 1. A connector message reaches any server process. That process checks the device and shows the picture to its own pages at once.

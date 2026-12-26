@@ -1198,7 +1198,7 @@ Upper bounds from the measured rates, every user connected with one account and 
 - Cleanup of unfinished uploads runs on use; there is no scheduled worker. Unfinished uploads count until then.
 - Replacing a file needs room for both files until the old one is removed.
 - Past the page limit (180 full page loads a minute) a page says its records were not loaded.
-- Live figures were still held in one server process. Solved by P2K.7, once its migration is applied.
+- Live figures were still held in one server process. Solved by P2K.7.
 
 ## P2K.5: public registration, authentication and onboarding (2026-12-26)
 
@@ -1236,8 +1236,8 @@ synchronization are unchanged. Rules: `security.md`, "Browser and hosting protec
 
 ## P2K.7: scalable real-time MT5 synchronization (2026-12-26)
 
-Built on `feat/p2k7-realtime-sync`. **The migration is not applied; it awaits owner approval, and the app needs it.** No new dependency, purchase
-or deployment. Formulas, trade records, duplicate rules and the read-only MT5 access are unchanged. Design and the reasons against Supabase
+**Released 2026-12-26** (PR #55, merge `4f7a0d2`). The owner approved the migration; it was applied 13:49 UTC after a fresh, restored backup. **Ready for
+owner verification.** No new dependency, purchase or deployment. Formulas, trade records, duplicate rules and the read-only MT5 access are unchanged. Design and the reasons against Supabase
 Realtime: `mt5-integration.md`, "P2K.7". Rules: `security.md`, "Shared live figures".
 
 - **Live figures on several servers:** the newest picture of each account is one overwritten row in PostgreSQL. No price movement becomes history.
@@ -1266,28 +1266,84 @@ terminal, Supabase or Vercel was involved. Each message goes to a random one of 
 - **Database at 500 users:** 8,294 live row writes a minute, 0.8 MB of write-ahead log a minute, about 1 MB of table. With one process, about
   1,286 extra writes a minute for 50 users, which is the price of being ready for a second one.
 - **Statements:** storing 8 positions takes 1.2 ms (median), 100 positions 4.3 ms, 500 positions 13 ms. Asking for 100 workspaces takes 8.7 ms.
-- **Overload:** in one run 200 connectors all sent every second from a cold start. The PC could not keep up: database calls timed out and 38 % of the
-  messages were delivered. An earlier run of the same size was fine. The real limit has to be measured on the host in P2L.
+- **Correction (release check, same day):** the 200 and 500 user runs above left out `/sync`, the most expensive message. "Capacity" below includes it.
 
-### Estimated monthly infrastructure
+### Capacity and the overload run (release check, 2026-12-26)
 
-Calculated, not billed. Prices as published on 2026-12-26. Per user: one account, connector on for 24 hours on 22 market days, a page open 2 hours a
-day, 8 positions moving. Supabase compute sizes are a judgement, not a measurement.
+Synthetic, on the owner's PC: 2 cores, about 0.5 GB of memory free, 57-82 % busy with other programs before each run, and the database, the
+servers and the simulated connectors all on it. **These are limits of this PC, not of a host.** Real connector timing: every second while a page is
+open, every 5 s otherwise, `/sync` every 31 s, 8 positions. Four processes and a start spread over 12-15 s unless noted.
 
-| Users | Connector requests | Data to browsers (before) | Database reads for other processes | Vercel Pro | Supabase Pro with compute | Together |
-|---|---|---|---|---|---|---|
-| 10 | 5.7 million | 0.9 GB (3.6) | 4 GB | $20 | $25 (Micro) | about $45 |
-| 50 | 28 million | 4.5 GB (18) | 18 GB | $34 | $25 (Micro) | about $60 |
-| 100 | 57 million | 9 GB (36) | 36 GB | $57 | $30 (Small) | about $90 |
-| 500 | 284 million | 45 GB (180) | 180 GB | $239 | $75 (Medium) | about $315 |
-| 1,000 | 568 million | 90 GB (360) | 360 GB | $475 | $135 (Large, with egress) | about $610 |
+| Load | Newest figures delivered | Message to page, median / p95 | Errors |
+|---|---|---|---|
+| 100 users, 10 watching | 101 % | 766 / 986 ms | none |
+| 100 users, all watching | 95 % | 231 / 1,005 ms | none |
+| 100 users with 50 positions, 10 watching | 101 % | 720 / 1,031 ms | none |
+| **200 users, 20 watching (two runs)** | **101 %, 91 %** | **268-401 / 491-1,177 ms** | **none** |
+| 300 users, 30 watching (spread start, sudden restart) | 81 %, 85 % | 394-858 / 1,501-1,850 ms | none; the processor is full |
+| 400 users, 40 watching | 28 % | overloaded | refusals, shared store timed out |
+| 500 users, one process | 88 % | 8 / 7,850 ms | 225 refusals |
+| 1,000 users | 8 % | overloaded | about half the messages refused |
 
-- **Not included:** saved history and page loads, files, email, tax, and the longer function time when the database is far from the server.
-- **Requests lead the cost.** Most come from connectors nobody is watching, one every 5 s. One every 15 s would bring 1,000 users from 568 to 336 million, but
-  the first live figure after opening a page could take 15 s, and it needs a connector release. Not changed; owner decision.
-- **Free plans:** the 10-user figure is already above the 1 million function calls of Vercel Hobby.
-- **Supabase Realtime for comparison:** its messages alone would add about $28, $68, $385 and $780 for 50, 100, 500 and 1,000 users, because each is counted for
-  the sender and for every receiver. The connector requests above would remain.
+Largest load that ran cleanly here: **200 connected users**. No message reached another user and none arrived out of order in any run.
+
+**The 38 % run, explained.** It is a stampede at the start, not a limit of steady use. Repeated with 200 connectors that all send every second:
+
+| Start | Delivered | Wait for a database connection, median | Longest queue |
+|---|---|---|---|
+| All in the same second, empty live tables (the original case) | 24 % | 6,853 ms | 579 |
+| The same with 20 connections per process instead of 5 | 21 % | 7,846 ms | 552 |
+| The same with one process | 100 % | 410 ms | 507 |
+| All in the same second, live rows already there (a real restart) | 90 % from second 6, full from second 12 | 1,265 ms | 291 |
+| Spread over 15 s | 95 % | 0 ms | 20 |
+
+1. A new process knows no device. The first message of each device costs 10 round trips, and every process has to check every device: 200 devices on 4
+   processes are 800 checks at once.
+2. They queue for the connections. After 3 s a shared write is given up and the process goes on alone for 5 s, but the abandoned work stays in the
+   queue. New messages arrive meanwhile, so the queue does not empty.
+3. More connections do not help, because the processor is the limit, not the pool.
+
+**Bottlenecks, in this order:** processor time of the database and the servers; `/sync` (20 round trips, 54 ms, 176 ms with 50 positions); device checks
+after a start, which grow with users × processes; then polling. A known device's live message needs no round trip, or one when it is shared.
+
+**Recommended before P2L, not built:** let only a few device checks wait at a time and answer the others with "try again in a few seconds", drop work
+whose caller gave up, and start hosted processes one after another. No migration needed. Then measure on the real host.
+
+**Fixed in the release follow-up:** two processes storing an account's very first picture in the same moment could violate the table's second unique key,
+and one of them stopped sharing for 5 s. It now asks again. Provoked 422 times: no process stopped sharing. The migration is unchanged.
+
+### Estimated monthly infrastructure (corrected)
+
+Calculated from the measured bytes and round trips with the published prices of 2026-12-26 (Vercel iad1, Supabase). Not billed. **The first estimate
+(about $90 for 100 and $610 for 1,000 users) was too low:** it left out Vercel's charge per CDN request, which every connector message is, the
+transfer into functions, the database traffic of `/sync` and the growth of saved snapshots.
+
+| Usage pattern (22 market days) | 10 users | 50 | 100 | 500 | 1,000 |
+|---|---|---|---|---|---|
+| Light: connector 8 h, page 30 min, 3 positions | $58 | $66 | $162 | $511 | $825 |
+| Typical: connector 24 h, page 2 h, 8 positions | $63 | $171 | $410 | $1,196 | $2,391 |
+| Active: connector 24 h, page 6 h, 8 positions | $66 | $190 | $438 | $1,709 | $3,417 |
+| Heavy: as active, 50 positions | $71 | $221 | $569 | $2,800 | $5,599 |
+| Three accounts per user, otherwise typical | $157 | $445 | $740 | $3,532 | $7,062 |
+| Typical, with 15 s instead of 5 s while nobody watches | $61 | $158 | $185 | $786 | $1,560 |
+
+| Typical pattern | 10 users | 50 | 100 | 500 | 1,000 |
+|---|---|---|---|---|---|
+| Requests (million) | 5.7 | 28.5 | 57 | 285 | 570 |
+| Connector and page traffic through functions (GB) | 18 | 90 | 180 | 900 | 1,800 |
+| Database egress (GB) | 13 | 65 | 130 | 649 | 1,298 |
+| Database row writes a second | 7 | 36 | 72 | 359 | 718 |
+| New snapshot rows (GB, every month, kept) | 0.5 | 2.3 | 4.6 | 23 | 46 |
+
+- **Assumed, not measured:** 8 ms of processor time per live message, 44 ms per synchronization, 0.75 KB per snapshot with its index, two processes, and
+  the database size. Not included: files, email, domain, tax, page loads beyond a small allowance, and later months of stored snapshots.
+- **Vercel's flat CDN tiers** end at 150 million requests a month ($300). Above that every million costs $2.00, plus $0.60 for the function call.
+- **Accounts and hours count more than users.** Three accounts cost about three times as much as one; a connector left on all day costs more than the open page.
+- **Snapshots are never thinned out.** A connected account with moving prices saves one about every 31 s. A retention rule needs an owner decision.
+- **Vercel Hobby** does not fit: 1 million requests a month, and its terms allow personal or non-commercial use only.
+- **Cheapest large saving:** 15 s instead of 5 s while nobody watches. It needs a connector release and an owner decision; the first live figure after opening
+  a page could then take 15 s.
+- **Supabase Realtime** would add its message charge (about $780 at 1,000 users) and save none of the connector requests.
 
 ### Known limitations
 
@@ -1299,8 +1355,8 @@ day, 8 positions moving. Supabase compute sizes are a judgement, not a measureme
 
 ## Exact next task
 
-**P2K.7:** the owner decides on migration `20261229000000_shared_live_pictures`. After approval: fresh backup, apply, verify (`operations.md`), merge,
-then owner verification with a real MT5 account while the market is open. P2K.8 is not started.
+**P2K.7:** owner verification with a real MT5 account while the market is open: connect it, watch the live figures, pause, resume, disconnect. Owner
+decisions: idle connector cadence (5 s or 15 s), how long snapshots are kept, the start-up protection. P2K.8 is not started.
 
 **P2K.6:** owner verification: start with the launcher, sign in, check the charts, a private image and a PDF in both themes, and preview one MT5
 report. Decide on Cloudflare Turnstile.

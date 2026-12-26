@@ -49,9 +49,19 @@ async function ask<T>(work: () => Promise<T>): Promise<T | null> {
 
 /* ---------------- receiving side ---------------- */
 
+/**
+ * Two processes storing the first picture of one account in the same moment: `app.live_put` settles that on the primary key, but the row's
+ * second unique key can refuse one of them (SQLSTATE 23505). The row exists then, so asking again updates it. The store did answer.
+ */
+const bothFirst = (error: unknown) => /23505|live_pictures_workspace_id_account_id_key/.test(`${(error as Error | null)?.message ?? ""} ${JSON.stringify((error as { meta?: unknown } | null)?.meta ?? "")}`);
+
 /** Hands a picture to the other processes. "alone": the store did not answer. */
 export async function put(tokenHash: string, expected: string | null, picture: Omit<LivePicture, "changedAt">, workspaceId: string, sentAt: number) {
-  const answer = await ask(() => liveStore.put(tokenHash, expected, state().server, { ...picture, changedAt: picture.receivedAt }, new Date(sentAt)));
+  const store = () => liveStore.put(tokenHash, expected, state().server, { ...picture, changedAt: picture.receivedAt }, new Date(sentAt));
+  const answer = await ask(() => store().catch((error: unknown) => {
+    if (bothFirst(error)) return store();
+    throw error;
+  }));
   if (!answer) return { outcome: "alone" as const, watched: false, elsewhere: false };
   if (answer.outcome === "stored" && answer.saved) hub.noteShared(workspaceId, picture.accountId, sentAt, answer.saved, answer.known_digits);
   return answer;

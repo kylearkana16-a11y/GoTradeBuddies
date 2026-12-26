@@ -324,6 +324,25 @@ describe("P2K.7 live figures across server processes", () => {
     expect(far.pictures().at(-1)!.figures.floatingPl).toBe("6.00");
   });
 
+  test("two processes storing an account's first picture in the same moment: the refused one asks again and goes on sharing", async () => {
+    const s = await connected();
+    const a = server();
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    // As the database reports it when both insert the row: the second unique key, not the primary key that `live_put` settles.
+    const refusal = Object.assign(new Error('Raw query failed. Code: `23505`. Message: `duplicate key value violates unique constraint "live_pictures_workspace_id_account_id_key"`'), { code: "P2010" });
+    const put = vi.spyOn(db.liveStore, "put").mockRejectedValueOnce(refusal);
+    try {
+      expect(await a.run(() => s.live(profit("1.00")))).toMatchObject({ status: 200, body: { shown: true } });
+      expect(put).toHaveBeenCalledTimes(2);
+      expect(await a.run(() => memory.tradeAxisLiveShared!.downUntil)).toBe(0);
+      expect(log).not.toHaveBeenCalled();
+      expect((await admin.query("SELECT 1 FROM app.live_pictures WHERE account_id = $1", [s.account])).rowCount).toBe(1);
+    } finally {
+      put.mockRestore();
+      log.mockRestore();
+    }
+  });
+
   test("the PC's clock corrected backwards: blocked for a minute at most, not until the old time is reached again", async () => {
     const s = await connected();
     const at = (ms: number) => ({ ...profit("1.00"), sentAt: new Date(Date.now() + ms).toISOString() });
