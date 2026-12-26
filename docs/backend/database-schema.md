@@ -163,7 +163,7 @@ Indexes beyond keys (P2K.3 added `trade_deals (account_id, position_ticket)` and
 - **`user_sessions`:** sign-in sessions, browser name, first and last use, end. Read-only to the app role; `touch_session` and `end_sessions` write.
 - **`account_deletions`:** hash of the user id, counts, time. No policy and no grant; `delete_account` writes and `session_ended` reads it.
 
-### Shared live figures (P2K.7, migration `20261229000000_shared_live_pictures`, not applied yet)
+### Shared live figures (P2K.7, migration `20261229000000_shared_live_pictures`, applied 2026-12-26)
 
 - **`live_pictures`:** one row per account with its newest picture, the connector's time and a version from the sequence `live_version`. Overwritten, never history.
 - **`live_rooms`:** change counters per workspace, so other processes know when to load accounts, trades or connections again.
