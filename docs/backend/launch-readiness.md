@@ -21,7 +21,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 | Scalability | Passed locally up to 1,000 synthetic users | HIGH | "Load test" below | Repeat on the real host before opening registration | With P2L |
 | Connector distribution | Signed updates built, nothing published | HIGH | `connector-distribution.md` | Host, production key, production build, offline key copy | Yes |
 | Code signing | **Open** | HIGH | `code-signing.md` | Publisher name and certificate | Purchase |
-| SMTP | **Open** | HIGH | Gmail, 10 messages an hour | Sender with enough capacity; delivery test to outside addresses; push the templates | Yes, maybe a purchase |
+| SMTP | **Open** | HIGH | Gmail, 10 messages an hour | Sender with enough capacity; delivery test to outside addresses | Yes, maybe a purchase |
 | CAPTCHA | Built, off | HIGH | `tests/auth-public/bot-check` | Approve the free Turnstile widget and create it for the final address | Yes |
 | Backups | Built and rehearsed, again on 2026-12-27 (P2L.1); not scheduled | HIGH | `tests/ops`, `disaster-recovery.md`, backup log in `operations.md` | Computer or service that runs daily, protected copies of the key. Second place: done (P2L.1-R) | Yes |
 | Hosted disaster recovery | **Never rehearsed** | HIGH | Local rehearsal only | Restore into a second Supabase project | Yes, maybe a cost |

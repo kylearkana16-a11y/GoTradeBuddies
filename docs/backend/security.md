@@ -30,6 +30,8 @@ session ended in TradeAxis stops at its next request instead of within an hour. 
 
 - Settings are in `supabase/config.toml`; review the printed differences before a push.
 - Limit: 10 messages an hour for the project, and one a minute per address.
+- Every email carries the GoTradeBuddies name and loads nothing from elsewhere. Links lead to the site URL, on the official project
+  `https://gotradebuddies.vercel.app` (`[remotes.production]` in `config.toml`). The base values in that file are for this computer and CI.
 - Gmail SMTP is on since 2026-12-23, so the branded templates in `supabase/templates/` are live (pushed with `config.toml`); CI tests them.
   The free plan accepts custom templates only with custom SMTP.
 - Supabase's own link works only in the browser profile that asked. The branded recovery link carries the one-time token instead
@@ -49,10 +51,43 @@ Approved by the owner on 2026-12-21; free. The owner enters the app password in 
 1. Google account: turn on 2-Step Verification, then create an app password at https://myaccount.google.com/apppasswords. It is shown once.
    The page is missing for accounts with only security keys, Advanced Protection, or an organization that blocks it.
 2. https://supabase.com/dashboard/project/srrkstlurqsajqsikcwm/auth/smtp: turn on custom SMTP. Host `smtp.gmail.com`, port `587`
-   (STARTTLS), username and sender address = the full Gmail address, sender name `TradeAxis`, password = the app password without spaces.
+   (STARTTLS), username and sender address = the full Gmail address, sender name `GoTradeBuddies`, password = the app password without spaces.
 3. Authentication > Rate Limits: 10 emails an hour. Supabase sets 30 when SMTP is turned on. Keep 60 seconds between messages to one address.
 4. `supabase config push --project-ref srrkstlurqsajqsikcwm`. The CLI may apply without waiting for an answer, so review `git diff` first.
 5. Changing the Google password revokes the app password. Email then stops until a new one is entered.
+
+### When an email does not arrive
+
+Found 2026-12-27 (P2L-AUTH). SMTP was not the cause: Supabase accepted a recovery request for the existing account and handed the message to Gmail
+without an error. The two failed attempts on the hosted app were logged as `otp_disabled`: the typed address had no account. Registration was closed in
+Supabase and in the app, so such an address can neither get a code nor register. The page answered only "Request received".
+
+Check in this order:
+
+1. The host's runtime log, `auth: … message not sent (<code>)`. Vercel's free plan keeps it for about an hour.
+
+| Code | Meaning | Action |
+| --- | --- | --- |
+| `otp_disabled` | Sign-in code asked for an address without an account (same answer for `nobody@example.com`) | Use the registered address, or open registration (`deployment.md`, step 6) |
+| `signup_disabled` | Registration is closed in Supabase | Same |
+| `over_email_send_rate_limit` | A second message within a minute, or the hourly limit | Wait; the limit is under Authentication > Rate Limits |
+| `unexpected_failure` or 500 | Supabase could not hand the message to the SMTP server | Check the Gmail app password; a changed Google password revokes it |
+| No line | Accepted, or a password reset for an address without an account: Supabase answers 200 to both | Step 2 |
+
+2. `auth.users.recovery_sent_at` or `confirmation_sent_at` (read-only query): set means that the SMTP server accepted the message.
+3. The mailbox: spam, "All mail", filters. Then the Gmail account's Sent folder for a returned message.
+
+An accepted message is not a received one. Only somebody who opens the mailbox can confirm receipt.
+
+### Email capacity and cost
+
+| | Now | Later |
+| --- | --- | --- |
+| Provider | Gmail through Supabase custom SMTP, 0 USD a month | A transactional email service with a domain of our own (SPF, DKIM, DMARC) |
+| Limit | 10 an hour (Supabase setting), so at most 240 a day. Google's own daily limit also applies and may change | Set by the plan |
+| Monthly | About 7,200 in theory; a burst of more than 10 people in an hour already waits | Free plans of Resend or Brevo are candidates; check their prices and limits then |
+
+A personal Gmail sender has no domain of ours, may land in spam and suits owner testing and a small group only. No provider change or purchase without the owner.
 
 Sources: [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [rate limits](https://supabase.com/docs/guides/auth/rate-limits),
 [Google app passwords](https://support.google.com/accounts/answer/185833).

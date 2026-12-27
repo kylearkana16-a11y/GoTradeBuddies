@@ -1,10 +1,11 @@
 import { redirect } from "next/navigation";
 import { CodeForm } from "@/components/auth/code-form";
+import { readServerEnv } from "@/server/env";
 import { currentViewer } from "@/server/session";
 import { botSiteKey } from "@/server/turnstile";
 import { PERSONAL } from "@/lib/mode";
 
 export default async function CodePage() {
   if (!PERSONAL || (await currentViewer())) redirect("/");
-  return <CodeForm botKey={botSiteKey()} />;
+  return <CodeForm botKey={botSiteKey()} registration={readServerEnv().registration} />;
 }

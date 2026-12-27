@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -14,10 +15,10 @@ export function AuthCard({ children, wide }: { children: ReactNode; wide?: boole
   }, []);
   return (
     <main className="grid min-h-dvh place-items-center p-5">
-      <Card className={cn("panel w-full p-6", wide ? "max-w-[560px]" : "max-w-[380px]")}>
+      <Card className={cn("panel auth-reveal w-full p-6", wide ? "max-w-[560px]" : "max-w-[380px]")}>
         <div className="mb-5 flex items-center gap-[9px] text-lg tracking-tight">
           <span className="axis-brand-symbol" aria-hidden="true" />
-          <strong>TradeAxis</strong>
+          <strong>GoTradeBuddies</strong>
         </div>
         {children}
       </Card>
@@ -34,14 +35,15 @@ export function AuthHeading({ title, children }: { title: string; children: Reac
   );
 }
 
-/** Announced to screen readers when it appears. */
-export function AuthMessage({ error, notice }: { error?: string; notice?: string }) {
+/** Announced to screen readers when it appears. `done` marks a notice that confirms a finished step. */
+export function AuthMessage({ error, notice, done }: { error?: string; notice?: string; done?: boolean }) {
   return (
     <>
       <p role="alert" className="text-[13px] text-negative empty:hidden">
         {error}
       </p>
-      <p role="status" className="text-[13px] text-muted-foreground empty:hidden">
+      <p role="status" className={cn("text-[13px] empty:hidden", done ? "flex items-start gap-2 text-foreground" : "text-muted-foreground")}>
+        {!error && notice && done && <CircleCheck className="mt-0.5 size-4 shrink-0 text-positive" aria-hidden="true" />}
         {!error && notice}
       </p>
     </>

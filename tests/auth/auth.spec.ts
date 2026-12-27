@@ -104,12 +104,14 @@ test("a wrong password and an unknown address get the same answers", async () =>
   await page.getByLabel("Email address").fill("nobody@example.com");
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByText("If this address has an account")).toBeVisible();
+  await expect(page.getByText("nobody@example.com")).toBeVisible();
+  await expect(page.getByText("New accounts are not open yet")).toBeVisible();
   expect((await inbox()).length).toBe(before);
 });
 
 test("the first recovery link confirms the address and sets the password", async ({ browser }) => {
   const mail = await mailAfter(askForLink);
-  expect(mail.Subject).toBe("Reset your TradeAxis password");
+  expect(mail.Subject).toBe("Reset your GoTradeBuddies password");
   await expect(page.getByRole("button", { name: /Send again in/ })).toBeDisabled();
   const target = new URL(link(mail));
   expect(target.origin + target.pathname).toBe("http://localhost:3000/auth/recovery");
@@ -135,7 +137,7 @@ test("the first recovery link confirms the address and sets the password", async
     await choose(FIRST);
     await expect(page).toHaveURL("/login?notice=password");
   });
-  expect(notice.Subject).toBe("Your TradeAxis password was changed");
+  expect(notice.Subject).toBe("Your GoTradeBuddies password was changed");
 
   // Changing the password ended the recovery session, and the link is used up.
   await page.goto("/reset-password");
@@ -282,7 +284,7 @@ test("signs in with an emailed code, which works once", async () => {
     await page.getByRole("button", { name: "Send message" }).click();
     await expect(page.getByLabel("Verification code")).toBeVisible();
   });
-  expect(mail.Subject).toBe("Your TradeAxis sign-in code");
+  expect(mail.Subject).toBe("Your GoTradeBuddies sign-in code");
   const code = mail.HTML.match(/>(\d{6})</)![1];
 
   await page.getByLabel("Verification code").fill(code === "000000" ? "000001" : "000000");

@@ -58,15 +58,20 @@ function explain(error: AuthError, generic: string): string {
 
 /**
  * The visitor always gets the same answer. The cause goes to the server's log, without the address. With public registration the work runs
- * after the answer: how long it takes would otherwise tell an address with an account from one without.
+ * after the answer: how long it takes would otherwise tell an address with an account from one without. Only Supabase not answering at all,
+ * which is the same for every address, is reported.
  */
 async function deliver(purpose: string, work: () => Promise<{ error: AuthError | null }>): Promise<AuthState> {
   const run = async () => {
     const error = await work().then((r) => r.error, (e: unknown) => e as AuthError);
-    if (error) console.error(`auth: ${purpose} message not sent (${error.code ?? error.status ?? error.name})`);
+    if (error) console.error(`auth: ${purpose} message not sent (${error.code ?? (error.status || error.name)})`);
+    return error;
   };
   if (readServerEnv().registration) after(run);
-  else await run();
+  else {
+    const error = await run();
+    if (error && !error.status) return { error: UNAVAILABLE };
+  }
   return { sentAt: Date.now() };
 }
 /** One message a minute to an address, whatever asked for it. Supabase holds the same rule; asking it first would tell the two cases apart. */

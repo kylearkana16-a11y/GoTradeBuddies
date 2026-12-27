@@ -86,8 +86,8 @@ Every line must be verified before public registration is enabled. State on 2026
 | Gate | State |
 | --- | --- |
 | Bot and registration spam protection | Limits per address and per email and a hidden field are built. Cloudflare Turnstile is built and off (P2K.6): the owner approves it and creates the free widget. Not tested with Cloudflare or on a public address |
-| Authentication and email delivery limits | Built in the app. The Supabase and SMTP values for launch are not chosen; Gmail SMTP is set to 10 messages an hour |
-| Real registration and password recovery email | Not tested to an address outside the Supabase organization. The new email templates are not pushed |
+| Authentication and email delivery limits | Built in the app. The Supabase and SMTP values for launch are not chosen; Gmail SMTP is set to 10 messages an hour; cost and capacity: `security.md`, "Email capacity and cost" |
+| Real registration and password recovery email | Supabase hands messages to Gmail without an error (2026-12-27). Receipt outside the organization is not confirmed, and registration email cannot be tested while registration is closed |
 | Legal and consent system (extended by the owner, 2026-12-27) | Terms and Privacy Policy are draft summaries; other documents are missing. List and state: `release-management.md`. Needs qualified review and the owner's approval |
 | Two-factor authentication | Prepared only: no enrolment, question at sign-in or recovery codes (`security.md`, "Two-factor readiness"). P2K.6 reviewed it and changed nothing. The owner accepts the remaining risk or has it built |
 | Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. Cleanup and backup tools are built and off (P2K.8); a schedule and the retention period of backups need approval |
@@ -109,7 +109,8 @@ Full matrix with severity, evidence and the order of work (P2K.10): `launch-read
    keys stay server-only, and `.env.local` never leaves this computer. Exactly these, for the Production environment only: `NEXT_PUBLIC_APP_MODE=personal`,
    `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `APP_URL` (https), `DATABASE_URL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` and
    `TRADEAXIS_REGISTRATION`. The build fails with `DIRECT_URL` or `SUPABASE_SERVICE_ROLE_KEY` there, and a preview deployment refuses to run.
-4. Point the Supabase authentication URLs (site URL and redirect allow list) at the production domain instead of `localhost`.
+4. Point the Supabase authentication URLs (site URL and redirect allow list) at the production domain instead of `localhost`: `[remotes.production]` in
+   `supabase/config.toml`, applied with `supabase config push --project-ref srrkstlurqsajqsikcwm`. The push also sends the email templates.
 5. Configure the Vercel deployment: project, production branch and the app mode for a multi-user build. `vercel.json` sets the region next to the
    database (Dublin) and keeps pushes from deploying (`deploymentEnabled: false`), so P2L deploys deliberately. Set Vercel's own firewall and spend limit too.
 6. Open registration (P2K.5). First, in this order: legal texts approved by the owner after qualified review, their full text published and

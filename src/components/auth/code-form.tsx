@@ -9,15 +9,18 @@ import { sendCode, verifyCode } from "@/server/actions/auth";
 import { AuthHeading, AuthMessage } from "./auth-card";
 import { useBotCheck } from "./bot-check";
 import { authLink } from "./login-form";
-import { ResendButton, SENT_NOTICE } from "./resend-button";
+import { ResendButton } from "./resend-button";
+import { SentPanel } from "./sent-panel";
 
-export function CodeForm({ botKey }: { botKey?: string }) {
+export function CodeForm({ botKey, registration }: { botKey?: string; registration: boolean }) {
   const [request, requestAction, sending] = useActionState(sendCode, {});
   const [check, checkAction, checking] = useActionState(verifyCode, {});
   const bot = useBotCheck(botKey, "sign-in-code", request);
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
-  const { sentAt } = request;
+  // The answer that "Use another address" set aside.
+  const [left, setLeft] = useState<number>();
+  const sentAt = request.sentAt === left ? undefined : request.sentAt;
   return (
     <>
       <AuthHeading title="Sign in by email">
@@ -38,7 +41,8 @@ export function CodeForm({ botKey }: { botKey?: string }) {
             autoFocus
             required
           />
-          <AuthMessage error={check.error} notice={SENT_NOTICE} />
+          {!check.error && <SentPanel email={email} registration={registration} sameBrowser />}
+          <AuthMessage error={check.error} />
           <Button type="submit" variant="primary" className="w-full" busy={checking} disabled={code.length < CODE_LENGTH}>
             {checking ? "Checking…" : "Verify code"}
           </Button>
@@ -51,6 +55,9 @@ export function CodeForm({ botKey }: { botKey?: string }) {
           <>
             <input type="hidden" name="email" value={email} />
             <ResendButton key={sentAt} sentAt={sentAt} pending={sending} waiting={bot.waiting} />
+            <Button variant="ghost" className="w-full" onClick={() => { setLeft(sentAt); setCode(""); }}>
+              Use another address
+            </Button>
           </>
         ) : (
           <>
