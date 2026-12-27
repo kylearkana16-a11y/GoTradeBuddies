@@ -1,7 +1,7 @@
 import { isProp, type Account, type CashRecord, type Trade } from "@/lib/domain/types";
 import { inGroup, signedAmount } from "@/lib/finance/cash";
 import { accountCurrency, nativeTrade } from "@/lib/finance/fx";
-import { roundCents, sumBy } from "@/lib/finance/money";
+import { byDate, roundCents, sumBy } from "@/lib/finance/money";
 
 /** Inclusive ISO dates. A missing bound is open. */
 export interface DateRange {
@@ -13,7 +13,6 @@ export const inRange = <T extends { date: string }>(records: readonly T[], { fro
   records.filter((r) => (!from || r.date >= from) && (!to || r.date <= to));
 
 const datesOf = (records: readonly { date: string }[]) => [...new Set(records.map((r) => r.date))].sort();
-const onDay = <T extends { date: string }>(records: readonly T[], date: string) => records.filter((r) => r.date === date);
 
 export interface DailyReturn {
   date: string;
@@ -64,7 +63,13 @@ export function balanceHistory(account: Account, data: AccountRecords): { openin
   const observed = account.balance !== null && account.observedAt;
   const opening = observed ? roundCents(account.balance! - changeUntil(observed.slice(0, 10))) : account.openingBalance;
   if (opening == null) return null;
-  return { opening, points: datesOf([...trades, ...flows]).map((date) => ({ date, value: roundCents(opening + changeUntil(date)) })) };
+  const [traded, moved] = [byDate(trades), byDate(flows)];
+  let change = 0;
+  const points = datesOf([...trades, ...flows]).map((date) => {
+    change = roundCents(change + sumBy(traded.get(date) ?? [], (t) => t.net) + sumBy(moved.get(date) ?? [], signedAmount));
+    return { date, value: roundCents(opening + change) };
+  });
+  return { opening, points };
 }
 
 /** Highest derived balance with its date, the snapshot included. */
@@ -96,10 +101,11 @@ function returnHistory(account: Account, data: AccountRecords): ReturnHistory | 
   let balance = opening;
   const returns: DailyReturn[] = [];
   const capital: DatedValue[] = [{ date: "", value: opening }];
+  const [tradesOn, flowsOn] = [byDate(trades), byDate(flows)];
   for (const date of datesOf([...trades, ...flows])) {
-    const traded = onDay(trades, date);
+    const traded = tradesOn.get(date) ?? [];
     const pnl = sumBy(traded, (t) => t.net);
-    const moved = onDay(flows, date).map(signedAmount);
+    const moved = (flowsOn.get(date) ?? []).map(signedAmount);
     const base = roundCents(balance + sumBy(moved.filter((amount) => amount > 0), (amount) => amount));
     if (traded.length) {
       if (base <= 0) return null;
@@ -123,8 +129,16 @@ function atWork(account: Account, data: AccountRecords): { from: string; to?: st
 
 const covers = (span: { from: string; to?: string }, date: string) => date >= span.from && (!span.to || date <= span.to);
 
-/** Last value on or before a date. */
-const valueOn = (points: readonly DatedValue[], date: string) => points.filter((p) => p.date <= date).at(-1)?.value;
+/** Last value on or before a date. The points are in date order. */
+function valueOn(points: readonly DatedValue[], date: string): number | undefined {
+  let [low, high] = [0, points.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (points[middle].date <= date) low = middle + 1;
+    else high = middle;
+  }
+  return points[low - 1]?.value;
+}
 
 interface Member extends ReturnHistory {
   account: Account;
@@ -143,17 +157,21 @@ const membersOf = (accounts: readonly Account[], data: AccountRecords): Member[]
  * day. An account that joins adds capital, like a deposit, and never performance. Percentages are never added or averaged.
  */
 function combine(members: readonly Member[]): DailyReturn[] {
+  // The dates run forward, so each member's capital is read once from start to end. `at` is its last value before the date.
+  const readers = members.map((m) => ({ ...m, returnOn: new Map(m.returns.map((r) => [r.date, r])), flowsOn: byDate(m.flows), at: 0 }));
   return datesOf(members.flatMap((m) => m.returns)).map((date) => {
     let pnl = 0;
     let base = 0;
-    for (const { returns, capital, flows, span } of members) {
-      const traded = returns.find((r) => r.date === date);
+    for (const reader of readers) {
+      const { capital, span } = reader;
+      while (reader.at + 1 < capital.length && capital[reader.at + 1].date < date) reader.at++;
+      const traded = reader.returnOn.get(date);
       if (traded) {
         pnl += traded.pnl;
         base += traded.base;
       } else if (covers(span, date)) {
-        const deposits = onDay(flows, date).map(signedAmount).filter((amount) => amount > 0);
-        base += capital.filter((p) => p.date < date).at(-1)!.value + sumBy(deposits, (amount) => amount);
+        const deposits = (reader.flowsOn.get(date) ?? []).map(signedAmount).filter((amount) => amount > 0);
+        base += capital[reader.at].value + sumBy(deposits, (amount) => amount);
       }
     }
     return { date, pnl: roundCents(pnl), base: roundCents(base), value: roundCents(pnl) / roundCents(base) };
@@ -216,8 +234,9 @@ export function pnlDrawdown(trades: readonly Trade[]): number {
   let total = 0;
   let peak = 0;
   let worst = 0;
-  for (const date of datesOf(trades)) {
-    total = roundCents(total + sumBy(onDay(trades, date), (t) => t.net));
+  const days = byDate(trades);
+  for (const date of [...days.keys()].sort()) {
+    total = roundCents(total + sumBy(days.get(date)!, (t) => t.net));
     peak = Math.max(peak, total);
     worst = Math.max(worst, peak - total);
   }

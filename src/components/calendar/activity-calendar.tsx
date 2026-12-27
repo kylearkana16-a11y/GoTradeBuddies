@@ -67,6 +67,8 @@ export const ActivityCalendar = memo(function ActivityCalendar({ scope, type, st
   const weeks = monthWeeks(year, month);
   const range = { from: weeks[0].from, to: weeks[weeks.length - 1].to };
   const monthActivity = activityFor(range, scope, workspace, environment);
+  // The weeks and days below lie inside the month, so they read its records only, not the whole history (P2K.10).
+  const inMonth = { accounts: workspace.accounts, trades: monthActivity.trades, cash: monthActivity.cash };
   const { accounts, trades, cash: ledger } = workspace;
   const returns = useMemo(() => {
     const shown = accountsInScope(accounts, scope, environment);
@@ -118,14 +120,14 @@ export const ActivityCalendar = memo(function ActivityCalendar({ scope, type, st
       }
       note={trading ? displayNote(totals, display, noGain) : null}
       renderWeek={(week) => {
-        const activity = activityFor(week, scope, workspace, environment);
+        const activity = activityFor(week, scope, inMonth, environment);
         const result = spanResult(activity.trades, returns, week);
         return cell(activity, result, "no activity", true);
       }}
       onOpenDay={(date) => open.day(date, scope, strategyId)}
       dayIntent={(date) => open.intent.day(date, scope, strategyId)}
       renderDay={(date) => {
-        const activity = activityFor(date, scope, workspace, environment);
+        const activity = activityFor(date, scope, inMonth, environment);
         const day = cell(activity, spanResult(activity.trades, returns, { from: date, to: date }), "");
         return { ...day, label: `View ${date} details for ${scopeName}${day.label && `: ${day.label}`}` };
       }}

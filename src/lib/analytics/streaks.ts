@@ -1,5 +1,5 @@
 import type { Trade } from "@/lib/domain/types";
-import { sumBy } from "@/lib/finance/money";
+import { byDate, sumBy } from "@/lib/finance/money";
 import { summarizeR, type RSummary } from "@/lib/finance/r-multiple";
 
 export type Outcome = "win" | "loss" | "breakeven";
@@ -71,7 +71,5 @@ export const tradeStreaks = (trades: readonly Trade[]) =>
 
 /** Streaks of trading days by daily net result. Days without trades do not count and do not end a streak. */
 export function dayStreaks(trades: readonly Trade[]) {
-  const days = new Map<string, Trade[]>();
-  for (const t of byClose(trades)) days.set(t.date, [...(days.get(t.date) ?? []), t]);
-  return summarize([...days].map(([date, list]) => ({ date, net: sumBy(list, (t) => t.net), trades: list })));
+  return summarize([...byDate(byClose(trades))].map(([date, list]) => ({ date, net: sumBy(list, (t) => t.net), trades: list })));
 }

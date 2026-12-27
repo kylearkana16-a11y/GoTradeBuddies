@@ -1,6 +1,6 @@
 import type { CashRecord, Trade } from "@/lib/domain/types";
 import { reportingCurrency, currencyOf, signedAmount } from "@/lib/finance/cash";
-import { sumBy } from "@/lib/finance/money";
+import { byDate, sumBy } from "@/lib/finance/money";
 import { cumulativeByDate, retentionCurve, START } from "@/lib/finance/trading";
 import { plural } from "@/lib/format";
 import { UNAVAILABLE } from "./availability";
@@ -66,8 +66,9 @@ export function chartSeries(metric: ChartMetric, { analysis, data, range, cash }
     case "profit":
       return { ...base, description: "Cumulative net profit, after execution costs", ...led(cumulativeByDate(trades, (t) => t.net)), value: net, signed: true };
     case "pnl": {
-      const days = [...new Set(trades.map((t) => t.date))].sort();
-      const values = days.map((date) => sumBy(trades.filter((t) => t.date === date), (t) => t.net));
+      const results = byDate(trades);
+      const days = [...results.keys()].sort();
+      const values = days.map((date) => sumBy(results.get(date)!, (t) => t.net));
       return { ...base, description: "Net realized result of each trading day", dates: days, values, value: net, signed: true };
     }
     case "cash": {
