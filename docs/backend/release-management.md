@@ -1,0 +1,149 @@
+# Release management runbook
+
+Permanent owner decision, 2026-12-27: GoTradeBuddies is developed on localhost first and reaches Vercel only in approved, consolidated releases.
+Rules in short: `CLAUDE.md`, "Development and Controlled Release Policy". Hosting settings and launch gates: `deployment.md`. The product keeps the name TradeAxis in code and documents until the
+owner approves the rebranding (`docs/ROADMAP.md`, "Future brand").
+
+## Principles
+
+- Every feature, interface change, bug fix and backend change is built and tested on localhost first.
+- Vercel holds one stable version. A minor change does not trigger a deployment; it waits in the pending checklist below.
+- Four approvals are separate, and none implies another: the owner's review of the work, a database migration, a deployment, and opening public registration.
+- Merging into `main` never deploys (`deploymentEnabled: false` in `vercel.json`).
+
+## Release cycle (mandatory, in this order)
+
+| Step | Work | Done when |
+| --- | --- | --- |
+| 1 | Develop locally | It runs on localhost, never against production data without permission |
+| 2 | Dedicated feature branch | Branched from the current `main`; one objective |
+| 3 | Test functionality and security | Focused tests, typecheck and build pass; access and isolation tests when data or routes changed |
+| 4 | Verify financial accuracy | Results are compared with the approved formulas (`docs/analytics/metric-definitions.md`). A formula change stops here until the owner has reviewed it |
+| 5 | Owner review | The owner accepts the change on localhost |
+| 6 | Pull request | Describes the change, tests, migration and settings; the pending checklist is updated |
+| 7 | CI | Every required check passed on the head commit. Then merge |
+| 8 | Consolidated release | The batch is complete, with release notes and rollback instructions; no incomplete feature in it |
+| 9 | Deployment approval | The owner approves this exact commit and batch in writing |
+| 10 | Deploy to Vercel | Only the approved commit, by hand, following "Deploying" below |
+| 11 | Verify the hosted application | Every line of "Hosted verification" passed on the real address; the result is recorded |
+
+A failed step returns the change to step 1. Never skip a step to save time.
+
+## Pending deployment checklist
+
+Update it in the pull request of each change. After a deployment, move the batch to "Release log" and start an empty one.
+
+### Batch 1: first real deployment (P2L.3)
+
+Not approved. Blocked by credential rotation (P2L.1) and the open gates in `launch-readiness.md`.
+
+| Item | State on 2026-12-27 |
+| --- | --- |
+| Feature changes | The whole application on `main`; phases in `docs/ROADMAP.md`. Owner acceptance is pending for several of them (`implementation-plan.md`, "Exact next task") |
+| Bug fixes | Included in the phases above |
+| Database changes | No migration is waiting. The legal and consent work below may need one, with its own approval |
+| Environment configuration | Nothing set yet. Exact list: `deployment.md`, "P2L: production deployment", step 3 |
+| Test results | Synthetic results: `launch-readiness.md`. Record the CI run of the release commit here |
+| Security findings | Open gates: `launch-readiness.md`. Never write details of an open weakness here: the repository is public |
+| Release notes | To be written for the release commit |
+| Rollback instructions | See "Rollback and recovery". There is no earlier real version: the fallback is to take the address offline |
+
+### Template for later batches
+
+| Item | Entry |
+| --- | --- |
+| Release commit and version | |
+| Feature changes | Pull request and one line each |
+| Bug fixes | Pull request and one line each |
+| Database changes | Migration, its approval, whether the previous version still works with it |
+| Environment configuration | Names only, never a value |
+| Test results | CI run, local checks, financial comparison |
+| Security findings | Closed or accepted, without details of open weaknesses |
+| Release notes | In plain words for traders |
+| Rollback instructions | Previous deployment, and what cannot be undone |
+| Approvals | Migration and deployment, each with its date |
+
+## Deploying
+
+1. Check that the batch, the commit and the approval match, and that CI passed on that commit.
+2. Make a fresh encrypted backup and check it (`operations.md`, "Backups").
+3. Write down the current production deployment: it is the rollback target.
+4. Apply a migration only with its own approval (`operations.md`, "Migrating the official project"). Prefer migrations that the previous version can also run with.
+5. Check the names of the environment variables at Vercel. Values are typed there by the owner, never in chat, GitHub or a log.
+6. Deploy the approved commit from a clean checkout. No change is added on the way.
+7. Do the hosted verification at once. If a line fails, roll back first and investigate afterwards.
+
+## Hosted verification
+
+On the real address, not on localhost:
+
+- `/api/health` answers, the security headers are present, and the build is the approved commit.
+- Sign-in, sign-out and password recovery work. Registration is open or closed exactly as approved.
+- Two test users cannot see each other's records, files or live figures.
+- Known accounts show the same figures as on localhost; Real and Demo stay apart.
+- MT5 synchronization arrives once, without duplicates.
+- A file and a report can be uploaded and opened within the host's size limits.
+- Legal documents open, and required consent is enforced (once built).
+- Logs show no new error and no secret.
+
+## Rollback and recovery
+
+| Problem | Action |
+| --- | --- |
+| Faulty application version | Return Vercel to the deployment noted before the release, then repeat the hosted verification. Check beforehand which earlier deployments the current plan allows |
+| Wrong environment variable | Correct it and deploy the same commit again: a running deployment keeps the values it was built with |
+| Faulty migration | An application rollback does not undo it. Use a reviewed corrective migration with the owner's approval; never edit an applied one |
+| Lost or wrong records | `operations.md`, "Recovery", and `disaster-recovery.md`. Never restore over the official project |
+| Exposed credential | `security.md`, "Credential rotation". Never return to an old credential |
+| No safe version | Take the address offline and tell the owner |
+
+Rolling back to the noted deployment is part of the deployment approval. Anything that deletes or overwrites data needs a new one.
+
+## Expedited security release
+
+A critical security fix need not wait for the next batch. It contains only the fix and still needs a branch, focused tests, a pull request, every CI check, the owner's deployment approval and
+the hosted verification. A database change still needs its own approval. Record it in the release log like any other release.
+
+## First priority after the first deployment: legal and consent system
+
+It comes before any trader gets public access. Drafts need a review by a qualified person and then the owner's approval. Never mark a text approved without both.
+
+| Document | State on 2026-12-27 |
+| --- | --- |
+| Terms of Service | Short draft summary, no full text |
+| Privacy Policy | Short draft summary, no full text |
+| Trading Risk Disclaimer | Missing |
+| MT5 Connection Agreement | Short draft summary (`mt5_sync`), no full text |
+| Screenshot Consent | Short draft summary (`screenshots`), asked for each account |
+| Acceptable Use Policy | Missing |
+| Cookie Policy | Missing |
+| Data Retention Policy | Internal plan only (`data-retention.md`), no public text |
+| Subscription and refund terms | Missing. Needed before commercial billing is activated, not before public access |
+
+| Requirement | State on 2026-12-27 |
+| --- | --- |
+| Versioned documents | Each consent has a version (`src/lib/consent.ts`). Full texts with versions are missing |
+| Registration checkboxes | Asked after the first sign-in, before the workspace opens; not on the registration form itself |
+| Enforcement on the server | Built for the required consents and MT5 synchronization. Extend it to the new documents |
+| Acceptance timestamps | Built |
+| Consent history | Recorded and part of the data export. Settings shows only the latest answer |
+| New acceptance after a material update | Built: a new version is asked again |
+| Documents in Settings | Settings shows titles and dates only. The full texts are missing |
+
+Mandatory consent stays separate from the optional permissions for marketing and screenshots: none is ticked beforehand, and refusing an optional one never blocks the workspace.
+
+## Permanent safeguards
+
+- No automatic production deployment.
+- No unapproved paid service.
+- No unauthorized database migration.
+- No destructive operation.
+- No change to a financial formula without review.
+- No public registration before the launch gates pass.
+- No commercial feature without the owner's approval.
+
+## Release log
+
+| Date | Commit | Content | Result |
+| --- | --- | --- | --- |
+| 2026-12-27 | `114a139` | Demo with synthetic data, behind the Vercel login. Not a release: no real data, no environment variables | Reachable only with a Vercel login; `gotradebuddies.vercel.app` answers 404 |

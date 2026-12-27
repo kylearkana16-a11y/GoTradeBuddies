@@ -108,7 +108,7 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2K.10 | Final review of security, isolation, figures, load, cost, recovery and launch gates; long histories load and calculate faster, same results | **Review complete 2026-12-27** (PR #61), no migration, no formula change. **Launch is blocked** by open requirements: `docs/backend/launch-readiness.md`. Phase 3 stays on hold |
 | P2L.1 | Credential inventory and rotation plan, fresh backup with restore rehearsal, launch requirement inventory, report disclaimer | **Plan ready 2026-12-27, awaiting owner approval.** Nothing rotated, deployed or activated. Details: `docs/backend/implementation-plan.md`, "P2L.1" |
 | P2L.1-R | Encrypted second copy in a dedicated Supabase backup project, checked by download and restore; tool for daily use prepared, schedule off | **Storage verified 2026-12-27; rotation stays blocked** until protected copies of the backup key and the connector release key exist and are tested. No migration, no deployment. Details: `docs/backend/implementation-plan.md`, "P2L.1-R" |
-| P2L.3 | Vercel deployment to the approved destination (team `keion-cmds-projects`, proposed project `gotradebuddies`), registration closed, verified before testers are invited | **Not started.** Destination recorded 2026-12-27; nothing linked or deployed. P2L.1-R must be complete first. Details: `docs/backend/deployment.md`, "Deployment destination" |
+| P2L.3 | Vercel deployment to the approved destination (team `keion-cmds-projects`, project `gotradebuddies`), registration closed, verified before testers are invited | **Not started.** The project exists since 2026-12-27 with a synthetic demo behind the Vercel login; the real application is not deployed. P2L.1-R must be complete first. Details: `docs/backend/deployment.md`, "Deployment destination" |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
 ## Temporary public repository
@@ -123,6 +123,22 @@ Permanent owner decision, 2026-12-24. TradeAxis launches as a public multi-user 
 beta, invitation-only registration or email allowlist, and public registration never needs the owner to approve each user. Until P2L, keep
 the personal authentication settings, the official Supabase project and the Gmail SMTP credentials, and do not deploy. Details:
 `docs/backend/deployment.md`.
+
+## Development and controlled release policy
+
+Permanent owner decision, 2026-12-27. Every change is built and tested on localhost first, reviewed by the owner, merged through a pull request with
+every CI check passed, and collected in a release batch. Only an approved batch is deployed to Vercel, by hand, and then verified on the hosted
+application. Migrations and deployments are approved separately; critical security fixes may be expedited.
+
+Order after the first real deployment (P2L.3):
+
+1. **Legal and consent system, before public trader access:** Terms of Service, Privacy Policy, Trading Risk Disclaimer, MT5 Connection Agreement,
+   Screenshot Consent, Acceptable Use Policy, Cookie Policy and Data Retention Policy, with versions, registration checkboxes, enforcement on the
+   server, timestamps, history, new acceptance after material updates, and the documents in Settings. Qualified review and owner approval come first.
+2. **Public registration**, when every launch gate has passed.
+3. **Subscription and refund terms**, before commercial billing (Phase 3, on hold).
+
+Steps, pending deployment checklist, rollback and state of each legal document: `docs/backend/release-management.md`.
 
 ## Future brand (owner decision, 2026-12-26)
 

@@ -375,10 +375,28 @@ Full plan: `docs/backend/deployment.md`.
    for the official project without the owner, and never put `DIRECT_URL` or the service role key at the hosting provider.
 10. Credential rotation (P2L.1; `docs/backend/security.md`, "Credential rotation"): only with the owner's explicit approval, in the written order, each old credential proved refused, never
    restored. The detailed plan is private: never commit it to a pushed branch. Never ask for a new secret in chat; the owner types it into `.env.local`.
-11. Deployment destination (owner decision, 2026-12-27; `docs/backend/deployment.md`, "Deployment destination"): Vercel team `keion-cmds-projects`, proposed project
-   `gotradebuddies`, from this repository. It is recorded, not created: create, link or deploy nothing before P2L.3, which starts only after P2L.1-R is complete. Then
+11. Deployment destination (owner decision, 2026-12-27; `docs/backend/deployment.md`, "Deployment destination"): Vercel team `keion-cmds-projects`, project
+   `gotradebuddies`, from this repository. The project exists since 2026-12-27 with a demo of synthetic data behind the Vercel login. Link or deploy nothing else before P2L.3, which starts only after P2L.1-R is complete. Then
    deploy with registration closed and verify before inviting testers. Automatic production deployment stays off until the owner approves it. Never put a credential of the
    backup project at the hosting provider, and buy neither Vercel Pro nor anything else without the owner.
+
+## Development and Controlled Release Policy (permanent owner decision, 2026-12-27)
+
+Runbook, pending deployment checklist and release log: `docs/backend/release-management.md`.
+
+1. Local first: build and test every feature, UI change, bug fix and backend change on localhost. Vercel keeps one stable version. Never deploy each minor change.
+2. Mandatory order: develop locally, dedicated feature branch, test functionality and security, verify financial accuracy, owner review, pull request, all required
+   CI checks, consolidated release, deployment approval, deploy the approved release to Vercel, verify the actual hosted application. Keep a rollback and recovery procedure.
+3. Collect approved updates in the pending deployment checklist: features, bug fixes, database changes, environment configuration, test results, security findings,
+   release notes, rollback instructions. Never deploy an incomplete feature. A critical security fix may go out as an expedited release, with the same approvals and checks.
+4. First priority after the first deployment, before public trader access: the legal and consent system. Documents: Terms of Service, Privacy Policy, Trading Risk
+   Disclaimer, MT5 Connection Agreement, Screenshot Consent, Acceptable Use Policy, Cookie Policy, Data Retention Policy. Subscription and refund terms come before
+   commercial billing.
+5. That system needs versioned documents, registration checkboxes, enforcement on the server, acceptance timestamps, consent history, new acceptance after a material
+   update, and the documents in Settings. Keep mandatory consent separate from optional marketing and screenshot permissions. Drafts need qualified review and the
+   owner's approval before public launch.
+6. Safeguards: no automatic production deployment, unapproved paid service, unauthorized database migration, destructive operation, financial formula change without
+   review, public registration before the launch gates pass, or commercial feature without the owner's approval. A migration and a deployment are approved separately.
 
 ## Temporary Public Repository (owner decision, 2026-12-24)
 
@@ -407,8 +425,9 @@ rebranding phase (`docs/ROADMAP.md`, "Future brand").
 - Stage only explicitly reviewed files.
 - Commit verified phase changes locally.
 - Update roadmap and progress status after every phase.
-- A validated phase that the owner authorized is pushed and merged
-  through a GitHub pull request without asking again.
+- The owner reviews a validated change before its pull request (2026-12-27, replaces merging
+  authorized phases without asking again). Once accepted, push it and merge it through the
+  pull request. A merge is never a deployment approval.
 - Merge only when every check passed on the head commit. Branch protection on `main` (2026-12-24) requires a pull request and all 8
   CI checks, up to date with `main`, for administrators too; still verify the run (`.github/workflows/ci.yml`) with `gh pr checks`.
   Never merge a failed, cancelled or unfinished run, and never weaken the protection to get a merge through.
