@@ -25,5 +25,5 @@ INSERT INTO app.connector_devices(workspace_id,account_id,status,token_hash,mt5_
 INSERT INTO app.trades(id,workspace_id,account_id,external_key,ticket,trading_day,opened_at,closed_at,source_timezone,symbol,direction,entry_price,exit_price,lots,commission,swap,fees,recorded_net,stop_loss,original_risk)
  SELECT md5('t'||i||'-'||g)::uuid,ws,md5('acc'||i)::uuid,'POSITION:'||(i::bigint*1000000+g),(i::bigint*1000000+g)::text,d::date,d+interval '1 hour',d+interval '2 hours','UTC',
   (ARRAY['XAUUSD','EURUSD','GBPUSD','USDJPY'])[1+g%4],CASE WHEN g%2=0 THEN 'Buy' ELSE 'Sell' END,1900+g%50,1901+g%50,0.10,-0.70,0,0,((g*37+i)%20001-9000)/100.0,1890,50.00
- FROM (SELECT a.i,a.ws,g,timestamptz '2026-12-20Z'-(g%LEAST(1000,GREATEST(t/2,20)))*interval '1 day' d FROM a, LATERAL generate_series(1,t) g) x;
+ FROM (SELECT a.i,a.ws,s.g,timestamptz '2026-12-20Z'-(s.g%LEAST(1000,GREATEST(t/2,20)))*interval '1 day' d FROM a, LATERAL generate_series(1,a.t) s(g)) x;
 ANALYZE;
