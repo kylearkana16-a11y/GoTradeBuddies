@@ -6,6 +6,7 @@ import { RATE, withinLimit } from "@/server/connector-auth";
 import { answer, BODY, clientKey, readJson, refuse, UNKNOWN_CLIENT } from "@/server/connector-route";
 import { takeRate } from "@/server/rate-limit";
 import { pairConnector } from "@/server/dal/connector";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J: the TradeAxis MT5 connector exchanges a one-time pairing code (created by the signed-in owner) for its device token. No session;
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 const TOO_MANY = "Too many pairing attempts. Wait 10 minutes.";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (!PERSONAL) return refuse(404, "unavailable", "Connectors pair only with the private workspace.");
   // As for connection codes: without a known address only a wrong code is refused by the shared count.
   const client = clientKey(request);
@@ -42,3 +43,5 @@ export async function POST(request: NextRequest) {
     leave();
   }
 }
+
+export const POST = measured("connector.pair", handle);

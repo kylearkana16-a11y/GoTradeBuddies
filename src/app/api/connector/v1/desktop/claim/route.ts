@@ -5,6 +5,7 @@ import { noteToken, RATE, sha256, withinLimit } from "@/server/connector-auth";
 import { answer, BODY, clientKey, readJson, refuse } from "@/server/connector-route";
 import { takeRate } from "@/server/rate-limit";
 import { claimDesktop } from "@/server/dal/connector";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J-R: TradeAxis Connector (Windows) claims the accounts the signed-in owner approved in the browser. No session: the secret verifier,
@@ -15,7 +16,7 @@ export const dynamic = "force-dynamic";
 
 const TOO_MANY = "Too many requests. Wait 10 minutes.";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (!PERSONAL) return refuse(404, "unavailable", "Connectors authorize only with the private workspace.");
   const client = clientKey(request);
   if (!withinLimit(`claim:${client}`, RATE.claim.limit, RATE.claim.windowMs)) return refuse(429, "rate", TOO_MANY, RATE.claim.windowMs / 1000);
@@ -34,3 +35,5 @@ export async function POST(request: NextRequest) {
     return refuse(503, "unavailable", "TradeAxis could not complete the authorization right now. The connector tries again.");
   }
 }
+
+export const POST = measured("connector.claim", handle);

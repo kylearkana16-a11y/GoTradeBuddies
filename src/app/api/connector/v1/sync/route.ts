@@ -3,6 +3,7 @@ import { parseBatch } from "@/lib/connector/protocol";
 import { deviceAnswer, deviceFailure, deviceGate } from "@/server/connector-gate";
 import { BODY, readJson, refuse } from "@/server/connector-route";
 import { ingestBatch } from "@/server/dal/connector";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J: one message from a paired MT5 connector (heartbeat, account figures, open positions, orders, deals). Authorized only by the device
@@ -11,7 +12,7 @@ import { ingestBatch } from "@/server/dal/connector";
  */
 export const dynamic = "force-dynamic";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   // Two at once: a repeated message may wait for the one it repeats.
   const gate = await deviceGate(request, { rate: "sync", atOnce: 2, unpaired: "This connector is not paired. Pair it in TradeAxis." });
   if ("refusal" in gate) return gate.refusal;
@@ -25,3 +26,5 @@ export async function POST(request: NextRequest) {
     gate.done();
   }
 }
+
+export const POST = measured("connector.sync", handle);

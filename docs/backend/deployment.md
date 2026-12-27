@@ -51,7 +51,7 @@ Every line must be verified before public registration is enabled. State on 2026
 | Real registration and password recovery email | Not tested to an address outside the Supabase organization. The new email templates are not pushed |
 | Terms of Service and Privacy Policy | Drafts. Need qualified review and the owner's approval |
 | Two-factor authentication | Prepared only: no enrolment, question at sign-in or recovery codes (`security.md`, "Two-factor readiness"). P2K.6 reviewed it and changed nothing. The owner accepts the remaining risk or has it built |
-| Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. The scheduled cleanup worker and the retention period of backups are open |
+| Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. Cleanup and backup tools are built and off (P2K.8); a schedule and the retention period of backups need approval |
 | Credential rotation and production security | Browser, API and hosting settings are built (P2K.6). Rotation is not done: first step of P2L below |
 
 ## P2L: production deployment (owner authorization required)
@@ -122,3 +122,11 @@ Vercel's figures as read for P2K.1 and P2K.4 on 2026-12-26; verify on the real h
 | Several server processes | Limits, quotas and sessions are shared in PostgreSQL; live figures too (P2K.7) |
 | Function calls | Connectors cause most of them. Monthly estimate by usage pattern, and the capacity tests: `infrastructure-costs.md` and `implementation-plan.md`, "P2K.7-R". Measure on the real host in P2L |
 | Caching between users | Personal pages and API answers are `no-store`; only files without user data are cached |
+
+## Scheduled jobs and backups (P2K.8, for P2L)
+
+- Set `CRON_SECRET` (32 random characters or more) at the hosting provider and add one call of `/api/ops/run` every 15 minutes: Vercel Cron, which needs the Pro plan for more than one run
+  a day. `vercel.json` has no schedule on purpose; adding it is part of P2L.
+- Point an uptime check at `/api/health`.
+- Backups and stored-file cleanup need a computer that is on every day, or an approved service. Decide where, and where the second copy lives.
+- Still missing: a message to a person when an alert opens, a rehearsed recovery into a Supabase project, and an approved retention policy.

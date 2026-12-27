@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy, DATA_POLICY } from "@/lib/security-headers";
-import { isConnectorPath, isPublicPath, safeReturn } from "@/lib/auth";
+import { isMachinePath, isPublicPath, safeReturn } from "@/lib/auth";
 import { PERSONAL } from "@/lib/mode";
 import { authClient } from "@/server/auth-client";
 import { readServerEnv } from "@/server/env";
@@ -22,8 +22,8 @@ const refused = (status: number) => new NextResponse(null, { status, headers: { 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (!PERSONAL) return NextResponse.next({ headers: { [POLICY]: contentSecurityPolicy({ development }) } });
-  // Connector requests carry no session; their routes check the device token or pairing code themselves.
-  if (isConnectorPath(path)) return NextResponse.next({ headers: { [POLICY]: DATA_POLICY } });
+  // Connector and scheduler requests carry no session; their routes check the device token, pairing code or secret themselves.
+  if (isMachinePath(path)) return NextResponse.next({ headers: { [POLICY]: DATA_POLICY } });
   const data = path.startsWith("/api/");
   if (!["GET", "HEAD"].includes(request.method) ? !fromOwnPage(request) : data && fromOtherSite(request)) return refused(403);
 

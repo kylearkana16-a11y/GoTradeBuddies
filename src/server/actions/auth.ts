@@ -13,6 +13,7 @@ import { DELETE_PHRASE } from "@/lib/account-deletion";
 import { deleteAccount, endSessions } from "@/server/dal/identity";
 import { readServerEnv } from "@/server/env";
 import { clientOf, UNKNOWN_CLIENT } from "@/server/connector-route";
+import { count } from "@/server/ops/metrics";
 import { rateKey, refundRates, type RuleName, takeRate, takeRates, withTimeout } from "@/server/rate-limit";
 import { verifiedViewer, type Viewer } from "@/server/session";
 import { refusedAsBot } from "@/server/turnstile";
@@ -87,7 +88,10 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   if (limit.refused) return { error: limit.refused };
   const client = await serverAuthClient();
   const { error } = await client.auth.signInWithPassword({ email, password: text(form, "password") });
-  if (error) return { error: explain(error, "The email address or password is incorrect.") };
+  if (error) {
+    count("auth.sign_in");
+    return { error: explain(error, "The email address or password is incorrect.") };
+  }
   if (!(await verifiedViewer(client))) {
     await client.auth.signOut({ scope: "local" });
     return { error: "The email address or password is incorrect." };
@@ -114,7 +118,10 @@ export async function verifyCode(_: AuthState, form: FormData): Promise<AuthStat
   if (limit.refused) return { error: limit.refused };
   const client = await serverAuthClient();
   const { error } = await client.auth.verifyOtp({ email, token: cleanCode(text(form, "code")), type: "email" });
-  if (error) return { error: explain(error, "The code is incorrect or has expired. Check it or send a new one.") };
+  if (error) {
+    count("auth.code");
+    return { error: explain(error, "The code is incorrect or has expired. Check it or send a new one.") };
+  }
   if (!(await verifiedViewer(client))) {
     await client.auth.signOut({ scope: "local" });
     return { error: "The code is incorrect or has expired. Check it or send a new one." };

@@ -29,6 +29,12 @@ function turnstileOf(env: Env, local: boolean) {
   return { siteKey, secretKey, verifyUrl: stand?.href ?? VERIFY_URL };
 }
 
+/** P2K.8: what a scheduler must present to start background jobs, or null while none is set up. A short one is refused, not used. */
+export function schedulerSecret(env: Env = process.env): string | null {
+  const secret = env.CRON_SECRET ?? "";
+  return /^[\x21-\x7e]{32,200}$/.test(secret) ? secret : null;
+}
+
 /** Validates the server's settings. Called on first use, so the demo needs none of them. */
 export function readServerEnv(env: Env = process.env) {
   const supabase = urlOf(env, "NEXT_PUBLIC_SUPABASE_URL");

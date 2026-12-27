@@ -45,6 +45,12 @@ export async function seedWorkspace(db: Client, external_key = "T1") {
   await insert(db, "account_connections", { id: connection, ...ws, account_id: account, method: "file" });
   await insert(db, "sync_runs", { ...ws, connection_id: connection, started_at: "2026-12-01T00:00:00Z", status: "succeeded" });
   await insert(db, "account_snapshots", { ...ws, account_id: account, observed_at: "2026-12-01T00:00:00Z", balance: "100000.10", source: "manual" });
+  // Long before any other snapshot of a test.
+  const y2k = "2000-01-01T00:00:00Z";
+  await insert(db, "snapshot_rollups", {
+    ...ws, account_id: account, grain: "day", zone: "UTC", starts_at: y2k, ends_at: "2000-01-02T00:00:00Z", snapshots: 1, first_at: y2k, last_at: y2k,
+    balance_first: "1.00", balance_last: "1.00", balance_min: "1.00", balance_max: "1.00", equity_snapshots: 0,
+  });
   await insert(db, "strategies", { id: strategy, ...ws, name: "SNR", name_key: "snr" });
   await insert(db, "strategy_accounts", { ...ws, strategy_id: strategy, account_id: account });
   await insert(db, "strategy_images", { ...ws, strategy_id: strategy, file_id: await file("strategy"), position: 0 });

@@ -5,6 +5,7 @@ import { SessionEnded } from "@/server/db";
 import { fromOtherSite } from "@/server/origin";
 import { takeRate } from "@/server/rate-limit";
 import { currentViewer } from "@/server/session";
+import { measured } from "@/server/ops/metrics";
 
 /** P2K.5: the signed-in user's own data as a JSON file. A failure in the middle breaks the download off, so a partial file never looks complete. */
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const maxDuration = 300;
 const refuse = (status: number, error: string, retryAfter?: number) =>
   NextResponse.json({ ok: false, error }, { status, headers: { "cache-control": "private, no-store", ...(retryAfter && { "retry-after": String(retryAfter) }) } });
 
-export async function GET(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (!PERSONAL) return refuse(404, "The export needs a private workspace.");
   if (fromOtherSite(request)) return refuse(403, "Start the export from Settings.");
   const viewer = await currentViewer();
@@ -49,3 +50,5 @@ export async function GET(request: NextRequest) {
     headers: { "content-type": "application/json; charset=utf-8", "content-disposition": `attachment; filename="tradeaxis-export-${day}.json"`, "cache-control": "private, no-store" },
   });
 }
+
+export const GET = measured("export", handle);

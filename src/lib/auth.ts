@@ -36,6 +36,8 @@ export const linkProblem = (code: string | undefined) =>
 /** Pages a visitor without a session may open. Everything else needs one. */
 /** P2J connector endpoints: authorized by their own pairing code or device token, never by a session (docs/backend/security.md). */
 export const isConnectorPath = (path: string) => path.startsWith("/api/connector/");
+/** P2K.8: asked by machines without a session. The scheduler's secret is checked by its route; the health check tells nothing. */
+export const isMachinePath = (path: string) => isConnectorPath(path) || path === "/api/ops/run" || path === "/api/health";
 
 /**
  * P2J-R: the only page sign-in returns to: TradeAxis Connector's authorization page on this site, with its own query. Any other value is

@@ -1407,10 +1407,45 @@ At 500 connectors, per account and day:
 
 Connector 105 tests, unit 556, database 429, typecheck and lint. New: `tests/unit/adaptive-sync.test.ts`, `tests/db/adaptive-sync.test.ts`, twelve connector tests.
 
+## P2K.8: backups, monitoring, retention and cleanup (2026-12-27)
+
+Migration `20261230000000_operations` (additive, **waiting for owner approval**), checksum `146f57924e9469377cb586333f17ab3ba8d50da89a27229926293f35f5b485cd`. No new dependency, purchase, active schedule,
+deployment or formula change. Design: `architecture.md`. Rules: `security.md`. Use: `operations.md`, `disaster-recovery.md`. Policy draft: `data-retention.md`.
+
+### Measured (synthetic, on the owner's PC)
+
+| | Result |
+|---|---|
+| Backup of 45 tables and 12 private files | 0.4 MB, 4.1 s; restore with comparison of all 145 rows 5.6 s |
+| Cleanup of 10 files and 2 stray objects | 0.7 s |
+| First summary of 432,100 snapshots (100 accounts, 9 days) | 9.0 s: 21,600 hours and 1,000 days |
+| Summary of the last hours, 100 accounts | 0.46 s |
+| Removal of 92,700 details with their check | 2.8 s |
+| Monitor query | 0.32 s, of which 0.28 s for the size of the database files on Windows |
+| Saving a process's counts | 1 ms |
+
+Small data: the durations say little about a large database or a hosted one.
+
+### Checks
+
+- Migration on copies of two official backups: every existing row and the earlier schema unchanged, no drift, rollback exact, second apply identical.
+- On a copy with real synchronization history made 20 days older: daily summaries equal the details in every compared figure, the largest fall over the whole history is the same, and removing
+  68 details changed no other table.
+- Backup, recovery and cleanup: `tests/ops/rehearsal.mjs`. Jobs, alerts, access, privacy, summaries and retention: `tests/db/operations.test.ts`, `tests/unit/operations.test.ts`.
+- Unit 563, database 444, connector 105, typecheck, lint and production build.
+
+### Limitations
+
+- Not rehearsed: recovery into a Supabase project, a hosted scheduler, a large database.
+- Alerts are stored and logged; nobody is notified. Pages, form actions and signed downloads are not counted.
+- Backups and stored-file cleanup depend on an administrator's computer being on.
+
 ## Exact next task
 
+**P2K.8:** owner approval of the migration. Then: fresh official backup, apply, verify, merge, rebuild the local app. Jobs stay off until approved one by one.
+
 **P2K.7 and P2K.7-R:** owner verification with a real MT5 account while the market is open: install connector 1.4.0, connect, watch the live figures, close the page and
-open it again, open and close a trade, pause, resume, disconnect. Snapshot retention needs its own review (P2K.8, not started).
+open it again, open and close a trade, pause, resume, disconnect. Snapshot retention is built and off (P2K.8).
 
 **P2K.6:** owner verification: start with the launcher, sign in, check the charts, a private image and a PDF in both themes, and preview one MT5
 report. Decide on Cloudflare Turnstile.

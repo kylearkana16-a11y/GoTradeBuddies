@@ -6,6 +6,7 @@ import { noteToken, RATE, sha256, withinLimit } from "@/server/connector-auth";
 import { answer, BODY, clientKey, readJson, refuse, UNKNOWN_CLIENT } from "@/server/connector-route";
 import { takeRate } from "@/server/rate-limit";
 import { redeemConnectCode } from "@/server/dal/connector";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2J-R2: TradeAxis Connector exchanges the connection code shown in the dashboard for one device token per selected account. No session:
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 const TOO_MANY = "Too many attempts. Wait 10 minutes, then use a new code.";
 
-export async function POST(request: NextRequest) {
+async function handle(request: NextRequest) {
   if (!PERSONAL) return refuse(404, "unavailable", "Connectors connect only with the private workspace.");
   // Attempts are limited per address and never for everyone together. Senders without a known address share one count, so there only a
   // wrong code is refused by it: a correct one always connects.
@@ -49,3 +50,5 @@ export async function POST(request: NextRequest) {
     leave();
   }
 }
+
+export const POST = measured("connector.connect", handle);

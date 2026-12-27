@@ -52,7 +52,10 @@ describe("the app role", () => {
       // P2K.7: the newest live picture, on tables the app cannot reach.
       "live_bump", "live_connections", "live_pause", "live_poll", "live_put", "live_unwatch",
       // P2K.4: shared limits (security definer, on tables the app cannot reach) and quota figures (as the user, under row level security).
-      "lock_usage", "refund_rate", "release_slot", "session_ended", "storage_usage", "take_rate", "take_slot", "touch_session", "usage_limits_of",
+      "lock_usage",
+      // P2K.8: jobs, alerts, figures and snapshot summaries. Reading the report needs an operator, deleting snapshots the owner's setting.
+      "ops_begin", "ops_check", "ops_count", "ops_end", "ops_expire", "ops_prune_snapshots", "ops_report", "ops_rollup_snapshots", "ops_sample",
+      "refund_rate", "release_slot", "session_ended", "storage_usage", "take_rate", "take_slot", "touch_session", "usage_limits_of",
     ]);
     expect(rows.filter((r) => r.everyone)).toEqual([]);
     for (const r of rows) expect(r.config, r.name).toEqual(["search_path=pg_catalog, pg_temp"]);

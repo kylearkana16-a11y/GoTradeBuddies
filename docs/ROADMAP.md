@@ -102,8 +102,9 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2K.5 | Public registration, email verification, password recovery, onboarding, profile, consent records, sessions, data export and account deletion. Registration stays closed on the official project until P2L | **Released 2026-12-26** (PR #53). Migration `20261228000000_public_onboarding` owner-approved and applied, every existing row unchanged. Registration stays closed. **Ready for owner verification.** Details: `docs/backend/implementation-plan.md`, "P2K.5" |
 | P2K.6 | Browser protections, request origins, compact report transfer, bot check (built, off), hosted settings, local launcher | **Built 2026-12-26** (PR #54), no migration, no new dependency, no formula change. **Ready for owner verification.** Details: `docs/backend/implementation-plan.md`, "P2K.6" |
 | P2K.7 | Live MT5 figures shared by every server process: one overwritten picture per account in PostgreSQL behind the existing private stream. Supabase Realtime was evaluated first and not chosen | **Released 2026-12-26** (PR #55). Migration `20261229000000_shared_live_pictures` owner-approved and applied, every existing row unchanged. **Ready for owner verification**; real-terminal and real-host tests pending. Details: `docs/backend/implementation-plan.md`, "P2K.7" |
-| P2K.7-R | Adaptive MT5 synchronization, start-up protection, lower infrastructure cost: connector 1.4.0, no migration | **Built 2026-12-26** on `feat/p2k7r-adaptive-sync`. Real-market acceptance pending. Details: `docs/backend/implementation-plan.md`, "P2K.7-R"; costs: `docs/backend/infrastructure-costs.md` |
-| P2K.8 and later | Remaining public-readiness steps | Not started; each needs separate owner approval |
+| P2K.7-R | Adaptive MT5 synchronization, start-up protection, lower infrastructure cost: connector 1.4.0, no migration | **Released 2026-12-26** (PR #57). Real-market acceptance pending. Details: `docs/backend/implementation-plan.md`, "P2K.7-R"; costs: `docs/backend/infrastructure-costs.md` |
+| P2K.8 | Encrypted backups and recovery, monitoring, budget alerts, snapshot summaries, storage cleanup, background jobs. Every job is off | **Built 2026-12-27, waiting for approval of migration `20261230000000_operations`.** Details: `docs/backend/implementation-plan.md`, "P2K.8" |
+| P2K.9 and later | Remaining public-readiness steps | Not started; each needs separate owner approval |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
 ## Temporary public repository
@@ -159,7 +160,7 @@ Owner decision, 2026-12-26. Documentation only: nothing here is built, billed or
 - Security and privacy protections are the same on every plan.
 - Costs, margins and abuse risks per plan: `docs/backend/infrastructure-costs.md`.
 
-### Snapshot retention (planned, not active)
+### Snapshot retention (built in P2K.8, not active)
 
 | Data | Planned time |
 | --- | --- |
@@ -168,7 +169,7 @@ Owner decision, 2026-12-26. Documentation only: nothing here is built, billed or
 | Daily performance summaries | Long-term |
 | Closed trades, journal entries, financial records | Kept, subject to the approved account-deletion and retention policies |
 
-Planning targets only. No cleanup exists and no record is deleted. Building it needs its own review in P2K.8. An aggregate is a new row computed from
+No record is deleted until the owner approves the policy (`docs/backend/data-retention.md`). An aggregate is a new row computed from
 snapshots; it never changes a trade, a ledger entry or a total, because no financial figure is computed from snapshot history today.
 
 ## Deferred to the backend phases

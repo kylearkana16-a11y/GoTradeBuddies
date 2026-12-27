@@ -9,6 +9,7 @@ import { fromOwnPage } from "@/server/origin";
 import { currentViewer } from "@/server/session";
 import { takeRate, withSlot } from "@/server/rate-limit";
 import { waitText } from "@/lib/usage";
+import { measured } from "@/server/ops/metrics";
 
 /**
  * P2H-R: the bytes of one reserved file. The browser sends them here, never to Storage: this server validates them in memory and writes
@@ -39,7 +40,7 @@ const UPLOADS_AT_ONCE = 2;
 const SLOT_SECONDS = 420;
 const BUSY = "Two files are being saved already. Wait for them, then try again. Nothing was saved.";
 
-export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+async function handle(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   if (!PERSONAL) return refuse(404, "unavailable", "Files are saved only in the private workspace.");
   if (!sameOrigin(request)) return refuse(403, "denied", "This upload was refused. Reload the page and try again.");
   const viewer = await currentViewer();
@@ -72,3 +73,5 @@ async function receive(request: NextRequest, viewer: { sub: string }, id: string
     return answer(failure, failure.ok ? 200 : failure.code === "unavailable" ? 503 : failure.code === "denied" ? 403 : failure.code === "limited" ? 429 : 409);
   }
 }
+
+export const POST = measured("files", handle);

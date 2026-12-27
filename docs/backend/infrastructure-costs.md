@@ -75,3 +75,23 @@ The paying shares are guesses: at 5,000 users the infrastructure is covered as l
 
 Processor time per message, requests per account and day, database size and compute, bandwidth, and the share of refused requests. Replace the assumptions above with those
 figures before prices or limits are decided.
+
+## Operations (P2K.8, 2026-12-27)
+
+**Measured** (synthetic, local PostgreSQL on the owner's PC): a snapshot takes 283 bytes and a summary 428, indexes included. **Estimated:** everything below. Public testing as above, after
+12 months, 2 MB of other records and 20 MB of files per active user, backups compressed to a quarter, list prices.
+
+| Registered users | Base, a month | Snapshots, all kept | With retention | Saved, a month | Backup traffic, a month | Its cost at most |
+|---|---|---|---|---|---|---|
+| 100 | $155 | 0.9 GB | 0.1 GB | $0 | 2 GB | $0.16 |
+| 500 | $434 | 4.4 GB | 0.5 GB | $0 | 9 GB | $0.79 |
+| 1,000 | $588 | 8.9 GB | 1.0 GB | $0.26 | 18 GB | $1.58 |
+| 5,000 | $2,472 | 44 GB | 5.0 GB | $4.91 | 88 GB | $7.90 |
+| 10,000 | $4,943 | 89 GB | 10 GB | $9.82 | 176 GB | $15.79 |
+
+- **Retention saves little money.** Adaptive synchronization already removed most snapshots; retention mainly keeps the table, its backups and recovery small. In the first month hourly
+  summaries take about as much room as the details they replace, so there is no hurry to delete anything.
+- A scheduler call every 15 minutes is 2,880 requests a month, below $0.10. Counting costs one short statement per busy server process and minute.
+- Backup traffic fits the 250 GB included in the plan unless other traffic uses it up.
+- Not included: point-in-time recovery, a second backup location, an alerting service.
+- Budget alerts use the invoice amount when the owner entered one for the month, otherwise the estimate. The estimate counts API requests only, not pages or signed file downloads.
