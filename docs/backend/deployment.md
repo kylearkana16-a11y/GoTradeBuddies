@@ -12,6 +12,35 @@ TradeAxis launches as a **public multi-user application on Vercel**.
 - Each new user gets their own individual workspace automatically. Workspaces are isolated in every module.
 - Paid services need the owner's approval first. That includes Vercel, Supabase, email and rate-source plans.
 
+## Deployment destination (owner decision, 2026-12-27)
+
+Recorded only. Nothing is linked or deployed, and the team was not checked yet.
+
+| Item | Value |
+| --- | --- |
+| Vercel team | `keion-cmds-projects`, https://vercel.com/keion-cmds-projects |
+| Proposed project name | `gotradebuddies` |
+| Source repository | https://github.com/kylearkana16-a11y/TradeAxis |
+| Main Supabase project | `srrkstlurqsajqsikcwm` |
+| Dedicated backup project | `owzfenmgdeymqmgvzcud`: encrypted backup copies only, never used by the running app |
+| Future domain | `gotradebuddies.com`, not configured |
+
+The project name does not start the rebranding (`docs/ROADMAP.md`, "Future brand").
+
+### P2L.3 steps
+
+P2L.3 starts only after the P2L.1-R requirements are complete and the owner says so. The rules under "P2L: production deployment" below apply too, credential rotation first.
+
+1. Check which account the Vercel CLI is signed in with. If it cannot open the team above, the owner runs `vercel login`.
+2. Confirm the team's identity and its billing plan. If the plan does not allow this use, stop and ask: Vercel Pro and any other service need the owner's approval.
+3. Create the project in that team from the repository above and no other.
+4. Set only the environment variables listed in "P2L: production deployment", step 3, straight at Vercel: never in chat, GitHub or a log.
+5. Keep the restricted database access: the app connects only as `tradeaxis_app`. `DIRECT_URL` and the service role key never go to Vercel.
+6. Keep every credential of the backup project, and the backup key, outside the app and outside Vercel.
+7. Keep `deploymentEnabled: false` in `vercel.json` until the owner approves automatic production deployment.
+8. Deploy with registration closed, in Supabase and in the app.
+9. Verify the deployment before inviting any tester.
+
 ## Until P2K and P2L
 
 - Finish the existing phases in order (P2G-R accepted 2026-12-24): P2H, P2I, P2J, P2K and P2L. Start each one only when the owner authorizes it.
