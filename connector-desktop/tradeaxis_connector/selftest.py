@@ -10,6 +10,7 @@ import os
 import sys
 import threading
 from pathlib import Path
+from queue import Empty
 
 SECONDS = 75
 
@@ -42,8 +43,17 @@ def run(target: str) -> int:
         queue = ctx.Queue()
         process = ctx.Process(target=child, args=(queue,), daemon=True)
         process.start()
-        if queue.get(timeout=60) != "ok":
-            raise RuntimeError("worker")
+        answer = ""
+        for _ in range(120):  # a slow PC needs time; a worker that ended without a word has failed already
+            alive = process.is_alive()
+            try:
+                answer = queue.get(timeout=0.5)
+                break
+            except Empty:
+                if not alive:
+                    break
+        if answer != "ok":
+            raise RuntimeError("the worker process did not start")
         process.join(10)
         Path(target).write_text("ok", encoding="ascii")
         log.info("self-test of %s passed", __version__)

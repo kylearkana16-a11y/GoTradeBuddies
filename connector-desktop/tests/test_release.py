@@ -389,3 +389,15 @@ def test_setup_and_app_agree(monkeypatch):
     assert update.RESULT_FILE in script and "--self-test" in script and "SHOWAPP" in script
     assert all(f"Tell('{word}')" in script for word in ("ok", "locked", "selftest"))
     assert "ComparePackedVersion(Now, Mine) > 0" in script and "taskkill" not in script.lower()
+
+
+@pytest.mark.parametrize("works", [True, False])
+def test_the_self_test_answers_quickly_either_way(tmp_path, works):
+    """As Setup starts it, in a process of its own. Without numpy its worker cannot start."""
+    script = tmp_path / "start.py"
+    broken = "" if works else "import sys; sys.modules['numpy'] = None\n"
+    script.write_text(f"{broken}import multiprocessing, sys\nsys.path.insert(0, {str(ROOT)!r})\nif __name__ == '__main__':\n    multiprocessing.freeze_support()\n"
+                      "    from tradeaxis_connector.app import main\n    main(['--self-test', sys.argv[1]])\n")
+    target, began = tmp_path / "answer.txt", time.time()
+    code = subprocess.run([sys.executable, str(script), str(target)], timeout=60).returncode
+    assert (code == 0) is works and target.exists() is works and time.time() - began < 40
