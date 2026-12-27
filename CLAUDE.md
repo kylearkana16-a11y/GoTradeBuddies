@@ -375,6 +375,10 @@ Full plan: `docs/backend/deployment.md`.
    for the official project without the owner, and never put `DIRECT_URL` or the service role key at the hosting provider.
 10. Credential rotation (P2L.1; `docs/backend/security.md`, "Credential rotation"): only with the owner's explicit approval, in the written order, each old credential proved refused, never
    restored. The detailed plan is private: never commit it to a pushed branch. Never ask for a new secret in chat; the owner types it into `.env.local`.
+11. Deployment destination (owner decision, 2026-12-27; `docs/backend/deployment.md`, "Deployment destination"): Vercel team `keion-cmds-projects`, proposed project
+   `gotradebuddies`, from this repository. It is recorded, not created: create, link or deploy nothing before P2L.3, which starts only after P2L.1-R is complete. Then
+   deploy with registration closed and verify before inviting testers. Automatic production deployment stays off until the owner approves it. Never put a credential of the
+   backup project at the hosting provider, and buy neither Vercel Pro nor anything else without the owner.
 
 ## Temporary Public Repository (owner decision, 2026-12-24)
 
