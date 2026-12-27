@@ -36,7 +36,8 @@ on TAKI's screens are illustrations, not results of a trader.
 Brand: signature navy `#08255F`, electric blue `#005BFF`, TAKI cyan `#1AC9EC`, midnight `#101C2C`, white, brand black `#080808`. Measured in the
 artwork: navy `#012664`, blue `#0059FD`, cyan `#19C6FE`, visor `#0E1D33`.
 
-The values in use are the first two blocks of `src/app/v16.css`. The measured pairs of text and ground reach a contrast of 4.5 to 1. Two approved values
+The values in use are in `src/app/brand.css`, layered over the earlier palette of `v16.css`. TradeAxis Connector keeps that earlier palette until
+its own rebranding phase, and its tests compare it with `v16.css`, so until then the app and the web pages differ in colour on purpose. The measured pairs of text and ground reach a contrast of 4.5 to 1. Two approved values
 missed that and were darkened:
 
 | Use | Approved | In use | Contrast |

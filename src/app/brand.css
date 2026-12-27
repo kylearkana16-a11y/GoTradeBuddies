@@ -1,0 +1,70 @@
+/* GoTradeBuddies palette (docs/design/brand.md), layered over the V16 palette. These are the colours the web app shows.
+   The V16 palette stays in v16.css: TradeAxis Connector still wears it until its own rebranding phase, and its tests hold it to that file. */
+:root {
+  color-scheme: light;
+  --canvas: #fff;
+  --surface: #fff;
+  --subtle: #eef3fa;
+  --side: #f6f8fc;
+  --sideText: #3a4860;
+  --text: #101c2c;
+  --muted: #586880;
+  --line: #e2e8f0;
+  --accent: #005bff;
+  --accentHover: #0049cc;
+  --positive: #15803d;
+  --negative: #b91c1c;
+  --warn: #a16207;
+  --blueBg: #e8f0ff;
+  --greenBg: #e9f6ed;
+  --redBg: #fceeee;
+  --yellowBg: #fff4df;
+  --sideHover: #eaf0f9;
+  --sideActive: #e1ebfb;
+  --sideActiveText: #08255f;
+  --sideIcon: #586880;
+  --profileBg: #e1ebfb;
+  --profileText: #08255f;
+  --menuShadow: 0 8px 24px #08255f1a;
+  --primary: #005bff;
+  --primary-text: #fff;
+  --card-top: #fff;
+  --card-deep: #f9fbfe;
+  --chart-1: #08255f;
+  --chart-2: #4c8dff;
+  --chart-3: #b5cdf7;
+}
+[data-theme=dark] {
+  color-scheme: dark;
+  --canvas: #0b1220;
+  --surface: #152137;
+  --subtle: #1e2c46;
+  --side: #101c2c;
+  --sideText: #c3cddb;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --line: #26354b;
+  --accent: #6b9dff;
+  --accentHover: #1d5ad6;
+  --positive: #4ade80;
+  --negative: #f87171;
+  --warn: #fbbf24;
+  --blueBg: #1a2c50;
+  --greenBg: #12302a;
+  --redBg: #3a1d2a;
+  --yellowBg: #332b1c;
+  --sideHover: #18263b;
+  --sideActive: #1e3050;
+  --sideActiveText: #f8fafc;
+  --sideIcon: #94a3b8;
+  --profileBg: #1e3050;
+  --profileText: #f8fafc;
+  --menuShadow: 0 8px 28px #0006;
+  --primary: #2468f2;
+  --primary-text: #fff;
+  --card-top: #152137;
+  --card-deep: #192741;
+  --chart-1: #dce7ff;
+  --chart-2: #4c8dff;
+  --chart-3: #3d5a8c;
+}

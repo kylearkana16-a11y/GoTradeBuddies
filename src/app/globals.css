@@ -3,6 +3,7 @@
 @import "./v13.css" layer(components);
 @import "./shell.css" layer(components);
 @import "./v16.css" layer(components);
+@import "./brand.css" layer(components);
 @import "./motion.css" layer(components);
 @import "./auth.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities);
