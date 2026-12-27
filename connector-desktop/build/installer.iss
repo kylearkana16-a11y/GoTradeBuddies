@@ -86,6 +86,7 @@ var
 
 function OpenEvent(Access: DWORD; Inherit: BOOL; Name: String): THandle; external 'OpenEventW@kernel32.dll stdcall';
 function SetEvent(Event: THandle): BOOL; external 'SetEvent@kernel32.dll stdcall';
+function GetTickCount: DWORD; external 'GetTickCount@kernel32.dll stdcall';
 function CloseHandle(Handle: THandle): BOOL; external 'CloseHandle@kernel32.dll stdcall';
 
 function RestartParameters: String;
@@ -279,21 +280,24 @@ function NewVersionWorks: Boolean;
 var
   Answer: String;
   Text: AnsiString;
-  I, Gone, Code: Integer;
+  Gone, Code: Integer;
+  Began: DWORD;
 begin
   Result := False;
   Answer := ExpandConstant('{tmp}\self-test.txt');
   DeleteFile(Answer);
   if not Exec(ExpandConstant('{app}\TradeAxisConnector.exe'), '--self-test "' + Answer + '"', '', SW_SHOWNORMAL, ewNoWait, Code) then Exit;
   Gone := 0;
-  for I := 1 to TestSeconds * 2 do begin
+  Text := '';
+  Began := GetTickCount;
+  while GetTickCount - Began < TestSeconds * 1000 do begin
     Sleep(500);
-    if LoadStringFromFile(Answer, Text) then
-      if Text = 'ok' then Result := True;
-    if Result then Break;
+    LoadStringFromFile(Answer, Text);
+    if (Text = 'ok') or (Text = 'failed') then Break;
     if Connector(0) = 0 then Gone := Gone + 1;
     if Gone >= 4 then Break;  // it ended without an answer
   end;
+  Result := Text = 'ok';
   if not WaitForExit(5) then begin
     Connector(2);
     WaitForExit(5);

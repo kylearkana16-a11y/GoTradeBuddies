@@ -17,7 +17,7 @@ from pathlib import Path
 NAME, GUID = "TradeAxis Isolated Test", "{7D1F5B52-1C0E-4B55-9D3A-2F6E0A9C4E11}"
 
 FAKE = '''
-import json, os, pathlib, sys
+import json, os, pathlib, sys, time
 import fake_mt5
 HOME = pathlib.Path(os.environ["LOCALAPPDATA"]) / "TradeAxis Isolated Test"
 
@@ -30,7 +30,7 @@ class Steady(fake_mt5.FakeMT5):
             start = int((HOME / "fake-start.txt").read_text())
         except (OSError, ValueError):
             return []
-        first, last = max(start, int(a.timestamp())), int(b.timestamp())
+        first, last = max(start, int(a.timestamp())), min(int(b.timestamp()), int(time.time()))  # nothing from the future
         return [fake_mt5.Deal(t, t, t, t, 0, 0, 0, "EURUSD", 0.1, 1.1, 0.0, 0.0, 0.0, 0.0) for t in range(first + first % 2, last + 1, 2)]
 
 

@@ -244,7 +244,8 @@ def main() -> int:
         check("1.6.0 is installed and synchronizes", version() == "1.6.0" and flows(site) and apps() == 1, f"{took:.1f} s from click to confirmation")
         kept("after the update from the connector")
 
-        press(bad, "1.7.0", 2, "failed")
+        took = press(bad, "1.7.0", 2, "failed")
+        check("the working version is back quickly", took < 90, f"{took:.1f} s from click to message")
         check("a version that cannot start is replaced by the working one", version() == "1.6.0" and "Version 1.6.0 was kept" in updater()["detail"] and flows(site) and apps() == 1)
         check("nothing is left of the failed update", not (APP / ".previous").exists() and registry(ONCE, f"{NAME} Setup") is None)
         kept("after a failed update")
@@ -252,7 +253,7 @@ def main() -> int:
         code, _ = run_setup(new)
         check("an older Setup is refused", code != 0 and version() == "1.6.0" and apps() == 1)
 
-        holder = open(APP / "_internal" / "python312.dll", "rb")
+        holder = open(next((APP / "_internal").glob("python31*.dll")), "rb")
         code, took = run_setup(good)
         check("a file in use: nothing changed and the connector is open again", code != 0 and version() == "1.6.0" and until(lambda: apps() == 1), f"exit code {code}, {took:.1f} s")
         holder.close()
@@ -269,7 +270,8 @@ def main() -> int:
         check("the interrupted update is completed", version() == "1.6.0" and not (APP / ".previous").exists() and registry(ONCE, f"{NAME} Setup") is None and flows(site) and apps() == 1)
         kept("after an interrupted update")
 
-        check("no trade is missing after every update", until(lambda: complete(site, begin), 30), f"{len(site.deals)} deals")
+        ahead = sum(t > time.time() for t in site.deals)
+        check("no trade is missing after every update", until(lambda: complete(site, begin), 30) and not ahead, f"{len(site.deals)} deals, one every 2 s, made while 5 updates ran")
         check("no message was repeated or out of order", site.refusals == 0 and site.seqs == sorted(set(site.seqs)), f"{len(site.seqs)} messages")
         check("each token went to its own server only and the paused account stayed silent", site.tokens <= {TOKEN, OTHER} and TOKEN in site.tokens)
         logs = b"".join(f.read_bytes() for f in (HOME / "logs").glob("*"))

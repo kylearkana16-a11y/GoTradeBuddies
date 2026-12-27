@@ -400,4 +400,4 @@ def test_the_self_test_answers_quickly_either_way(tmp_path, works):
                       "    from tradeaxis_connector.app import main\n    main(['--self-test', sys.argv[1]])\n")
     target, began = tmp_path / "answer.txt", time.time()
     code = subprocess.run([sys.executable, str(script), str(target)], timeout=60).returncode
-    assert (code == 0) is works and target.exists() is works and time.time() - began < 40
+    assert (code == 0) is works and target.read_text() == ("ok" if works else "failed") and time.time() - began < 40
