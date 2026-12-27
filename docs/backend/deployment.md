@@ -52,7 +52,7 @@ Every line must be verified before public registration is enabled. State on 2026
 | Terms of Service and Privacy Policy | Drafts. Need qualified review and the owner's approval |
 | Two-factor authentication | Prepared only: no enrolment, question at sign-in or recovery codes (`security.md`, "Two-factor readiness"). P2K.6 reviewed it and changed nothing. The owner accepts the remaining risk or has it built |
 | Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. Cleanup and backup tools are built and off (P2K.8); a schedule and the retention period of backups need approval |
-| Credential rotation and production security | Browser, API and hosting settings are built (P2K.6). Rotation is not done: first step of P2L below |
+| Credential rotation and production security | Browser, API and hosting settings are built (P2K.6). Rotation is planned (P2L.1), not done: first step of P2L below |
 
 Full matrix with severity, evidence and the order of work (P2K.10): `launch-readiness.md`.
 
@@ -60,7 +60,7 @@ Full matrix with severity, evidence and the order of work (P2K.10): `launch-read
 
 1. **Rotate exposed credentials before public access.** That means the `postgres` password, the secret/service role key, the `tradeaxis_app`
    password, and any other credential exposed in a transcript (`security.md`, "Incident record"). The owner declined rotation during
-   development. It is required before the app gets a public address.
+   development. It is required before the app gets a public address. Order and rules: `security.md`, "Credential rotation"; the plan itself is private and awaits the owner (P2L.1).
 2. Since P2H-R, file bytes go from the browser to the app's own `POST /api/files/{id}` (raw body, no multipart or base64 overhead, at most
    3 MB read), never to Storage with an upload URL, so every upload is a function invocation and counts against Vercel's 4.5 MB request
    body limit: 3 MB plus headers stays under it. Verify the limit on the real host before public access (P2K). Previews and downloads use

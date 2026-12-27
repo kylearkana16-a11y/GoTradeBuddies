@@ -36,6 +36,8 @@ node scripts/ops/backup.mjs key <file outside the repository>     # then set TRA
 
 **Without this key no backup can ever be read.** Keep one copy in a password manager and one offline, never beside the backups.
 
+Check a second copy by using it: `node scripts/ops/backup.mjs verify <one backup> --key <the copy>`. For the connector release key compare `Get-FileHash` of both files. The owner makes these copies; no script writes a key anywhere else.
+
 ## Every day
 
 ```bash
@@ -55,8 +57,9 @@ Result, size and duration are recorded in `app.ops_runs`; while the job is on, a
 5. **Owner decision:** repair the project or create a new one. Restoring into Supabase is a manual, approved step and is **not rehearsed**: the script refuses remote databases on purpose.
 6. `files <backup> --allow-remote` uploads private files that are missing. It never overwrites one.
 7. Restrict the role again (`npm run db:app-role`), check `operations.md`, "Verify", then start the app.
-8. Do not run `cleanup.mjs` until the database and the files are from the same time. It also stops by itself when it finds unusually many unknown files.
-9. If credentials may have leaked, rotate them before the app starts again.
+8. In a restored database the backup job reads "busy" for up to two hours after the backup began: the backup was taken while its own run held the lock. It clears itself; the next run records the old one as abandoned.
+9. Do not run `cleanup.mjs` until the database and the files are from the same time. It also stops by itself when it finds unusually many unknown files.
+10. If credentials may have leaked, rotate them before the app starts again.
 
 | Case | What to do |
 |---|---|

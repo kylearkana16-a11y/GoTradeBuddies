@@ -155,9 +155,24 @@ Only the Supabase URL and publishable key may use `NEXT_PUBLIC_`. The secret key
 | Where it appeared | Only in that one tool output inside the local Claude Code session (its transcript on this computer, and the model provider that processed the session). Reported to the owner the same day |
 | Where it did not appear | Verified 2026-12-24 by searching for every 10-character fragment of each secret value: all 1,429 Git objects of the repository (every branch, unreachable objects included), the GitHub repository's 27 pull request and issue texts, comments, review comments and releases, published artifacts (none), the local `artifacts/` and `test-results/` folders. No match. The pattern matches found are placeholders and local test values only (`.env.example`, unit tests). The repository is private. CI holds no secret |
 | Owner decision, 2026-12-24 | **Rotation declined.** Keep the existing database credentials, API keys and SMTP credentials and the existing secure environment configuration. Fix the filtering and redaction issue (done in P2G-R-S), verify no exposure in Git or public artifacts (done), document the exposure and the decision (this section). No database record, policy or grant changed; no migration, no deployment |
-| Credential rotation | **Not done.** Do not mark it complete |
+| Credential rotation | **Not done.** Do not mark it complete. Plan ready since P2L.1, below |
+| Checked again, 2026-12-27 (P2L.1) | Fragments of every live secret were searched in all 4,869 Git objects, GitHub issues, pull requests, comments and releases, the browser bundle, the server build, the installer and local artifacts: no match. The backup key and the connector release key were found nowhere outside their own files |
 | Earlier disclosure, 2026-12-21 | Not part of this incident, recorded for an accurate risk picture: during P2B.3 setup the complete `DIRECT_URL` password, the anon key and the service role key were given in the Claude Code chat so they could be written to `.env.local`. They therefore also exist in full in that session's local transcript and were processed by the model provider. The owner declined rotation then as well (implementation plan, P2B.3) |
 | Residual risk | Accepted by the owner. Credentials that are still valid exist outside `.env.local`: the `postgres` password and the service role key in full (2026-12-21), part of the `tradeaxis_app` password (2026-12-23), in local transcripts and at the provider. The `postgres` password and the service role key both bypass RLS, so they are the larger risk. Part of a password lowers the remaining guessing effort but is not enough to sign in on its own. Mitigations still in place: the database requires TLS and a pooler user name bound to the project; `tradeaxis_app` has no BYPASSRLS and only the needed table rights; RLS on all 23 tables. The risk ends only on rotation: `npm run db:app-role` for `tradeaxis_app` (then restart the app); the `postgres` password and the secret/service role key in the Supabase dashboard, then update `.env.local`. Local transcripts holding the values can also be deleted by the owner. **Rotation is required in P2L before public access** (owner's public deployment policy, 2026-12-24). Revisit before the app gets a public address, before anyone else gets access to this computer or its transcripts, and at the security review row P2K |
+
+## Credential rotation (P2L.1)
+
+The full plan is private. What everybody working here must know:
+
+- **Order:** `postgres` password, then `tradeaxis_app` (`npm run db:app-role` needs the first), then new publishable and secret API keys, then the legacy `anon` and `service_role` keys off, then the legacy JWT secret revoked.
+- Turning the legacy keys off is not enough: a legacy `service_role` key is itself a token signed by the legacy JWT secret, so that secret is revoked too
+  ([Supabase](https://supabase.com/docs/guides/security/rotate-leaked-api-keys)). First check that the ES256 key is the current one, and wait at least 75 minutes after the last token signed the old way.
+- The app needs a new build for a new publishable key: its value is fixed when the app is built.
+- The app keeps the restricted role. No step gives it the `postgres` password or a secret key.
+- A step counts as done only when the old credential was refused. Try an old credential once, never repeatedly.
+- Going back means making another new credential, never bringing an exposed one back.
+- **Not rotated:** the backup key (old backups would become unreadable without it), the connector release key (installed connectors trust it), device tokens and passwords of users. None was exposed.
+- Secrets are typed into `.env.local` by the owner, never into a chat, a command line or a document.
 
 ## MT5 CSV import (P2I)
 
@@ -618,6 +633,6 @@ Design: `connector-distribution.md`.
 - Every earlier finding was looked at again; the assessment is private. The gates that remain, and who decides them, are in `launch-readiness.md`.
 - The packed read of trades runs in the same transaction as the other reads: row security and an explicit workspace condition both apply.
 - Pillow has two open advisories without a fixed version, both in `ImageMath`. The app imports only `Image` and `ImageDraw`; the build leaves `ImageMath` out and `inspect_build.py` fails if it is there. `npm audit`: 0.
-- Rotation of every exposed credential, and of the publishable key, stays the mandatory first step of P2L.
+- Rotation of every exposed credential, and of the publishable key, stays the mandatory first step of P2L ("Credential rotation").
 - The hosted Auth limits are chosen and verified for the expected number of users before registration opens (P2L).
 - Load tests use invented users on a disposable local stack. `run.mjs` refuses any other database host. Never point them at a hosted project that holds real records.

@@ -1,4 +1,4 @@
-# Launch readiness (P2K.10, 2026-12-27)
+# Launch readiness (P2K.10, updated by P2L.1, 2026-12-27)
 
 **Result: not ready for public access.** The software passed its checks; what blocks launch is mostly outside the code. A finished review is not an approval to deploy.
 The detailed security assessment is private and not in this repository.
@@ -9,7 +9,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 
 | Gate | Status | Severity | Evidence | Remaining action | Owner approval |
 |---|---|---|---|---|---|
-| Credential rotation | **Open** | CRITICAL | `security.md`, incident record | First step of P2L: rotate the `postgres`, `tradeaxis_app` and service role credentials and the publishable key | Yes |
+| Credential rotation | **Open**, plan ready (P2L.1) | CRITICAL | `security.md`, incident record and "Credential rotation" | Owner approves the private plan; then `postgres`, `tradeaxis_app`, new API keys, legacy keys off, legacy JWT secret revoked | Yes |
 | Security findings | Passed, with the open gates below | HIGH | All P2K.1 findings reviewed again; suites below | Close the gates of this table | For accepted risks |
 | Database security | Passed | | Row security on every table, exact grant list, fixed functions: `tests/db/isolation`, `permissions`, `schema` | Compare the catalog again after rotation | No |
 | Authentication | Built, closed | HIGH | `tests/auth`, `tests/auth-public` against a real local Auth server | Choose the hosted Auth limits for the expected number of users and verify them on the real host | Yes |
@@ -23,7 +23,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 | Code signing | **Open** | HIGH | `code-signing.md` | Publisher name and certificate | Purchase |
 | SMTP | **Open** | HIGH | Gmail, 10 messages an hour | Sender with enough capacity; delivery test to outside addresses; push the templates | Yes, maybe a purchase |
 | CAPTCHA | Built, off | HIGH | `tests/auth-public/bot-check` | Approve the free Turnstile widget and create it for the final address | Yes |
-| Backups | Built and rehearsed, not scheduled | HIGH | `tests/ops`, `disaster-recovery.md` | Computer or service that runs daily, second place, offline copy of the key | Yes |
+| Backups | Built and rehearsed, again on 2026-12-27 (P2L.1); not scheduled | HIGH | `tests/ops`, `disaster-recovery.md`, backup log in `operations.md` | Computer or service that runs daily, second place, offline copy of the key | Yes |
 | Hosted disaster recovery | **Never rehearsed** | HIGH | Local rehearsal only | Restore into a second Supabase project | Yes, maybe a cost |
 | Monitoring | Built, off | HIGH | `tests/db/operations` | Switch the jobs on, uptime check, a way to reach the founder | Yes |
 | Budget controls | Built, off | MEDIUM | `tests/db/operations`, test P | Set the monthly budget and the host's own spend limit | Yes |
@@ -123,8 +123,7 @@ For a qualified person, not decided here: Terms and Privacy Policy; the legal na
 the exchange-rate source); retention of trades, logs and backups, and how long a deleted account stays in backups; minimum age; the wording that nothing here is financial or tax advice; use of the
 MT5 name and prop-firm names; the consent texts of `src/lib/consent.ts`.
 
-Reports carry the sentence "No broker sync or independent verification has been completed", which is not right for synchronized accounts. Proposed: "Prepared from imported, synchronized and
-self-entered records. Not independently verified." It is a disclaimer, so the owner decides (LOW).
+Reports now say "Prepared from imported, synchronized and self-entered records. Not independently verified." (owner decision, P2L.1). The rest of the report header is unchanged.
 
 ## Owner checklist (real market, read-only connector; the owner places any trade)
 
@@ -137,10 +136,32 @@ self-entered records. Not independently verified." It is a disclaimer, so the ow
 7. Sign in, edit a record, import a known report, open a private image and a PDF, both themes, on a phone too.
 8. Accept or refuse P2J and P2K.2 to P2K.9, one by one.
 
+## Remaining P2L requirements (P2L.1 inventory; none was activated)
+
+| Requirement | State | What it needs |
+|---|---|---|
+| Hosted authentication limits | Not chosen | Values for the expected users, set and verified on the real host |
+| CAPTCHA | Built, off | Approval, a Turnstile widget for the final address |
+| Two-factor authentication | Prepared only | Accept the risk or approve building it |
+| Malware scanning | None | Accept the risk or approve a scanner |
+| Legal documents | Drafts | Qualified review, then the owner's approval |
+| Reporting time zones | Always Asia/Manila | A decision before other users join; configurable zones are not built |
+| Production SMTP | Gmail, 10 messages an hour | A sender, maybe a purchase; delivery test to outside addresses |
+| Scheduled encrypted backups | Tool ready, schedule off | A computer or service that runs daily |
+| Off-site backup storage | None | A place, apart from the key |
+| Alert delivery | Alerts are recorded, nobody is told | A way to reach the founder; not built |
+| Budget monitoring | Built, off | The monthly budget and the host's own spend limit |
+| Hosted recovery rehearsal | Never done | A second Supabase project, maybe a cost |
+| Connector code signing | None | Publisher name and certificate, a purchase |
+| Secure installer hosting | None | A host and its final https address |
+| Production release signing | No production key | Made on the day the release is approved |
+| Real-market MT5 verification | Pending | The owner, with an open market |
+| Hosted security and load tests | Pending | The deployed host and a separate project with invented users |
+
 ## P2L checklist (nothing starts without the owner's word)
 
 1. Decisions: legal texts, publisher name, email sender, hosting and database plans, CAPTCHA, two-factor, files, trading day, budget.
-2. Fresh backup, offline copies of the backup and release keys, then **rotate every credential**; prove that the old ones are refused.
+2. Fresh backup (made and restored 2026-12-27; repeat it on the day), offline copies of the backup and release keys, then **rotate every exposed credential**; prove that the old ones are refused.
 3. Rehearse a recovery into a second hosted project.
 4. Production project settings, exact environment variables, address and region; deploy with registration closed.
 5. Hosted Auth limits, sender, templates, redirect addresses; real email to outside addresses.

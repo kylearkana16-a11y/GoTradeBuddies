@@ -28,7 +28,7 @@ export function ReportHead({ title, trader, scopeName, from, to, currency, filte
       </div>
       <div className="report-caution">
         {PERSONAL ? "OWNER-ENTERED DATA" : "DEMO / SYNTHETIC DATA"} — not a verified trading record, not proof of actual performance. Past performance does not guarantee future
-        results. No broker sync or independent verification has been completed.
+        results. Prepared from imported, synchronized and self-entered records. Not independently verified.
       </div>
     </>
   );
