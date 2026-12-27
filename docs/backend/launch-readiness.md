@@ -23,7 +23,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 | Code signing | **Open** | HIGH | `code-signing.md` | Publisher name and certificate | Purchase |
 | SMTP | **Open** | HIGH | Gmail, 10 messages an hour | Sender with enough capacity; delivery test to outside addresses; push the templates | Yes, maybe a purchase |
 | CAPTCHA | Built, off | HIGH | `tests/auth-public/bot-check` | Approve the free Turnstile widget and create it for the final address | Yes |
-| Backups | Built and rehearsed, again on 2026-12-27 (P2L.1); not scheduled | HIGH | `tests/ops`, `disaster-recovery.md`, backup log in `operations.md` | Computer or service that runs daily, second place, offline copy of the key | Yes |
+| Backups | Built and rehearsed, again on 2026-12-27 (P2L.1); not scheduled | HIGH | `tests/ops`, `disaster-recovery.md`, backup log in `operations.md` | Computer or service that runs daily, protected copies of the key. Second place: done (P2L.1-R) | Yes |
 | Hosted disaster recovery | **Never rehearsed** | HIGH | Local rehearsal only | Restore into a second Supabase project | Yes, maybe a cost |
 | Monitoring | Built, off | HIGH | `tests/db/operations` | Switch the jobs on, uptime check, a way to reach the founder | Yes |
 | Budget controls | Built, off | MEDIUM | `tests/db/operations`, test P | Set the monthly budget and the host's own spend limit | Yes |
@@ -148,7 +148,7 @@ Reports now say "Prepared from imported, synchronized and self-entered records. 
 | Reporting time zones | Always Asia/Manila | A decision before other users join; configurable zones are not built |
 | Production SMTP | Gmail, 10 messages an hour | A sender, maybe a purchase; delivery test to outside addresses |
 | Scheduled encrypted backups | Tool ready, schedule off | A computer or service that runs daily |
-| Off-site backup storage | None | A place, apart from the key |
+| Off-site backup storage | Verified 2026-12-27 in a project of its own; by hand, same Supabase account | Daily run; protected key copies |
 | Alert delivery | Alerts are recorded, nobody is told | A way to reach the founder; not built |
 | Budget monitoring | Built, off | The monthly budget and the host's own spend limit |
 | Hosted recovery rehearsal | Never done | A second Supabase project, maybe a cost |

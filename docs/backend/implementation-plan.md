@@ -1493,7 +1493,17 @@ No migration, dependency, formula, setting, credential or deployment changed.
 - **Changed in the app:** one sentence of the report header, with a test.
 - **Pending until the owner approves the rotation:** every check that needs new credentials.
 
+## P2L.1-R: dedicated backup project (2026-12-27)
+
+No migration, dependency, app change, credential change or deployment.
+
+- **New:** `scripts/ops/offsite.mjs` (second copy), `placeOf` in `retention.mjs`, a drill in `tests/ops/rehearsal.mjs --stack`. Guide: `disaster-recovery.md`, "Second copy". Access tests: `security.md`, "Backup project".
+- **Done on `owzfenmgdeymqmgvzcud`:** private bucket, newest encrypted backup uploaded, downloaded, compared and restored (`operations.md`, backup log). 0.06 % of the Free space used.
+- **Not done:** key recovery from an independent copy (none exists), a schedule, deletion, alerts for a failed push, a recovery into a hosted project.
+
 ## Exact next task
+
+**P2L.1-R, owner:** store both key files in a protected place away from this computer and have the copies tested. Rotation waits for that.
 
 **P2L.1, owner:** make the offline copies of the backup and release keys, then approve or change the private rotation plan. No official credential changes before that.
 

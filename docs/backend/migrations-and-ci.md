@@ -33,6 +33,7 @@ Prisma 7 specifics:
 | Local | A disposable PostgreSQL 17 server on this PC. The full Supabase stack needs Docker and is heavy for 8 GB | `migrate dev` |
 | Test | Disposable Supabase PostgreSQL on the CI runner, new for each run | `migrate deploy` on empty |
 | Official | `srrkstlurqsajqsikcwm`, the only remote project: development, testing and personal use | Reviewed, additive `migrate deploy` with owner authorization, after a backup |
+| Backups | `owzfenmgdeymqmgvzcud`: encrypted files only, no database use | None, ever |
 
 The owner decided on 2026-12-21 to use one remote project. Separate staging and production projects stay possible later: only the settings change.
 

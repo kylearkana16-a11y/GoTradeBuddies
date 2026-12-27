@@ -185,6 +185,9 @@ V13 stays in docs/design for phases not yet modernized.
 - Prisma is the sole migration authority.
 - One remote Supabase project during personal use, official and only: srrkstlurqsajqsikcwm
   No separate or paid development project is required. Staging and production may be split later.
+- One more project exists only for encrypted backups and recovery (owner, 2026-12-27): owzfenmgdeymqmgvzcud. It never replaces the official one, never
+  gets a migration, a table, a user or readable data, and is never linked to this repository. Its key stays in the operator's own file, never in
+  `.env.local`, the app, the connector or a host.
 - Only reviewed, non-destructive migrations reach it. Never reset, truncate, `db push` or drop there.
   The earlier project is retired: never inspect, link or query it.
 - Never expose credentials or secrets. Inspect `.env.local` only with `npm run env:check`; never grep, cat, cut or print its lines,
@@ -306,6 +309,8 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
    switched on only by the owner. The app never gets the service role key, `pg_dump` or a backup key: backups and object cleanup are operator scripts in
    `scripts/ops`. A metric is a fixed name with a number: never an address, id, email, token, URL or private amount. Keep measured, estimated
    and billed costs apart. New private-file purposes and references must be added to the exclusions in `scripts/ops/cleanup.mjs`.
+   The second copy (P2L.1-R; `scripts/ops/offsite.mjs`, `docs/backend/disaster-recovery.md`): encrypted files only, never a key; it has no command that
+   overwrites or deletes, and none may be added without the owner's approval of retention. No schedule without approval.
 16. Connector releases (P2K.9; `docs/backend/connector-distribution.md`): a connector trusts only the signed release statement, never a server, an address or a bare checksum. Never
    weaken a check in `update.py`, follow a redirect, allow a downgrade, or install without the user's click. Private release keys stay outside the repository and the
    server. Setup keeps the working version until the new one passed its self-test. No public installer, production key, certificate or host without the owner's approval; never
