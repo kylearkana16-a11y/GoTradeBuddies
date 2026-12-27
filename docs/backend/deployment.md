@@ -1,6 +1,6 @@
 # Deployment plan
 
-Permanent owner decision, 2026-12-24. Nothing here is deployed yet. P2L is the only phase that deploys, and it starts only when the owner
+Permanent owner decision, 2026-12-24. The real application is not deployed yet; only a demo with synthetic data is, behind the Vercel login. P2L is the only phase that deploys, and it starts only when the owner
 authorizes it.
 
 ## Decision
@@ -12,14 +12,24 @@ TradeAxis launches as a **public multi-user application on Vercel**.
 - Each new user gets their own individual workspace automatically. Workspaces are isolated in every module.
 - Paid services need the owner's approval first. That includes Vercel, Supabase, email and rate-source plans.
 
+## Controlled releases (permanent owner decision, 2026-12-27)
+
+- Changes are built and tested on localhost first. Vercel keeps one stable version, and minor changes wait for the next consolidated release.
+- Each deployment needs the owner's approval of the exact commit and batch. A database migration needs its own. A merge approves neither.
+- After deploying, verify the hosted application itself. Keep the previous deployment ready for a rollback.
+- The first work after the first real deployment is the legal and consent system. Public trader access waits for it and for every launch gate below.
+- A critical security fix may go out as an expedited release, with the same approvals.
+
+Steps, pending deployment checklist, hosted verification, rollback and release log: `release-management.md`.
+
 ## Deployment destination (owner decision, 2026-12-27)
 
-Recorded only. Nothing is linked or deployed, and the team was not checked yet.
+The project exists since 2026-12-27. It holds only a demo with synthetic data behind the Vercel login: no environment variables, no Git link, no custom domain.
 
 | Item | Value |
 | --- | --- |
 | Vercel team | `keion-cmds-projects`, https://vercel.com/keion-cmds-projects |
-| Proposed project name | `gotradebuddies` |
+| Project name | `gotradebuddies` |
 | Source repository | https://github.com/kylearkana16-a11y/TradeAxis |
 | Main Supabase project | `srrkstlurqsajqsikcwm` |
 | Dedicated backup project | `owzfenmgdeymqmgvzcud`: encrypted backup copies only, never used by the running app |
@@ -33,7 +43,7 @@ P2L.3 starts only after the P2L.1-R requirements are complete and the owner says
 
 1. Check which account the Vercel CLI is signed in with. If it cannot open the team above, the owner runs `vercel login`.
 2. Confirm the team's identity and its billing plan. If the plan does not allow this use, stop and ask: Vercel Pro and any other service need the owner's approval.
-3. Create the project in that team from the repository above and no other.
+3. Use the existing project in that team, with the code of the repository above and no other.
 4. Set only the environment variables listed in "P2L: production deployment", step 3, straight at Vercel: never in chat, GitHub or a log.
 5. Keep the restricted database access: the app connects only as `tradeaxis_app`. `DIRECT_URL` and the service role key never go to Vercel.
 6. Keep every credential of the backup project, and the backup key, outside the app and outside Vercel.
@@ -78,7 +88,7 @@ Every line must be verified before public registration is enabled. State on 2026
 | Bot and registration spam protection | Limits per address and per email and a hidden field are built. Cloudflare Turnstile is built and off (P2K.6): the owner approves it and creates the free widget. Not tested with Cloudflare or on a public address |
 | Authentication and email delivery limits | Built in the app. The Supabase and SMTP values for launch are not chosen; Gmail SMTP is set to 10 messages an hour |
 | Real registration and password recovery email | Not tested to an address outside the Supabase organization. The new email templates are not pushed |
-| Terms of Service and Privacy Policy | Drafts. Need qualified review and the owner's approval |
+| Legal and consent system (extended by the owner, 2026-12-27) | Terms and Privacy Policy are draft summaries; other documents are missing. List and state: `release-management.md`. Needs qualified review and the owner's approval |
 | Two-factor authentication | Prepared only: no enrolment, question at sign-in or recovery codes (`security.md`, "Two-factor readiness"). P2K.6 reviewed it and changed nothing. The owner accepts the remaining risk or has it built |
 | Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. Cleanup and backup tools are built and off (P2K.8); a schedule and the retention period of backups need approval |
 | Credential rotation and production security | Browser, API and hosting settings are built (P2K.6). Rotation is planned (P2L.1), not done: first step of P2L below |
