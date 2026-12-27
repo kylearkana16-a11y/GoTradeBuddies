@@ -1482,7 +1482,20 @@ PR #61. No migration, dependency, formula, setting or deployment. Gates, accepta
 - **A new trade column** must be added to `COLUMNS` in `trading.ts`; the compiler refuses a missing one.
 - **Not done:** 24 hours of load, a hosted test, a real market. Pending owner acceptance is unchanged: nothing was marked accepted.
 
+## P2L.1: credential rotation plan, backup and preflight (2026-12-27)
+
+No migration, dependency, formula, setting, credential or deployment changed.
+
+- **Inventory and exposure:** `security.md`, incident record and "Credential rotation". The detailed plan stays on the owner's computer.
+- **Backup and recovery:** `operations.md`, backup log. Recovery into a hosted project is still never rehearsed.
+- **Official project, read-only:** 45 tables with RLS / 114 policies / 73 grants / 222 column UPDATE / 0 browser grants, the same schema fingerprint and Storage policies as after P2K.8. Rows changed only in the
+  backup job's own record, rate limits and the session list. Registration and anonymous sign-in are off.
+- **Changed in the app:** one sentence of the report header, with a test.
+- **Pending until the owner approves the rotation:** every check that needs new credentials.
+
 ## Exact next task
+
+**P2L.1, owner:** make the offline copies of the backup and release keys, then approve or change the private rotation plan. No official credential changes before that.
 
 **Owner:** read `launch-readiness.md`, do its owner checklist, and decide the gates. P2L starts only on the owner's word. The older verification items below stay open.
 

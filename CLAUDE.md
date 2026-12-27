@@ -368,6 +368,8 @@ Full plan: `docs/backend/deployment.md`.
    error, and add no inline script without the nonce. Every new route under `/api` checks who asks first; one that changes something is reached only
    from our own origin (`src/server/origin.ts`). Files go through a route with `readBody`, never through a server action. Never set the Turnstile keys
    for the official project without the owner, and never put `DIRECT_URL` or the service role key at the hosting provider.
+10. Credential rotation (P2L.1; `docs/backend/security.md`, "Credential rotation"): only with the owner's explicit approval, in the written order, each old credential proved refused, never
+   restored. The detailed plan is private: never commit it to a pushed branch. Never ask for a new secret in chat; the owner types it into `.env.local`.
 
 ## Temporary Public Repository (owner decision, 2026-12-24)
 

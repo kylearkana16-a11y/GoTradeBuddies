@@ -1,4 +1,7 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
+import { ReportHead } from "@/components/reports/report-head";
 import { buildCertificate, filterCertificates, type CertificateInput } from "@/lib/certificates";
 import type { Certificate, Trade } from "@/lib/domain/types";
 import { toCsv } from "@/lib/files";
@@ -176,4 +179,10 @@ test("duplicates are flagged and never added or overwritten", () => {
 test("unknown costs make the total unknown instead of zero", () => {
   expect(tradeStats([{ ...trades[0], fees: null }, trades[1]]).fees).toBeNull();
   expect(tradeStats(trades.slice(0, 2)).fees).toBe(6.4);
+});
+
+test("every report says where its records come from and that nobody verified them", () => {
+  const html = renderToStaticMarkup(createElement(ReportHead, { title: "T", trader: "A", scopeName: "All", from: "2026-12-01", to: "2026-12-31", currency: "USD" }));
+  expect(html).toContain("Prepared from imported, synchronized and self-entered records. Not independently verified.");
+  expect(html).not.toContain("No broker sync");
 });
