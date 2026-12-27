@@ -612,3 +612,12 @@ Design: `connector-distribution.md`.
 - **Build gate** (`build/inspect_build.py`): no secret, no unexpected program, no excluded component, exact dependency versions; writes the SBOM (`connector-sbom.cdx.json`).
 - **Not covered:** somebody who already controls the Windows account; a stolen release key; an attacker who only withholds updates, which the user sees after 90 days at the latest
   as "expired" when checking by hand.
+
+## Launch review (P2K.10)
+
+- Every earlier finding was looked at again; the assessment is private. The gates that remain, and who decides them, are in `launch-readiness.md`.
+- The packed read of trades runs in the same transaction as the other reads: row security and an explicit workspace condition both apply.
+- Pillow has two open advisories without a fixed version, both in `ImageMath`. The app imports only `Image` and `ImageDraw`; the build leaves `ImageMath` out and `inspect_build.py` fails if it is there. `npm audit`: 0.
+- Rotation of every exposed credential, and of the publishable key, stays the mandatory first step of P2L.
+- The hosted Auth limits are chosen and verified for the expected number of users before registration opens (P2L).
+- Load tests use invented users on a disposable local stack. `run.mjs` refuses any other database host. Never point them at a hosted project that holds real records.

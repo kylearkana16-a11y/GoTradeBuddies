@@ -111,3 +111,41 @@ Extrapolated. Setup counted as 21.5 MB. Assumed: 1.2 first downloads per user in
 - Supabase: 250 GB of cached traffic included, then $0.03 per GB; traffic that misses the cache has its own 250 GB, then $0.09. R2: no traffic charge; storage and requests stay inside its free amounts.
 - Checks are answered from a file, without the database: about 3 KB each, 0.5 GB a month at 10,000 users.
 - Separate from hosting: a code-signing certificate, about $120 to $300 a year (`code-signing.md`).
+
+## Launch scenarios (P2K.10, 2026-12-27)
+
+Extends the tables above; their assumptions still hold. Billing is not built, public testing stays free.
+
+| Kind | New here |
+|---|---|
+| **Measured** (synthetic) | 0.66 KB database traffic a trade at every full read of a workspace. Earlier tables left this out |
+| **Published prices** | As above |
+| **Assumed** | 20 full reads a day and active user; 300 / 1,000 / 3,000 trades (Free / Essential / Pro), 1,000 in public testing; 4 emails a user and month; $20 monitoring, $15 signing certificate, $0 to $35 email a month (to be checked before buying) |
+| **Projected** | Every amount below |
+| **Untested** | The real host, real users, real conversion |
+
+Not included: taxes, wages, support, marketing, domain, legal review, a second backup place, connector downloads (at most $16, above).
+
+**Public testing, no income**
+
+| Users | Hosting and database | Reading histories | Email, monitoring, certificate | Total a month |
+|---|---|---|---|---|
+| 100 | $155 | $0 | $35 | $190 |
+| 500 | $434 | $10 | $35 | $479 |
+| 1,000 | $588 | $21 | $55 | $665 |
+| 5,000 | $2,472 | $107 | $55 | $2,634 |
+| 10,000 | $4,943 | $214 | $55 | $5,212 |
+
+**With plans:** Free $0, Essential $14.99, Pro $29.99. Of the paying users 70 % Essential and 30 % Pro (as before), $18.62 a paying user after card fees. "Left over" is income after card fees minus the
+costs above: an estimated infrastructure margin, **not** the company's net profit.
+
+| Users | 5 % paid: cost / left over | 10 % paid | 20 % paid |
+|---|---|---|---|
+| 100 | $97 / -$4 | $99 / $87 | $102 / $271 |
+| 500 | $105 / $361 | $193 / $739 | $214 / $1,649 |
+| 1,000 | $214 / $717 | $235 / $1,627 | $292 / $3,433 |
+| 5,000 | $588 / $4,068 | $734 / $8,578 | $1,259 / $17,366 |
+| 10,000 | $769 / $8,544 | $1,325 / $17,300 | $2,461 / $34,789 |
+
+**Break-even of infrastructure:** about 6 paying users at the start, which is about 105 registered users at 5 %, 55 at 10 % and 30 at 20 %. These figures need Free accounts to be held to one synchronization every
+10 minutes by the server, which is not built. Without income, public testing with 1,000 users costs about as much as 36 paying users would bring in.

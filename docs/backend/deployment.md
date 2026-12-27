@@ -54,6 +54,8 @@ Every line must be verified before public registration is enabled. State on 2026
 | Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. Cleanup and backup tools are built and off (P2K.8); a schedule and the retention period of backups need approval |
 | Credential rotation and production security | Browser, API and hosting settings are built (P2K.6). Rotation is not done: first step of P2L below |
 
+Full matrix with severity, evidence and the order of work (P2K.10): `launch-readiness.md`.
+
 ## P2L: production deployment (owner authorization required)
 
 1. **Rotate exposed credentials before public access.** That means the `postgres` password, the secret/service role key, the `tradeaxis_app`

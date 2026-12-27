@@ -71,6 +71,8 @@ Stays in the browser: theme, sidebar, calendar display, finance section, tempora
 - Per request, reads are deduplicated with React `cache()`. Financial data is never put in a shared or time-based cache.
 - Each mutation raises `workspaces.revision` in its transaction and returns the new records. A write based on an older revision is refused and
   the page reloads the records, which preserves today's "changed" result on account deletion.
+- P2K.10: the engine goes through the records once per calculation, and trades leave the database as packed pages. A page is ready in about 1 s at 10,000 trades, 4 s at 50,000 and 7 s at
+  100,000 (`launch-readiness.md`). Never look up a day by filtering all trades again; use `byDate`.
 - If a real workspace is measured as slow, run the same engine on the server and cache its result by workspace, revision, scope and day. A
   revision key cannot serve stale totals. No materialized views or SQL totals before that evidence exists.
 

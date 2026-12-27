@@ -1472,7 +1472,19 @@ Update checks: one request of about 3 KB a day and PC. Synchronization itself is
 - Not tested: a real Windows restart in the middle (Setup was ended and the entry for the next sign-in run by hand), Windows 10, ARM64, a real MT5 during an update, a real hosted download.
 - A screenshot of the new dashboard text comes from the test stack, not from the owner's workspace.
 
+## P2K.10: launch readiness review (2026-12-27)
+
+PR #61. No migration, dependency, formula, setting or deployment. Gates, acceptance tests, measurements, owner and P2L checklists: `launch-readiness.md`. Costs: `infrastructure-costs.md`.
+
+- **Changed:** calculations that went through all trades for every day now group them once (`byDate` in `lib/finance/money.ts`, `returns.ts`, `calendar.ts`, `series.ts`, `streaks.ts`); the complete list of trades is
+  read as packed pages of 5,000 (`tradesOf` in `src/server/dal/trading.ts`), in the same transaction and under the same policies. Results are identical (50,410 comparisons, and row by row in `tests/db/trading`).
+- **New tools:** `tests/load` and `.github/workflows/load.yml`: load, sign-in bursts and large workspaces on a disposable stack. Started by hand or by a `load/` branch, never a required check.
+- **A new trade column** must be added to `COLUMNS` in `trading.ts`; the compiler refuses a missing one.
+- **Not done:** 24 hours of load, a hosted test, a real market. Pending owner acceptance is unchanged: nothing was marked accepted.
+
 ## Exact next task
+
+**Owner:** read `launch-readiness.md`, do its owner checklist, and decide the gates. P2L starts only on the owner's word. The older verification items below stay open.
 
 **P2K.9:** owner verification: install 1.5.0 over the running connector, see that the accounts go on synchronizing, choose Settings > Check for updates, and read "Install and update" in
 Connect MT5. Then owner decisions: publisher name and certificate, installer host, final address. Make an offline copy of the release key.
