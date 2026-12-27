@@ -227,6 +227,7 @@ test("removing a trade needs the exact text; then the accounts and the firm are 
   await open(page, "/prop-firms");
   await page.getByRole("button", { name: `Delete ${FIRM}` }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete firm" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0); // saved: a reload before the answer would cancel the request
   await page.reload();
   await expect(page.getByText("No prop firms yet.")).toBeVisible();
   // The strategies stay, with no plan and no trade left.

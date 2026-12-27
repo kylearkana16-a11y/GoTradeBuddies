@@ -364,6 +364,7 @@ test("cleanup through the app: deleting the accounts removes every imported trad
   await open(page, "/prop-firms");
   await page.getByRole("button", { name: `Delete ${FIRM}` }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete firm" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0); // saved: a reload before the answer would cancel the request
   await page.reload();
   for (const table of ["trades", "trade_deals", "import_batches", "import_rows", "journal_entries", "ledger_entries"]) {
     expect(await count(`SELECT count(*) AS n FROM app.${table}`), table).toBe(0);

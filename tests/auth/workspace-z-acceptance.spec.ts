@@ -821,6 +821,7 @@ test("clean-up through the pages: the general records, the three accounts with t
   await open(page, "/prop-firms");
   await page.getByRole("button", { name: `Delete ${FIRM}` }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete firm" }).click();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0); // saved: a reload before the answer would cancel the request
   await page.reload();
   await expect(page.getByText("No prop firms yet.")).toBeVisible();
   // Rates are never deleted (a correction is a new row); the strategy stays. CI checks the counts.
