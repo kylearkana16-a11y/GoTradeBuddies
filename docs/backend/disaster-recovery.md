@@ -1,9 +1,12 @@
 # Disaster recovery (P2K.8)
 
-How TradeAxis is backed up and brought back. The tools are built and rehearsed with synthetic records; **no schedule is active, and nothing was bought**.
+How TradeAxis is backed up and brought back. The tools are built and rehearsed, also with a real
+backup of the official project (2026-12-27); **no schedule is active, and nothing was bought**.
 They run on an administrator's computer, never in the app: the app holds neither the service role key nor the database owner's password.
 
-## Recommended targets (owner decision)
+## Recommended targets
+
+The owner proposed the public testing column on 2026-12-27 (24 hours, 4 hours). It is met only once daily backups run (`operations.md`, "Proposed settings").
 
 | | Public testing | Before the first paying user |
 |---|---|---|

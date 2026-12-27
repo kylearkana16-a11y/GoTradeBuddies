@@ -2,6 +2,9 @@
 
 **Draft for the owner and for legal review. Nothing here is active: no snapshot is deleted today.**
 
+**Owner decision 2026-12-27:** automatic snapshot deletion stays disabled. All trading records, detailed snapshots, journal entries and files are kept. Retention saves
+little money today, and accurate history comes first. The periods below are a design, not a plan with a date.
+
 | Data | Kept | State |
 |---|---|---|
 | Detailed snapshots from synchronization | 7 days, then whole days are removed | Built, switched off |

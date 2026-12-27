@@ -1409,7 +1409,7 @@ Connector 105 tests, unit 556, database 429, typecheck and lint. New: `tests/uni
 
 ## P2K.8: backups, monitoring, retention and cleanup (2026-12-27)
 
-Migration `20261230000000_operations` (additive, **waiting for owner approval**), checksum `146f57924e9469377cb586333f17ab3ba8d50da89a27229926293f35f5b485cd`. No new dependency, purchase, active schedule,
+Migration `20261230000000_operations` (additive, **owner-approved and applied 2026-12-27**, PR #58), checksum `146f57924e9469377cb586333f17ab3ba8d50da89a27229926293f35f5b485cd`. No new dependency, purchase, active schedule,
 deployment or formula change. Design: `architecture.md`. Rules: `security.md`. Use: `operations.md`, `disaster-recovery.md`. Policy draft: `data-retention.md`.
 
 ### Measured (synthetic, on the owner's PC)
@@ -1442,7 +1442,8 @@ Small data: the durations say little about a large database or a hosted one.
 
 ## Exact next task
 
-**P2K.8:** owner approval of the migration. Then: fresh official backup, apply, verify, merge, rebuild the local app. Jobs stay off until approved one by one.
+**P2K.8:** owner verification. Then owner decisions on the proposed settings (`operations.md`): a second backup location, the first schedule, and how alerts reach the founder. Jobs stay off
+until approved one by one, and snapshot deletion stays off. P2K.9 is not started.
 
 **P2K.7 and P2K.7-R:** owner verification with a real MT5 account while the market is open: install connector 1.4.0, connect, watch the live figures, close the page and
 open it again, open and close a trade, pause, resume, disconnect. Snapshot retention is built and off (P2K.8).
