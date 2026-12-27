@@ -184,6 +184,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .auth-reveal {
+    animation: pop-in 220ms var(--ease);
+  }
   .btn,
   [data-slot=toggle],
   [data-slot=toggle-group-item],

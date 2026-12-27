@@ -109,7 +109,7 @@ test("the emailed link changes nothing when opened; the button behind it creates
   await register(ana, ANA.email);
   await expect(ana.getByRole("button", { name: /Send again in/ })).toBeDisabled();
   const mail = await mailTo(ANA.email);
-  expect(mail.subject).toBe("Confirm your TradeAxis email address");
+  expect(mail.subject).toBe("Confirm your GoTradeBuddies email address");
   expect(new URL(mail.link).pathname).toBe("/auth/confirm");
   // A mail scanner opens it first, twice.
   for (let i = 0; i < 2; i++) expect((await request.get(mail.link)).status()).toBe(200);
@@ -353,7 +353,7 @@ test("a forgotten password is reset through the button behind the link", async (
   await page.getByLabel("Email address").fill(ANA.email);
   await page.getByRole("button", { name: "Send reset link" }).click();
   const { link, subject } = await mailTo(ANA.email, before);
-  expect(subject).toBe("Reset your TradeAxis password");
+  expect(subject).toBe("Reset your GoTradeBuddies password");
   // Works in the browser that opens the mail, and only once.
   await open(ben, "/journal");
   await open(page, link);

@@ -327,7 +327,8 @@ Flows and reasons: docs/backend/security.md. These rules are permanent.
    P2K.5 built public registration behind `TRADEAXIS_REGISTRATION=open`. Never set it, or `enable_signup`, for the official project before P2L, and
    never mark a legal text approved (`src/lib/consent.ts`) without the owner. Rules: security.md, "Public accounts".
 2. Email goes out through the owner's Gmail (custom SMTP set by the owner in the dashboard 2026-12-23, 10 messages an hour), with the
-   branded templates in `supabase/config.toml`. Never ask for, print or store the app password; never add `[auth.email.smtp]` to the
+   GoTradeBuddies templates in `supabase/config.toml`; `[remotes.production]` there holds the hosted addresses. When no email arrives, first follow
+   `docs/backend/security.md`, "When an email does not arrive": an address without an account never gets one while registration is closed. Never ask for, print or store the app password; never add `[auth.email.smtp]` to the
    config. Do not send test messages without need.
 3. Google OAuth and Resend are deferred. Public registration and onboarding are built (P2K.5) and opened in P2L. No purchase or subscription without the owner.
 4. `NEXT_PUBLIC_APP_MODE=personal` is fixed at build time. Anything else is the demo. Run the browser suite on a demo build.

@@ -13,10 +13,12 @@ const NOTICES: Record<string, string> = {
   deleted: "Your account was deleted.",
   ...LINK_NOTICES,
 };
+/** Notices that confirm a finished step. */
+const DONE = ["password", "created", "deleted"];
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ notice?: string; next?: string }> }) {
   const params = await searchParams;
   const next = safeReturn(params.next);
   if (!PERSONAL || (await currentViewer())) redirect(next ?? "/");
-  return <LoginForm notice={NOTICES[params.notice ?? ""] ?? (next ? "Sign in to authorize TradeAxis Connector." : undefined)} next={next} registration={readServerEnv().registration} botKey={botSiteKey()} />;
+  return <LoginForm notice={NOTICES[params.notice ?? ""] ?? (next ? "Sign in to authorize TradeAxis Connector." : undefined)} done={DONE.includes(params.notice ?? "")} next={next} registration={readServerEnv().registration} botKey={botSiteKey()} />;
 }
