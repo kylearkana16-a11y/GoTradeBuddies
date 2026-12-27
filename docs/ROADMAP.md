@@ -103,7 +103,7 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2K.6 | Browser protections, request origins, compact report transfer, bot check (built, off), hosted settings, local launcher | **Built 2026-12-26** (PR #54), no migration, no new dependency, no formula change. **Ready for owner verification.** Details: `docs/backend/implementation-plan.md`, "P2K.6" |
 | P2K.7 | Live MT5 figures shared by every server process: one overwritten picture per account in PostgreSQL behind the existing private stream. Supabase Realtime was evaluated first and not chosen | **Released 2026-12-26** (PR #55). Migration `20261229000000_shared_live_pictures` owner-approved and applied, every existing row unchanged. **Ready for owner verification**; real-terminal and real-host tests pending. Details: `docs/backend/implementation-plan.md`, "P2K.7" |
 | P2K.7-R | Adaptive MT5 synchronization, start-up protection, lower infrastructure cost: connector 1.4.0, no migration | **Released 2026-12-26** (PR #57). Real-market acceptance pending. Details: `docs/backend/implementation-plan.md`, "P2K.7-R"; costs: `docs/backend/infrastructure-costs.md` |
-| P2K.8 | Encrypted backups and recovery, monitoring, budget alerts, snapshot summaries, storage cleanup, background jobs. Every job is off | **Built 2026-12-27, waiting for approval of migration `20261230000000_operations`.** Details: `docs/backend/implementation-plan.md`, "P2K.8" |
+| P2K.8 | Encrypted backups and recovery, monitoring, budget alerts, snapshot summaries, storage cleanup, background jobs. Every job is off | **Released 2026-12-27** (PR #58). Migration `20261230000000_operations` owner-approved and applied, every existing row unchanged. Every job and snapshot deletion stay off. **Ready for owner verification.** Details: `docs/backend/implementation-plan.md`, "P2K.8" |
 | P2K.9 and later | Remaining public-readiness steps | Not started; each needs separate owner approval |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
@@ -161,6 +161,8 @@ Owner decision, 2026-12-26. Documentation only: nothing here is built, billed or
 - Costs, margins and abuse risks per plan: `docs/backend/infrastructure-costs.md`.
 
 ### Snapshot retention (built in P2K.8, not active)
+
+Owner decision 2026-12-27: automatic deletion stays disabled and all detailed history is kept. Retention saves little money, and accurate history comes first.
 
 | Data | Planned time |
 | --- | --- |

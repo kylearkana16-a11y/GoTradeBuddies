@@ -112,8 +112,8 @@ grants to `tradeaxis_app`, 0 browser grants; every existing row unchanged. Order
 works before and after it; the P2K.7 app needs it. Recovery: return the app to P2K.6, then `TradeAxis-backups/rollback-p2k7.sql` (rehearsed;
 restores the exact earlier schema and removes only live pictures, which the next messages would replace anyway).
 
-**Not applied yet:** the P2K.8 migration `20261230000000_operations`, checksum
-`146f57924e9469377cb586333f17ab3ba8d50da89a27229926293f35f5b485cd`. Afterwards 45 tables with RLS, 114 policies, 73 table grants and 222 column UPDATE grants to
+After the P2K.8 migration (applied 2026-12-27, owner-approved): checksum of `20261230000000_operations` is
+`146f57924e9469377cb586333f17ab3ba8d50da89a27229926293f35f5b485cd`; afterwards 45 tables with RLS, 114 policies, 73 table grants and 222 column UPDATE grants to
 `tradeaxis_app`, 0 browser grants. Order: fresh backup, migration, then the P2K.8 app. The released P2K.7-R app works before and after it; the P2K.8 app needs it. Recovery: return the
 app, then `TradeAxis-backups/rollback-p2k8.sql` (rehearsed; restores the exact earlier schema, and refuses if snapshot details were deleted).
 
@@ -154,6 +154,20 @@ INSERT INTO app.ops_operators (user_id) VALUES ('<user id>');            -- may 
 UPDATE app.ops_settings SET monthly_budget_usd = 100;                    -- alerts at 50, 75, 90 and 100 %
 UPDATE app.ops_settings SET billed_usd = 61, billed_month = '2027-01-01'; -- from an invoice; replaces the estimate for that month
 ```
+
+### Proposed settings (owner, 2026-12-27; none is active)
+
+| Setting | Proposal | Today |
+|---|---|---|
+| Backups | Encrypted, daily | By hand; the `backup` job is off |
+| Kept | 7 daily, 5 weekly, 12 monthly, subject to the approved privacy and retention policy | Nothing is removed |
+| Second copy | Separate and encrypted | None; the place is an owner decision |
+| Encryption key | Stored apart from the backups | Its own folder on the owner's computer; a second copy elsewhere is the owner's task |
+| Monthly budget | $100 at first | `monthly_budget_usd` is empty |
+| Budget alerts | 50, 75, 90 and 100 % | Built; they need the `monitor` job and the budget |
+| Alert recipient | The founder's email address (never written in this repository) | Alerts are stored and logged. **Sending email is not built** |
+| Recovery point / time | 24 hours / 4 hours | Not met until daily backups run |
+| Snapshot deletion | Stays off | `snapshot_deletion` is false |
 
 By hand, with `Authorization: Bearer <CRON_SECRET>`: `/api/ops/run?job=expire&manual=1`, with `&dry=1` to change nothing. This is also how a job that gave up is started again.
 Cleanup: `node scripts/ops/cleanup.mjs --dry --manual` first. Look at `SELECT * FROM app.ops_alerts WHERE resolved_at IS NULL` and the newest rows of `app.ops_runs`.
@@ -225,6 +239,7 @@ never copy it anywhere shared. Connect with `PGSSLMODE=verify-full` and `PGSSLRO
 
 | Date | Files | Restore test (local PostgreSQL 17) |
 | --- | --- | --- |
+| 2026-12-27, before applying P2K.8 to the official project (owner-approved) | First encrypted backup: `encrypted/tradeaxis-20261227T034438Z` (AES-256-GCM, signed list, manifest sha256 `22c21714…a8c2`), one snapshot. 0 private files existed | `verify` passed; `restore` into an empty local database: 39 tables with 52 rows identical, sign-in accounts and Storage list included. Migration `146f5792…85cd` rehearsed there and on the 2026-12-25 pre-P2J-R1 backup (53 trades, 107 deals): every row unchanged, no line of the earlier schema changed, rollback exact, second apply identical. Then applied (03:49 UTC): 45 / 114 / 73 / 222 / 0, all 38 earlier tables identical row by row, schema fingerprint equal to the rehearsed copy; job, monitoring, isolation and live-figure rules checked as the app role in rolled-back transactions |
 | 2026-12-23, before the P2D-R migration | `tradeaxis-app-2026-12-23-pre-p2d-r.dump`, `tradeaxis-auth-2026-12-23-pre-p2d-r.dump` | Passed: 1 workspace, 1 firm, 1 account, 1 connection, 2 audit lines, 0 trades, 0 ledger entries, 22 tables with RLS, 1 migration. The P2D-R migration then applied to the restored copy |
 | 2026-12-24, before the P2G-R migration (rehearsal; the owner later approved and it was applied 2026-12-24) | `tradeaxis-app-2026-12-24-pre-p2g-r.dump`, `tradeaxis-auth-2026-12-24-pre-p2g-r.dump` | Passed on local copy `p2gr_restore`: 1 workspace (USD), 1 account, 4 trades, 4 journal entries, 0 ledger entries, 14 audit lines, 22 tables with RLS, 84 policies, 79 grants, 4 migrations. The P2G-R migration then applied with no drift (23 tables with RLS, 87 policies, 81 grants); trade and account content hashes unchanged, account currency USD. Rollback script rehearsed: restored the exact prior state, then the migration re-applied |
 | 2026-12-24, before the P2H migration (rehearsal; superseded by P2H-R, never applied) | `tradeaxis-app-2026-12-24-pre-p2h.dump` (sha256 `e23956eb…7ff5`), `tradeaxis-auth-2026-12-24-pre-p2h.dump` (`5068c890…2cc8`), `tradeaxis-storage-schema-2026-12-24-pre-p2h.dump` (`3d1e9fb5…f59d`, structure only) | Passed on local copy `p2h_restore`: content hashes and counts of all 23 tables identical to the official project (1 workspace, 1 account, 4 trades, 4 journal entries, 1 exchange rate, 16 audit lines, 0 files), 5 migrations, 23 tables with RLS, 87 policies, 81 grants. Storage structure restored beside it; the P2H migration applied with no drift: bucket `workspace-files` private at 3 MB, 3 storage policies, every table hash and the 23 / 87 / 81 counts unchanged. Rollback script (`TradeAxis-backups/rollback-p2h.sql`, valid only while no file exists) rehearsed: schema and data identical to before, then the migration re-applied. No Storage objects existed, so no file backup was needed |
