@@ -26,4 +26,7 @@ INSERT INTO app.trades(id,workspace_id,account_id,external_key,ticket,trading_da
  SELECT md5('t'||i||'-'||g)::uuid,ws,md5('acc'||i)::uuid,'POSITION:'||(i::bigint*1000000+g),(i::bigint*1000000+g)::text,d::date,d+interval '1 hour',d+interval '2 hours','UTC',
   (ARRAY['XAUUSD','EURUSD','GBPUSD','USDJPY'])[1+g%4],CASE WHEN g%2=0 THEN 'Buy' ELSE 'Sell' END,1900+g%50,1901+g%50,0.10,-0.70,0,0,((g*37+i)%20001-9000)/100.0,1890,50.00
  FROM (SELECT a.i,a.ws,s.g,timestamptz '2026-12-20Z'-(s.g%LEAST(1000,GREATEST(t/2,20)))*interval '1 day' d FROM a, LATERAL generate_series(1,a.t) s(g)) x;
+-- a recorded balance (50,000 before the first trade): without one the balance and return calculations have nothing to do
+INSERT INTO app.account_snapshots(workspace_id,account_id,observed_at,balance,equity,source)
+ SELECT workspace_id,account_id,now(),50000+sum(recorded_net),50000+sum(recorded_net),'sync' FROM app.trades GROUP BY 1,2;
 ANALYZE;

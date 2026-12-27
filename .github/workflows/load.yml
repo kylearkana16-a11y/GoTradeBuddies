@@ -64,6 +64,7 @@ jobs:
           DIRECT_URL="$LOCAL_URL" npm run db:deploy > /dev/null
           psql "$LOCAL_URL" -qc "ALTER ROLE tradeaxis_app LOGIN PASSWORD 'local-test-only'"
           npm run build > /dev/null
+          echo "server files with the packed trade query: $(grep -rlE "json_agg\(json_build_array" .next/server | wc -l)"
       - name: Measure
         env:
           USERS: ${{ matrix.users }}
