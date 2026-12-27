@@ -1,7 +1,7 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.6",
- "serialNumber": "urn:uuid:43a662c8-fbf1-85f5-5b15-b865f235f199",
+ "serialNumber": "urn:uuid:9598f9a0-557b-d89b-86d8-14c200c87a82",
  "version": 1,
  "metadata": {
   "component": {
@@ -11,11 +11,11 @@
    "properties": [
     {
      "name": "tradeaxis:files",
-     "value": "75"
+     "value": "76"
     },
     {
      "name": "tradeaxis:tree-sha256",
-     "value": "43a662c8fbf185f55b15b865f235f199f98d3f19266ceac614ef75871bf7772d"
+     "value": "9598f9a0557bd89b86d814c200c87a8246f13a4d9192aeaf35cb2f4fb1e067da"
     }
    ]
   }

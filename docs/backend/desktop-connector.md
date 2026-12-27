@@ -10,7 +10,7 @@ limitations.
 ## Install
 
 1. In TradeAxis open **Accounts → Connections → Connect MT5** and click **Download Connector**
-   (`/connector/TradeAxisConnectorSetup.exe`, about 17 MB). Windows 10 version 1809 or later, or Windows 11, 64-bit; tested on Windows 11 and Windows Server 2025 only.
+   (`/connector/TradeAxisConnectorSetup.exe`, about 21 MB). Windows 10 version 1809 or later, or Windows 11, 64-bit; tested on Windows 11 and Windows Server 2025 only.
 2. Run the installer. It installs for the current Windows user only (`%LOCALAPPDATA%\Programs\TradeAxis Connector`) and needs no
    administrator rights, no Python, no command line, no Docker and no MT5 setting change.
    Options: **Create a desktop shortcut** (ticked), **Start TradeAxis Connector when I sign in to Windows** (NOT ticked: you choose it),

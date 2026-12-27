@@ -98,15 +98,15 @@ figures before prices or limits are decided.
 
 ## Connector distribution (P2K.9)
 
-Extrapolated. Setup counted as 17 MB. Assumed: 1.2 first downloads per user in the first month, 60 % active, two updates a month for each active user, 1 check a day.
+Extrapolated. Setup counted as 21.5 MB. Assumed: 1.2 first downloads per user in the first month, 60 % active, two updates a month for each active user, 1 check a day.
 
 | Users | First downloads | Updates, a month | Checks, a month | Supabase Pro, quota free | Supabase, quota already used | Cloudflare R2 |
 |---|---|---|---|---|---|---|
-| 100 | 2.0 GB | 2.0 GB | 1,800 | $0 | $0.12 | $0 |
-| 500 | 9.9 GB | 9.9 GB | 9,000 | $0 | $0.59 | $0 |
-| 1,000 | 20 GB | 20 GB | 18,000 | $0 | $1.19 | $0 |
-| 5,000 | 99 GB | 99 GB | 90,000 | $0 | $5.94 | $0 |
-| 10,000 | 198 GB | 198 GB | 180,000 | $4.39 | $11.89 | $0 |
+| 100 | 2.6 GB | 2.6 GB | 1,800 | $0 | $0.15 | $0 |
+| 500 | 12.9 GB | 12.9 GB | 9,000 | $0 | $0.77 | $0 |
+| 1,000 | 26 GB | 26 GB | 18,000 | $0 | $1.55 | $0 |
+| 5,000 | 129 GB | 129 GB | 90,000 | $0.24 | $7.74 | $0 |
+| 10,000 | 258 GB | 258 GB | 180,000 | $7.98 | $15.48 | $0 |
 
 - Supabase: 250 GB of cached traffic included, then $0.03 per GB; traffic that misses the cache has its own 250 GB, then $0.09. R2: no traffic charge; storage and requests stay inside its free amounts.
 - Checks are answered from a file, without the database: about 3 KB each, 0.5 GB a month at 10,000 users.
