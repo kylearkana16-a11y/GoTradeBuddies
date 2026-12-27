@@ -75,10 +75,27 @@ export function ConnectMore({ data, installer, help, onHelp, onData, onMessage }
   }
   return (
         <div className="mt5-more">
+          <Disclosure title="Install and update">
+            <ul>
+              <li><b>Works on</b> Windows 10 (version 1809 or later) and Windows 11, 64-bit. No administrator rights are needed.</li>
+              <li><b>Install.</b> Download the connector, run Setup, then choose Open Connector here.</li>
+              <li><b>Update.</b> From version 1.5.0 the connector tells you about a new version: choose Update now in its window. For an older one, download it here and run Setup over it.</li>
+              <li><b>What stays.</b> Your connected accounts, settings and synchronization position. MetaTrader 5 stays open.</li>
+            </ul>
+            {installer?.release && installer.release.notes.length > 0 && (
+              <div data-testid="release-notes">
+                <b>{`What's new in ${installer.version}`}</b>
+                <ul>{installer.release.notes.map((note) => <li key={note}>{note}</li>)}</ul>
+              </div>
+            )}
+          </Disclosure>
           <Disclosure title="Troubleshooting" open={help} onToggle={onHelp}>
             <ul>
-              <li><b>Windows shows a warning.</b> The installer is not code-signed yet. Continue only with a file downloaded from this page.</li>
+              {!installer?.release?.authenticode && (
+                <li><b>Windows shows a warning.</b> The installer is not code-signed yet. Continue only with a file downloaded from this page.</li>
+              )}
               <li><b>Setup cannot close the connector.</b> Right-click its icon near the clock, choose Exit, then click Retry. MT5 can stay open.</li>
+              <li><b>An update failed.</b> The version you had is kept and goes on working. Choose Retry in the connector, or download Setup here.</li>
               <li><b>The code is refused.</b> It works once and for 10 minutes, and a newer code replaces it. Generate a new one.</li>
               <li><b>Waiting for MT5.</b> Open MetaTrader 5 on that PC and sign in to the account; the connector notices it, then click Sync This Account.</li>
               <li><b>Open Connector does nothing.</b> Start TradeAxis Connector from the Windows Start menu, or run Setup again.</li>

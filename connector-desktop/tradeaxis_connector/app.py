@@ -18,8 +18,10 @@ from . import capture as shots
 from .store import Settings, home, load_accounts, load_settings, mask, save_settings, valid_server
 from .detect import terminals
 from .supervisor import Authorization, Detected, Supervisor
+from .config import CHANNEL
 from .terminals import SetupError, create, create_shortcuts, is_managed, launch, target_of
-from .view import CODE_LENGTH, DARK, LIGHT, clean_code, grouped, last_sync, summary, view
+from .update import BUSY, Updater
+from .view import CODE_LENGTH, DARK, LIGHT, clean_code, grouped, last_sync, summary, update_view, view
 from .worker import same_path
 
 P = dict(DARK)  # the palette in use (Settings > Appearance)
@@ -305,6 +307,51 @@ class Card:
         self.outer.destroy()
 
 
+class UpdateBanner:
+    """One line under the title, only while there is something to say about an update. Never a dialog that opens by itself."""
+
+    def __init__(self, app: "App"):
+        self.app, self.shown = app, None
+        self.outer = tk.Frame(app.root, bg=P["line"])
+        box = tk.Frame(self.outer, bg=P["surface"], padx=16, pady=10)
+        box.pack(fill="x", padx=1, pady=1)
+        self.mark = Mark(box, P["surface"])
+        self.mark.pack(side="left", padx=(0, 8))
+        self.buttons = tk.Frame(box, bg=P["surface"])
+        self.buttons.pack(side="right")
+        self.text = tk.Label(box, bg=P["surface"], fg=P["text"], font=("Segoe UI", 9), anchor="w", justify="left", wraplength=400)
+        self.text.pack(side="left", fill="x", expand=True)
+
+    def update(self) -> None:
+        u = self.app.updater
+        if not u.visible:
+            if self.shown is not None:
+                self.shown = None
+                self.outer.pack_forget()
+            return
+        words, shape, color, actions = update_view(u.state, u.detail, u.progress, u.offer)
+        self.text.configure(text=words)
+        self.mark.set(shape, color)
+        if self.shown != actions:
+            for child in self.buttons.winfo_children():
+                child.destroy()
+            does = {"Update now": self.app.install_update, "Retry": self.app.install_update if u.offer else self.check, "Later": u.postpone, "Close": u.dismiss,
+                    "What's new": self.notes}
+            for name in actions:
+                ttk.Button(self.buttons, text=name, style="Accent.TButton" if name in ("Update now", "Retry") else "TButton", command=does[name]).pack(side="left", padx=(6, 0))
+            if self.shown is None:
+                self.outer.pack(fill="x", padx=20, pady=(0, 10), before=self.app.code_edge)
+            self.shown = actions
+
+    def check(self) -> None:
+        self.app.updater.start(self.app.updater.check)
+
+    def notes(self) -> None:
+        offer = self.app.updater.offer
+        if offer:
+            messagebox.showinfo(f"What's new in {offer.version}", "\n\n".join(f"•  {n}" for n in offer.notes) or "No notes for this version.")
+
+
 # ---------- the window ----------
 
 class App:
@@ -327,6 +374,8 @@ class App:
         self.redeeming = False
         self.summary_text = "Starting"
         self.cards: dict[str, Card] = {}
+        self.updater = Updater(self.settings.server_url)
+        self.update_told = ""  # the last update state the tray spoke about
         self.build()
         self.supervisor.start()
         self.start_tray()
@@ -400,7 +449,8 @@ class App:
         self.leave = ttk.Button(foot, text="Disconnect This PC", command=lambda: self.disconnect_pc(self.root))
         self.leave.pack(side="right")
 
-        edge = tk.Frame(self.root, bg=P["line"])
+        self.banner = UpdateBanner(self)
+        edge = self.code_edge = tk.Frame(self.root, bg=P["line"])
         edge.pack(fill="x", padx=20)
         box = tk.Frame(edge, bg=P["surface"], padx=16, pady=12)
         box.pack(fill="x", padx=1, pady=1)
@@ -518,6 +568,8 @@ class App:
         if (home() / SHOW_FLAG).exists():
             (home() / SHOW_FLAG).unlink(missing_ok=True)
             self.show()
+        self.updater.tick()
+        self.tell_update()
         rows, now = self.rows(), time.time()
         text = summary(rows, now)
         if text != self.summary_text:
@@ -527,6 +579,7 @@ class App:
         if self.root.state() == "withdrawn":
             return  # in the tray: nothing to draw
         self.summary.configure(text=text)
+        self.banner.update()
         for key in set(self.cards) - {r["key"] for r in rows}:
             self.cards.pop(key).destroy()
         for row in rows:
@@ -569,6 +622,26 @@ class App:
             if not self.closing:
                 self.root.after(0, lambda: done(result))
         threading.Thread(target=run, daemon=True).start()
+
+    def tell_update(self) -> None:
+        """One word from the tray about a new version, or about how an update ended, while the window is hidden."""
+        u = self.updater
+        words = ""
+        if u.announce():
+            words = f"Version {u.offer.version} is available. Open the connector to update."
+        elif u.state in ("updated", "failed", "restart") and u.detail and u.detail != self.update_told:
+            self.update_told = words = u.detail
+        if words and self.tray is not None and self.root.state() == "withdrawn":
+            try:
+                self.tray.notify(words, APP_NAME)
+            except Exception:  # notifications are switched off in Windows: the window says the same
+                pass
+
+    def install_update(self) -> None:
+        offer = self.updater.offer
+        if offer and messagebox.askokcancel(APP_NAME, f"Install version {offer.version}?\n\nSynchronization pauses for about a minute while the connector closes, "
+                                            "updates and opens again; it then catches up by itself. MetaTrader 5 stays open, and your accounts and settings are kept."):
+            self.updater.start(lambda: self.updater.install(show=True))
 
     def add_accounts(self) -> None:
         DetectDialog(self)
@@ -986,12 +1059,13 @@ class SettingsDialog:
     def __init__(self, app: App):
         self.app = app
         s = app.settings
-        top = self.top = dialog(app.root, "Settings", "580x520")
+        top = self.top = dialog(app.root, "Settings", "580x570")
         frame = ttk.Frame(top, padding=20)
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="TradeAxis address").pack(anchor="w")
         self.url = tk.StringVar(value=s.server_url)
-        ttk.Entry(frame, textvariable=self.url, width=50).pack(anchor="w", pady=(2, 10))
+        # A production build talks to one address only.
+        ttk.Entry(frame, textvariable=self.url, width=50, state="readonly" if CHANNEL == "production" else "normal").pack(anchor="w", pady=(2, 10))
         self.reconnect = tk.BooleanVar(value=s.auto_reconnect)
         self.autostart = tk.BooleanVar(value=autostart_on())
         self.low = tk.BooleanVar(value=s.low_resource)
@@ -1015,19 +1089,46 @@ class SettingsDialog:
         ttk.Label(frame, style="Muted.TLabel", wraplength=500, justify="left", text=(
             "Automatic screenshots are set in TradeAxis only: account page > Connection.")).pack(anchor="w", pady=(12, 0))
         ttk.Label(frame, style="Muted.TLabel", text=f"Data folder: {home()}").pack(anchor="w", pady=(12, 0))
+        news = ttk.Frame(frame)
+        news.pack(anchor="w", pady=(12, 0), fill="x")
+        ttk.Button(news, text="Check for updates", command=self.check).pack(side="left")
+        self.news = ttk.Label(news, style="Muted.TLabel", text=f"Version {__version__}", wraplength=360, justify="left")
+        self.news.pack(side="left", padx=10)
         bar = ttk.Frame(frame)
         bar.pack(fill="x", side="bottom")
         ttk.Button(bar, text="Disconnect This PC", command=lambda: self.app.disconnect_pc(self.top)).pack(side="left")
         ttk.Button(bar, text="Save", style="Accent.TButton", command=self.save).pack(side="right")
         ttk.Button(bar, text="Cancel", command=top.destroy).pack(side="right", padx=6)
 
+    def check(self) -> None:
+        u = self.app.updater
+        if u.state not in BUSY:
+            u.start(u.check)
+        self.follow()
+
+    def follow(self) -> None:
+        if not self.top.winfo_exists():
+            return
+        u = self.app.updater
+        self.news.configure(text="Checking for updates" if u.state == "checking" else f"Version {u.offer.version} is available. Close Settings to install it."
+                            if u.offer and u.state == "available" else u.detail or f"Version {__version__}")
+        if u.state == "checking":
+            self.top.after(200, self.follow)
+
     def save(self) -> None:
         url = self.url.get().strip().rstrip("/")
         if not valid_server(url):
             messagebox.showerror(APP_NAME, "Use an https:// address, or http://localhost / http://127.0.0.1 for TradeAxis on this PC.", parent=self.top)
             return
-        if url != self.app.settings.server_url and load_accounts():
+        moved = url != self.app.settings.server_url
+        if moved and self.app.updater.state in BUSY:
+            messagebox.showerror(APP_NAME, "Wait until the update has finished, then change the address.", parent=self.top)
+            return
+        if moved and load_accounts():
             messagebox.showerror(APP_NAME, "Disconnect this PC first: its accounts are authorized with the current TradeAxis address.", parent=self.top)
+            return
+        if moved and url.startswith("https://") and not messagebox.askyesno(APP_NAME, f"Send your account data to this address from now on?\n\n{url}\n\n"
+                                                                             "Continue only if this is your own TradeAxis.", parent=self.top, icon="warning"):
             return
         try:
             settings = Settings(server_url=url, start_with_windows=self.autostart.get(), auto_reconnect=self.reconnect.get(),
@@ -1044,6 +1145,8 @@ class SettingsDialog:
         changed = settings.theme != self.app.settings.theme
         self.app.settings = settings
         self.app.supervisor.apply_settings(settings)
+        if moved:
+            self.app.updater = Updater(url)
         self.top.destroy()
         if changed:
             self.app.build()
@@ -1062,12 +1165,14 @@ class HelpDialog:
         ("Not authorized", "The account was disconnected in TradeAxis, or its authorization ended after 90 days without use. Enter a new code."),
         ("Several accounts at once", "One MT5 terminal is signed in to one account at a time. For more at the same time, use Other ways to connect > Set up "
          "another MT5 terminal; every running terminal is synchronized on its own."),
+        ("Updates", "The connector looks for a new version about once a day and installs it only when you click Update now. Only versions signed by TradeAxis "
+         "are accepted, and the version you have is kept if the new one does not work."),
         ("Safety", "Reporting-only: no trading, no passwords, no account switching. You may also tick MT5 > Tools > Options > Expert Advisors > "
          "'Disable automatic trading via external Python API'; the connector keeps working."),
     )
 
     def __init__(self, parent: tk.Misc):
-        top = dialog(parent, "Help and troubleshooting", "660x620")
+        top = dialog(parent, "Help and troubleshooting", "660x680")
         frame = ttk.Frame(top, padding=20)
         frame.pack(fill="both", expand=True)
         for title, text in self.TEXT:
@@ -1080,6 +1185,9 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     from .log import setup
     setup().info("TradeAxis Connector %s starting (%s)", __version__, " ".join(argv) or "no arguments")
+    if argv[:1] == ["--self-test"] and len(argv) == 2:  # started by Setup after it installed this version (selftest.py)
+        from .selftest import run
+        return run(argv[1])
     if not single_instance():
         return 0
     if os.environ.get("TRADEAXIS_CONNECTOR_SMOKE"):  # build check: imports and the window come up, then exit

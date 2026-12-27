@@ -306,6 +306,10 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
    switched on only by the owner. The app never gets the service role key, `pg_dump` or a backup key: backups and object cleanup are operator scripts in
    `scripts/ops`. A metric is a fixed name with a number: never an address, id, email, token, URL or private amount. Keep measured, estimated
    and billed costs apart. New private-file purposes and references must be added to the exclusions in `scripts/ops/cleanup.mjs`.
+16. Connector releases (P2K.9; `docs/backend/connector-distribution.md`): a connector trusts only the signed release statement, never a server, an address or a bare checksum. Never
+   weaken a check in `update.py`, follow a redirect, allow a downgrade, or install without the user's click. Private release keys stay outside the repository and the
+   server. Setup keeps the working version until the new one passed its self-test. No public installer, production key, certificate or host without the owner's approval; never
+   call the installer trusted by Windows while it is unsigned.
 
 ## Personal Authentication Rules
 

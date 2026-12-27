@@ -73,9 +73,49 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
+          python-version: "3.14"
       - run: python -m pip install -r connector-desktop/requirements.txt pytest==9.2.0
       - run: python -m pytest -q connector-desktop/tests
+
+  installer:
+    # P2K.9: the real Setup with its real names on a disposable PC: install, update from 1.4.0, repair, uninstall, and what is inside. Not a
+    # required check. Nothing is uploaded or published; the file made here is thrown away with the runner.
+    name: Connector installer tests
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - run: python -m pip install -r connector-desktop/requirements-dev.txt
+      - run: choco install innosetup --version=6.7.1 --no-progress -y
+      - name: Build 1.4.0 and this version
+        shell: pwsh
+        run: |
+          git worktree add ../old 8efa978
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          Push-Location ../old/connector-desktop
+          python -m PyInstaller --noconfirm --log-level ERROR --distpath dist --workpath build/work build/TradeAxisConnector.spec
+          & $iscc /Q /DAppVersion=1.4.0 build/installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "1.4.0" }
+          Pop-Location
+          # The tests ran in the job above; this one builds with the shipped script.
+          ./connector-desktop/build/build.ps1 -Python python -NoPublish
+          if ($LASTEXITCODE -ne 0) { throw "build" }
+      - name: Install, update, repair, uninstall
+        shell: pwsh
+        run: |
+          $version = [regex]::Match((Get-Content connector-desktop/tradeaxis_connector/__init__.py -Raw), '__version__ = "([\d.]+)"').Groups[1].Value
+          Copy-Item ../old/connector-desktop/dist/TradeAxisConnectorSetup.exe "$env:RUNNER_TEMP/old.exe"
+          Copy-Item connector-desktop/dist/TradeAxisConnectorSetup.exe "$env:RUNNER_TEMP/new.exe"
+          python connector-desktop/tests/installer/final.py "$env:RUNNER_TEMP/old.exe" "$env:RUNNER_TEMP/new.exe" $version
+      - name: Setup logs
+        if: failure()
+        run: tail -n 60 "$RUNNER_TEMP"/old.log "$RUNNER_TEMP"/new.log
 
   build:
     name: Production build

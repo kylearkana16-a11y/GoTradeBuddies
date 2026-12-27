@@ -34,6 +34,7 @@ MAX_PROBES = 4
 CLAIM_MINUTES = 10
 LOOK_EVERY = 3  # seconds between looks for terminals that opened or closed
 WATCH_IDLE = 30  # a watching worker ends this long after every account has its terminal
+OTHER_SERVER = "Authorized for another TradeAxis address. Nothing is sent. Connect it here with a new code."
 NOT_OPEN = "Open this account in MT5. The connector notices it by itself and never switches accounts."
 
 
@@ -83,7 +84,9 @@ class Supervisor:
 
     def start(self) -> None:
         for state in load_accounts():
-            if state.device_token():
+            if not state.belongs_to(self.settings.server_url):
+                self.status[state.key] = {**self.about(state), "status": "revoked", "detail": OTHER_SERVER}
+            elif state.device_token():
                 self.status.setdefault(state.key, {**self.about(state), "status": "waiting", "detail": "Starting."})
             else:
                 self.status[state.key] = {**self.about(state), "status": "revoked", "detail": "Not authorized. Connect it again."}
@@ -186,7 +189,7 @@ class Supervisor:
         if not force and now < self.next_place:
             return
         self.next_place = now + 1
-        states = [s for s in load_accounts() if s.device_token() and s.key not in self.moving]
+        states = [s for s in load_accounts() if s.belongs_to(self.settings.server_url) and s.device_token() and s.key not in self.moving]
         outstanding = bool(self.moving)
         for state in states:
             key = state.key
@@ -392,7 +395,7 @@ class Supervisor:
                 worker.commands.put(("remove", key, None))
                 if not worker.keys:
                     self.end(worker)
-        token = state.device_token() if state is not None else None
+        token = state.device_token() if state is not None and state.belongs_to(self.settings.server_url) else None
         if state is not None:
             forget_account(state)
         self.status.pop(key, None)

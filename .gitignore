@@ -165,6 +165,7 @@ src/generated/
 
 # P2J-R TradeAxis Connector build outputs (the installer is built locally, never committed)
 connector-desktop/.venv/
+connector-desktop/.runtime/
 connector-desktop/dist/
 connector-desktop/build/work/
 connector-desktop/**/__pycache__/
@@ -174,3 +175,5 @@ public/connector/TradeAxisConnectorSetup.exe.sha256
 public/connector/TradeAxisConnectorSetup.json
 connector-desktop/mql5/*.ex5
 connector-desktop/mql5/*.log
+public/connector/release.json
+connector-desktop/tradeaxis_connector/build_config.json

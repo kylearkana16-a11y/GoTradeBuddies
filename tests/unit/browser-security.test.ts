@@ -187,6 +187,14 @@ test("every route under /api checks who asks before anything else", () => {
       expect(text, file).not.toMatch(/access-control-allow/i);
       continue;
     }
+    if (["release", "installer"].some((p) => file === `connector/v1/${p}/route.ts`)) {
+      // P2K.9: the signed update, the same public file for everyone. It reads no record, session, token or cookie, and only answers GET.
+      expect(text, file).not.toMatch(/server\/(dal|db|session|auth-client|storage)|authorization|cookies|searchParams|nextUrl|request\.(json|text|body)/i);
+      expect(text.match(/export const (GET|POST|PUT|PATCH|DELETE)/g), file).toEqual(["export const GET"]);
+      expect(text, file).toMatch(/offeredStatement\(|info\?\.release/);
+      expect(text, file).not.toMatch(/access-control-allow/i);
+      continue;
+    }
     expect(text, file).toMatch(file.startsWith("connector/") ? (open ? /takeRate\(/ : /await deviceGate\(/) : /await currentViewer\(\)/);
     expect(text, file).not.toMatch(/access-control-allow/i);
   }

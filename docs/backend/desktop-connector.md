@@ -10,7 +10,7 @@ limitations.
 ## Install
 
 1. In TradeAxis open **Accounts → Connections → Connect MT5** and click **Download Connector**
-   (`/connector/TradeAxisConnectorSetup.exe`, about 21 MB).
+   (`/connector/TradeAxisConnectorSetup.exe`, about 21 MB). Windows 10 version 1809 or later, or Windows 11, 64-bit; tested on Windows 11 and Windows Server 2025 only.
 2. Run the installer. It installs for the current Windows user only (`%LOCALAPPDATA%\Programs\TradeAxis Connector`) and needs no
    administrator rights, no Python, no command line, no Docker and no MT5 setting change.
    Options: **Create a desktop shortcut** (ticked), **Start TradeAxis Connector when I sign in to Windows** (NOT ticked: you choose it),
@@ -120,7 +120,7 @@ intervals apply only while TradeAxis does not accept live figures: otherwise the
 
 - **Excluded module (P2K.3):** Pillow's `ImageMath` has an open advisory with no fixed version. The connector never uses it, so the build leaves
   it out. This and the P2K.2 redirect fix ship with 1.4.0.
-- **App:** Python 3.12 packaged with PyInstaller (one folder, all dependencies inside) and an Inno Setup 6 installer. UI in tkinter, tray
+- **App:** Python 3.14 packaged with PyInstaller (one folder, all dependencies inside) and an Inno Setup 6 installer. UI in tkinter, tray
   via pystray, MT5 data via the official `MetaTrader5` Python package (5.0.6231), which talks to a running terminal over its local IPC.
 - **One process per terminal** (`multiprocessing`, spawn). The MT5 package keeps one terminal connection per process, so separate
   processes are the only way to read several terminals at once without one overwriting another. The supervisor in the UI process starts,
@@ -164,13 +164,8 @@ intervals apply only while TradeAxis does not accept live figures: otherwise the
 - Unsigned application, what it means: Windows shows "Unknown publisher" and SmartScreen warns; Windows cannot tell a tampered copy from
   the original by itself; antivirus may be more suspicious of a PyInstaller app. Mitigations today: per-user install (no admin), download
   only from your own TradeAxis, compare the SHA-256.
-- Required before any automatic or remote update (not built; needs owner approval and a purchase): an Authenticode code-signing
-  certificate (OV or EV) used for both the app and the installer, with RFC 3161 timestamping; an update manifest served over HTTPS that
-  names version, size and SHA-256, itself signed with a key held outside the TradeAxis server; the connector verifies the manifest
-  signature, the file hash and the Authenticode publisher before running an installer, never downgrades, and never updates silently
-  without the owner's consent; reproducible builds from a tagged commit in CI with the hash published in the release notes.
-- Residual risks: the installer is unsigned and has no automatic updater (a new version is installed over the old one with the same
-  installer; settings and tokens are kept). Anyone with the Windows user session can read the account data the connector shows and
+- Signed updates (P2K.9): `connector-distribution.md`. The certificate is still missing: `code-signing.md`.
+- Residual risks: the installer is unsigned. Anyone with the Windows user session can read the account data the connector shows and
   use its tokens, as with any signed-in desktop app; revoke from TradeAxis if the PC is lost.
 
 ## Resources (measured 2026-12-24, owner's PC, 7.7 GB RAM)
@@ -231,7 +226,7 @@ The version has one source, `tradeaxis_connector/__init__.py`; `build/version.tx
 - Pause is reported to the server (P2J-R1) and the web shows Paused; a connector that vanishes without pausing still becomes Stale, then Offline.
 - A newly detected account needs a browser approval; there is no silent add.
 - Device grouping is local: the web revokes per account; "Disconnect this PC…" in the connector revokes all of its accounts.
-- Unsigned installer, no auto-update, Windows only.
+- Unsigned installer, Windows only.
 
 ## Account states in the connector (1.3.0)
 
@@ -260,3 +255,14 @@ looks the same. New in the files: nothing; an account file of 1.3.0 is read as i
 
 - MT5 is still read every second, so a trade event leaves the PC within about a second. Only regular price messages became fewer.
 - After a TradeAxis restart the accounts return spread over several seconds, not all at once.
+
+## Connector 1.5.0 (P2K.9)
+
+- **Signed updates** from the connector itself, one click, with recovery: `connector-distribution.md`. A connector up to 1.4.0 cannot do this: install 1.5.0 over it by hand once.
+- **Setup** tests the new version before it gives up the old one, finishes after a Windows restart, and refuses to go back to an older version.
+- **Runtime:** Python 3.12.10 brought OpenSSL 3.0.16 of February 2025, and python.org makes no newer Windows build of 3.12. Now Python 3.14.11 with OpenSSL 3.5.10 and Tk 9.0.5,
+  pinned by SHA-256 in `build.ps1`. When a new 3.14 appears, change version and hash there and release.
+- **Pillow:** one open advisory (GHSA-rr9w-vmjp-9cg9, ImageMath, no fixed version). ImageMath is not in the app. Also left out now: the AVIF, WebP, font and color profile parts. The app
+  opens no image file with Pillow; it only draws its tray icon.
+- **Address:** a token is sent only to the TradeAxis that issued it; a new https address asks for confirmation.
+- Inventory: `connector-sbom.cdx.json`.

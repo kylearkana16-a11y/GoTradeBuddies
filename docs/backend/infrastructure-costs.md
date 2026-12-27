@@ -95,3 +95,19 @@ figures before prices or limits are decided.
 - Backup traffic fits the 250 GB included in the plan unless other traffic uses it up.
 - Not included: point-in-time recovery, a second backup location, an alerting service.
 - Budget alerts use the invoice amount when the owner entered one for the month, otherwise the estimate. The estimate counts API requests only, not pages or signed file downloads.
+
+## Connector distribution (P2K.9)
+
+Extrapolated. Setup counted as 21.5 MB. Assumed: 1.2 first downloads per user in the first month, 60 % active, two updates a month for each active user, 1 check a day.
+
+| Users | First downloads | Updates, a month | Checks, a month | Supabase Pro, quota free | Supabase, quota already used | Cloudflare R2 |
+|---|---|---|---|---|---|---|
+| 100 | 2.6 GB | 2.6 GB | 1,800 | $0 | $0.15 | $0 |
+| 500 | 12.9 GB | 12.9 GB | 9,000 | $0 | $0.77 | $0 |
+| 1,000 | 26 GB | 26 GB | 18,000 | $0 | $1.55 | $0 |
+| 5,000 | 129 GB | 129 GB | 90,000 | $0.24 | $7.74 | $0 |
+| 10,000 | 258 GB | 258 GB | 180,000 | $7.98 | $15.48 | $0 |
+
+- Supabase: 250 GB of cached traffic included, then $0.03 per GB; traffic that misses the cache has its own 250 GB, then $0.09. R2: no traffic charge; storage and requests stay inside its free amounts.
+- Checks are answered from a file, without the database: about 3 KB each, 0.5 GB a month at 10,000 users.
+- Separate from hosting: a code-signing certificate, about $120 to $300 a year (`code-signing.md`).

@@ -257,7 +257,7 @@ class TerminalWorker:
 
     def add(self, key: str) -> None:
         state = load_account(key)
-        if state is not None and state.device_token():
+        if state is not None and state.belongs_to(self.settings.server_url) and state.device_token():
             if same_path(state.terminal_path or ".") != same_path(self.path):
                 state.terminal_path = self.path  # P2J-R2: the owner opened this account in this terminal
                 state.save()

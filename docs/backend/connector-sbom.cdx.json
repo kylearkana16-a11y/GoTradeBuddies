@@ -1,0 +1,143 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "serialNumber": "urn:uuid:9598f9a0-557b-d89b-86d8-14c200c87a82",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "application",
+   "name": "TradeAxis Connector",
+   "version": "1.5.0",
+   "properties": [
+    {
+     "name": "tradeaxis:files",
+     "value": "76"
+    },
+    {
+     "name": "tradeaxis:tree-sha256",
+     "value": "9598f9a0557bd89b86d814c200c87a8246f13a4d9192aeaf35cb2f4fb1e067da"
+    }
+   ]
+  }
+ },
+ "components": [
+  {
+   "type": "library",
+   "name": "MetaTrader5",
+   "version": "5.0.6231",
+   "purl": "pkg:pypi/metatrader5@5.0.6231",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "numpy",
+   "version": "2.5.5",
+   "purl": "pkg:pypi/numpy@2.5.5",
+   "licenses": [
+    {
+     "license": {
+      "id": "BSD-3-Clause"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pystray",
+   "version": "0.19.5",
+   "purl": "pkg:pypi/pystray@0.19.5",
+   "licenses": [
+    {
+     "license": {
+      "id": "LGPL-3.0-only"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "pillow",
+   "version": "13.0.0",
+   "purl": "pkg:pypi/pillow@13.0.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT-CMU"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "six",
+   "version": "1.17.0",
+   "purl": "pkg:pypi/six@1.17.0",
+   "licenses": [
+    {
+     "license": {
+      "id": "MIT"
+     }
+    }
+   ]
+  },
+  {
+   "type": "platform",
+   "name": "CPython",
+   "version": "3.14.11",
+   "licenses": [
+    {
+     "license": {
+      "id": "Python-2.0"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "OpenSSL",
+   "version": "3.5.10",
+   "licenses": [
+    {
+     "license": {
+      "id": "Apache-2.0"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "Tcl/Tk",
+   "version": "9.0.5",
+   "licenses": [
+    {
+     "license": {
+      "id": "TCL"
+     }
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "name": "zlib",
+   "version": "1.3.1.zlib-ng",
+   "licenses": [
+    {
+     "license": {
+      "id": "Zlib"
+     }
+    }
+   ]
+  },
+  {
+   "type": "application",
+   "name": "PyInstaller bootloader",
+   "version": "6.22.3"
+  }
+ ]
+}

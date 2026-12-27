@@ -1440,12 +1440,47 @@ Small data: the durations say little about a large database or a hosted one.
 - Alerts are stored and logged; nobody is notified. Pages, form actions and signed downloads are not counted.
 - Backups and stored-file cleanup depend on an administrator's computer being on.
 
+## P2K.9: connector distribution, installation and updates (2026-12-27)
+
+Connector 1.5.0, PR #60. No migration, publication, purchase, deployment, DNS or formula change. Design and runbooks: `connector-distribution.md`. Certificate: `code-signing.md`.
+
+### Measured (owner's PC, 7.7 GB RAM, about 0.5 GB free; and a GitHub Windows runner)
+
+| | Owner's PC | Runner |
+|---|---|---|
+| Silent update while running, including the self-test | 16 to 36 s | 3.6 s |
+| From **Update now** to the confirmation, new version running | 20 to 73 s | |
+| From **Update now** to the old version running again after a broken one | 14 to 36 s | |
+| Window after the start (1.4.0: 0.8 s) | 0.5 s | |
+| Memory with no account (1.4.0: 49 MB) | 38 MB | |
+| Processor time with no account | below 1 % of one core, as before | |
+| Installed size (1.4.0: 70 MB) | 59 MB | |
+
+Update checks: one request of about 3 KB a day and PC. Synchronization itself is unchanged.
+
+### Checks
+
+- `tests/installer/acceptance.py`, 28 checks with real Setups under test names, a synthetic MT5 and a stand-in TradeAxis: update from 1.4.0 while synchronizing, update from the
+  connector itself, a version that cannot start, a locked file, Setup ended half way, an older Setup, uninstall. Every one of the deals made meanwhile arrived, in order, once.
+- CI job "Connector installer tests": the real names on a clean Windows Server 2025.
+- Signature, replay, expiry, downgrade, redirect, checksum, interrupted download, disk space and environments: `tests/test_release.py`, `tests/unit/connector-release.test.ts`.
+
+### Limitations
+
+- Unsigned. The signing path was never run with a certificate.
+- The exact local file was not installed on the owner's PC, where a connector is in use. The same source was installed by CI, and by the acceptance run under test names.
+- Not tested: a real Windows restart in the middle (Setup was ended and the entry for the next sign-in run by hand), Windows 10, ARM64, a real MT5 during an update, a real hosted download.
+- A screenshot of the new dashboard text comes from the test stack, not from the owner's workspace.
+
 ## Exact next task
 
-**P2K.8:** owner verification. Then owner decisions on the proposed settings (`operations.md`): a second backup location, the first schedule, and how alerts reach the founder. Jobs stay off
-until approved one by one, and snapshot deletion stays off. P2K.9 is not started.
+**P2K.9:** owner verification: install 1.5.0 over the running connector, see that the accounts go on synchronizing, choose Settings > Check for updates, and read "Install and update" in
+Connect MT5. Then owner decisions: publisher name and certificate, installer host, final address. Make an offline copy of the release key.
 
-**P2K.7 and P2K.7-R:** owner verification with a real MT5 account while the market is open: install connector 1.4.0, connect, watch the live figures, close the page and
+**P2K.8:** owner verification. Then owner decisions on the proposed settings (`operations.md`): a second backup location, the first schedule, and how alerts reach the founder. Jobs stay off
+until approved one by one, and snapshot deletion stays off.
+
+**P2K.7 and P2K.7-R:** owner verification with a real MT5 account while the market is open: install connector 1.5.0, connect, watch the live figures, close the page and
 open it again, open and close a trade, pause, resume, disconnect. Snapshot retention is built and off (P2K.8).
 
 **P2K.6:** owner verification: start with the launcher, sign in, check the charts, a private image and a PDF in both themes, and preview one MT5

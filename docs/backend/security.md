@@ -211,7 +211,7 @@ Only the Supabase URL and publishable key may use `NEXT_PUBLIC_`. The secret key
 - Tokens: DPAPI (current Windows user) on the PC, SHA-256 on the server, revocable per account (web, connector) and per PC (connector, via
   `/api/connector/v1/revoke`), revoked after 90 days without use. No Supabase key, no broker password, no listening port in the app.
 - Sign-in return: `safeReturn` allows only `/connector/authorize?<safe characters>` (tests/unit/desktop-connector.test.ts).
-- Residual: unsigned installer (SmartScreen warning, no publisher identity), no authenticated auto-update yet; anyone with the Windows
+- Residual: unsigned installer (SmartScreen warning, no publisher identity); updates are signed since P2K.9 (below); anyone with the Windows
   session can use the tokens. Tested in `tests/db/desktop-connector.test.ts` (expired, replayed, wrong verifier, mismatch, cross-workspace,
   revoke) and the signed-in spec `tests/auth/workspace-zzzzzzzz-desktop-connector.spec.ts`.
 
@@ -599,3 +599,16 @@ Tested in `tests/unit/browser-security.test.ts`, `turnstile.test.ts`, `import-tr
   synchronizations, late jobs, backups and cleanup, database size and budget. They are stored and logged; **nobody is notified yet**.
 - **Backups** hold password hashes and every private record: encrypted, signed, in a folder only the current Windows user can open. The key is stored apart.
 - **Limits:** counts of a process that stops are lost for up to a minute. Pages and form actions are not counted, except sign-in.
+
+## Connector updates and environments (P2K.9)
+
+Design: `connector-distribution.md`.
+
+- **Trust** comes from the release key alone. TradeAxis, its host and the network are treated as hostile: they can withhold an update, never change one.
+- `/api/connector/v1/release` is public and the same for everyone. It reads one small file, needs no database, and passes on only a genuine, current statement.
+  `/api/connector/v1/installer` serves the signed file from the server's own disk, at most 4 downloads at once; a hosted app has no such file and answers 404.
+- **Tokens** go only to the server that issued them. A changed address in Settings does not take them along, and neither does disconnecting.
+- **Production builds** have one https address and trust production keys only. No production key exists, so no build can claim to be one.
+- **Build gate** (`build/inspect_build.py`): no secret, no unexpected program, no excluded component, exact dependency versions; writes the SBOM (`connector-sbom.cdx.json`).
+- **Not covered:** somebody who already controls the Windows account; a stolen release key; an attacker who only withholds updates, which the user sees after 90 days at the latest
+  as "expired" when checking by hand.
