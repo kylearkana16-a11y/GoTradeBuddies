@@ -338,6 +338,59 @@ try {
   assert.equal((await stored()).size, now.size + many.length);
   passed("+", "with an older database behind newer files the cleanup removes nothing");
 
+  // ---- The second copy (P2L.1-R), against the real Storage server only: a bucket of its own stands for the backup project
+  if (stack) {
+    const settings = join(folder, "offsite.env");
+    const write = (more = "") => writeFileSync(settings, `OFFSITE_URL=${env().NEXT_PUBLIC_SUPABASE_URL}\nOFFSITE_SECRET_KEY=${env().SUPABASE_SERVICE_ROLE_KEY}\nOFFSITE_PUBLISHABLE_KEY=${process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY}\n${more}`);
+    write();
+    const offsite = (...args) => run("offsite", [...args, "--to", settings, ...tools]);
+    const good = async (...args) => {
+      const r = await offsite(...args);
+      assert.equal(r.code, 0, r.text);
+      return r.text;
+    };
+    const place = createClient(env().NEXT_PUBLIC_SUPABASE_URL, env().SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } }).storage;
+    const newestName = finished().at(-1);
+    const local = join(backups, newestName);
+    assert.match(await good("setup"), /made .*"public":false/);
+    assert.match(await good("setup"), /found .*"public":false/);
+    write("OFFSITE_LIMIT_MB=0.001\n");
+    assert.match((await offsite("push", local)).text, /Nothing was uploaded/);
+    write();
+    const clean = readFileSync(join(local, "app.enc"));
+    writeFileSync(join(local, "app.enc"), Buffer.from("PGDMP, readable"));
+    assert.notEqual((await offsite("push", local)).code, 0, "a damaged or readable file never leaves");
+    writeFileSync(join(local, "app.enc"), clean);
+    writeFileSync(join(local, "backup.key"), readFileSync(key));
+    assert.match((await offsite("push", local)).text, /not part of a backup/);
+    rmSync(join(local, "backup.key"));
+    assert.deepEqual((await place.from("private-backups").list("")).data, []);
+    assert.match(await good("push", local), /"folder":"monthly"/);
+    assert.match(await good("push", local), /"sent":0,/);
+    assert.match(await good("check"), /reached nothing/);
+    const pulled = join(folder, "pulled");
+    await good("pull", "latest", pulled);
+    assert.equal((await backup("verify", join(pulled, newestName))).code, 0);
+    for (const name of readdirSync(local)) assert.equal(sha(readFileSync(join(pulled, newestName, name))), sha(readFileSync(join(local, name))));
+    assert.notEqual((await offsite("pull", "latest", pulled)).code, 0, "never over an existing folder");
+    const again = `p2l1r_restore_${stamp}`;
+    await root.query(`CREATE DATABASE ${again}`);
+    made.push(again);
+    assert.equal((await backup("restore", join(pulled, newestName), "--into", urlOf(again))).code, 0);
+    assert.match(await good("run", backups), /no new backup was made/);
+    assert.match(await good("status"), /"monthly":1.*"withoutReceipt":0,"beyondRetention":0/);
+    // Somebody exchanges an object: the next push says so and leaves it as it is.
+    const bent = `monthly/${newestName}/auth.enc`;
+    assert.equal((await place.from("private-backups").update(bent, new Blob(["x"], { type: "application/octet-stream" }), { contentType: "application/octet-stream" })).error, null);
+    assert.match((await offsite("push", local)).text, /differ from the local ones/);
+    const history = readFileSync(join(folder, "offsite-history.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+    assert.deepEqual(history.map((h) => (h.ok ? "ok" : h.code)), ["quota", "backup_verify_failed", "unknown_file", "ok", "ok", "differs"]);
+    printed += JSON.stringify(history);
+    assert(!printed.includes(env().SUPABASE_SERVICE_ROLE_KEY), "a key was printed");
+    assert.equal((await place.emptyBucket("private-backups")).error, null);
+    passed("R", "second copy: private bucket, no upload of readable, unknown or excess files, nothing sent twice, pulled back and restored, an exchanged object found");
+  }
+
   const secret = readFileSync(key, "utf8").trim();
   for (const s of people) for (const word of [s.user, s.workspace, "synthetic-hash", "@example.com", "private name", secret]) assert(!printed.includes(word), "something private was printed");
   const saved = JSON.stringify((await db.query("SELECT * FROM app.ops_runs")).rows);

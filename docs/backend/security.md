@@ -174,6 +174,16 @@ The full plan is private. What everybody working here must know:
 - **Not rotated:** the backup key (old backups would become unreadable without it), the connector release key (installed connectors trust it), device tokens and passwords of users. None was exposed.
 - Secrets are typed into `.env.local` by the owner, never into a chat, a command line or a document.
 
+- **State 2026-12-27 (P2L.1-R): blocked.** The encrypted second copy exists in the backup project, which replaces the planned Google Drive or USB archive. Protected copies of `backup.key` and `connector-release-local.pem` do not exist yet.
+  Rotation starts only after both were made by the owner and tested from the copy.
+
+## Backup project (P2L.1-R)
+
+- `owzfenmgdeymqmgvzcud` holds only files already encrypted on the operator's computer. The bucket is private and has no policy.
+- Tested 2026-12-27 on the live project: the public key (12 attempts), no key (3), a temporary signed-in user (removed again) and both keys of the main project could not list, read, sign, write, replace or delete anything.
+- The app, the connector and every host have neither its address nor its key. `offsite.mjs` refuses unencrypted files, unknown names and any file that contains a known key or password.
+- Remaining: one account and organization own both projects (`disaster-recovery.md`, "Second copy").
+
 ## MT5 CSV import (P2I)
 
 - Server actions take the user from `requireUser()`; the workspace is found on the server; the account id only selects inside it and a

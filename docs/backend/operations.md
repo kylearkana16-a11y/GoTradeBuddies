@@ -1,6 +1,7 @@
 # Database setup, backup and recovery
 
 One remote Supabase project is used during personal use: `srrkstlurqsajqsikcwm`. It will hold real records, so it is never treated as disposable.
+A second project, `owzfenmgdeymqmgvzcud`, holds nothing but encrypted backups (P2L.1-R; `disaster-recovery.md`, "Second copy").
 Destructive work happens only on a local or CI database.
 
 ## Settings
@@ -161,7 +162,7 @@ UPDATE app.ops_settings SET billed_usd = 61, billed_month = '2027-01-01'; -- fro
 |---|---|---|
 | Backups | Encrypted, daily | By hand; the `backup` job is off |
 | Kept | 7 daily, 5 weekly, 12 monthly, subject to the approved privacy and retention policy | Nothing is removed |
-| Second copy | Separate and encrypted | None; the place is an owner decision |
+| Second copy | Separate and encrypted | Project `owzfenmgdeymqmgvzcud`, bucket `private-backups`; by hand, no schedule |
 | Encryption key | Stored apart from the backups | Its own folder on the owner's computer; a second copy elsewhere is the owner's task |
 | Monthly budget | $100 at first | `monthly_budget_usd` is empty |
 | Budget alerts | 50, 75, 90 and 100 % | Built; they need the `monitor` job and the budget |
@@ -244,6 +245,7 @@ never copy it anywhere shared. Connect with `PGSSLMODE=verify-full` and `PGSSLRO
 
 | Date | Files | Restore test (local PostgreSQL 17) |
 | --- | --- | --- |
+| 2026-12-27, second copy (P2L.1-R) | The same `encrypted/tradeaxis-20261227T091501Z`: 9 files, 631,749 bytes, manifest sha256 `3ae45b74…1c61`, in `owzfenmgdeymqmgvzcud` under `monthly/` | Downloaded again: every SHA-256 identical. Decrypted and restored into an empty local database from the downloaded files: 46 tables with 61 rows identical, 13 migrations, the sign-in account with password hash and identity, 45 tables with RLS, 114 policies. The official project held no trade, ledger entry or private file that day, so those are proven only by the P2L.1 rehearsal and the synthetic drill |
 | 2026-12-27, before credential rotation (P2L.1; nothing rotated yet) | Encrypted: `encrypted/tradeaxis-20261227T091501Z`, one snapshot, 46 tables, 13 migrations. 0 private files exist | `verify` passed; restored into an empty local database: 46 tables with 61 rows identical, the sign-in account with its password hash and identity included; isolation, device and session rules checked there as the app role. The 2026-12-25 pre-P2J-R1 records (52 trades shown, demo account) were migrated, backed up encrypted and restored too: 41 tables with 1,304 rows identical, and the app calculated identical figures before and after. Private files and damage: the synthetic drill, below in `disaster-recovery.md` |
 | 2026-12-27, before applying P2K.8 to the official project (owner-approved) | First encrypted backup: `encrypted/tradeaxis-20261227T034438Z` (AES-256-GCM, signed list, manifest sha256 `22c21714…a8c2`), one snapshot. 0 private files existed | `verify` passed; `restore` into an empty local database: 39 tables with 52 rows identical, sign-in accounts and Storage list included. Migration `146f5792…85cd` rehearsed there and on the 2026-12-25 pre-P2J-R1 backup (53 trades, 107 deals): every row unchanged, no line of the earlier schema changed, rollback exact, second apply identical. Then applied (03:49 UTC): 45 / 114 / 73 / 222 / 0, all 38 earlier tables identical row by row, schema fingerprint equal to the rehearsed copy; job, monitoring, isolation and live-figure rules checked as the app role in rolled-back transactions |
 | 2026-12-23, before the P2D-R migration | `tradeaxis-app-2026-12-23-pre-p2d-r.dump`, `tradeaxis-auth-2026-12-23-pre-p2d-r.dump` | Passed: 1 workspace, 1 firm, 1 account, 1 connection, 2 audit lines, 0 trades, 0 ledger entries, 22 tables with RLS, 1 migration. The P2D-R migration then applied to the restored copy |
