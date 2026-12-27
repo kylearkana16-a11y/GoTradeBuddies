@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { PERSONAL } from "@/lib/mode";
 import { refuse } from "@/server/connector-route";
 import { offeredStatement } from "@/server/installer";
 import { measured } from "@/server/ops/metrics";
@@ -10,7 +11,7 @@ import { measured } from "@/server/ops/metrics";
 export const dynamic = "force-dynamic";
 
 async function handle() {
-  const offered = await offeredStatement();
+  const offered = PERSONAL ? await offeredStatement() : null;
   if (!offered) return refuse(404, "none", "TradeAxis offers no connector update.");
   return NextResponse.json(offered.envelope, { headers: { "cache-control": "public, max-age=3600", "x-content-type-options": "nosniff" } });
 }

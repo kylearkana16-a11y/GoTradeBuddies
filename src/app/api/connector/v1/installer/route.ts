@@ -3,6 +3,7 @@ import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import type { NextRequest } from "next/server";
+import { PERSONAL } from "@/lib/mode";
 import { refuse } from "@/server/connector-route";
 import { INSTALLER, installerInfo } from "@/server/installer";
 import { measured } from "@/server/ops/metrics";
@@ -16,7 +17,7 @@ const AT_ONCE = 4;
 let running = 0;
 
 async function handle(request: NextRequest) {
-  const info = await installerInfo();
+  const info = PERSONAL ? await installerInfo() : null;
   if (!info?.release) return refuse(404, "none", "TradeAxis offers no connector update.");
   if (running >= AT_ONCE) return refuse(503, "busy", "Other downloads are running. Try again in a moment.", 30);
   const path = join(/* turbopackIgnore: true */ process.cwd(), "public", "connector", INSTALLER);
