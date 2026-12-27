@@ -129,6 +129,12 @@ test("P2J-R1-FIX: the panel states only what is true, helps when nothing opens, 
     writeFileSync(about, JSON.stringify({ version: "1.2.3", bytes: body.length, sha256 }));
     await show();
     await expect(panel.getByTestId("installer-info")).toHaveText("Version 1.2.3 · 3.0 MB · Windows 64-bit");
+    // P2K.9: guidance is there; notes appear only with a signed statement, and none exists here.
+    await panel.getByText("Install and update").click();
+    await expect(panel.getByText("Windows 10 (version 1809 or later)")).toBeVisible();
+    await expect(panel.getByTestId("release-notes")).toHaveCount(0);
+    expect((await page.request.get("/api/connector/v1/release")).status()).toBe(404);
+    expect((await page.request.get("/api/connector/v1/installer")).status()).toBe(404);
 
     // Downloading is not installing: step 1 stays the current step and Download stays first.
     const steps = panel.getByRole("list", { name: "Steps" }).getByRole("listitem");

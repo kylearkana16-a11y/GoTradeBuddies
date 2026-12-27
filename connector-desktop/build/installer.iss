@@ -22,6 +22,13 @@ Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
 ArchitecturesAllowed=x64compatible
+; Windows 10 version 1809 or later, and Windows 11.
+MinVersion=10.0.17763
+#ifdef Sign
+; Authenticode (docs/backend/code-signing.md): Setup and its uninstaller, by the tool that build.ps1 names.
+SignTool=release
+SignedUninstaller=yes
+#endif
 ArchitecturesInstallIn64BitMode=x64compatible
 VersionInfoVersion={#AppVersion}
 SetupMutex=TradeAxisConnectorSetup
@@ -53,9 +60,8 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "TradeAxis Connector"; Flags: dontcreatekey uninsdeletevalue
 
 [Run]
-; After an update the connector opens again by itself (in the tray when Setup was silent); after a first installation the user chooses.
-Filename: "{app}\TradeAxisConnector.exe"; Parameters: "{code:RestartParameters}"; Flags: nowait; Check: WasRunning
-Filename: "{app}\TradeAxisConnector.exe"; Description: "Open TradeAxis Connector"; Flags: nowait postinstall skipifsilent; Check: not WasRunning
+; After an update [Code] opens the connector again, once its self-test has passed; after a first installation the user chooses.
+Filename: "{app}\TradeAxisConnector.exe"; Description: "Open TradeAxis Connector"; Flags: nowait postinstall skipifsilent; Check: OpenAfterwards
 
 [UninstallDelete]
 Type: files; Name: "{userdesktop}\TradeAxis Connector.lnk"
@@ -67,24 +73,60 @@ Type: files; Name: "{userdesktop}\TradeAxis Connector.lnk"
 const
   QuitEvent = 'Local\TradeAxisConnector.Quit';  // tradeaxis_connector/app.py
   AskSeconds = 20;                              // the app gives its workers 8 s
+  TestSeconds = 90;                             // the new version's self-test gives up after 75 s
+  UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{#AppGuid}_is1';
+  RunOnceKey = 'Software\Microsoft\Windows\CurrentVersion\RunOnce';
+  RunOnceName = 'TradeAxis Connector Setup';
   WorkerSeconds = 30;                           // a worker of 1.0.0/1.1.0 notices that its app is gone within a step (MT5 or HTTP call)
 
 var
-  Running, SetAside, Installed: Boolean;
+  Running, SetAside, Installed, Broken: Boolean;
+  OldName, OldVersion: String;
   Progress: TOutputProgressWizardPage;
 
 function OpenEvent(Access: DWORD; Inherit: BOOL; Name: String): THandle; external 'OpenEventW@kernel32.dll stdcall';
 function SetEvent(Event: THandle): BOOL; external 'SetEvent@kernel32.dll stdcall';
 function CloseHandle(Handle: THandle): BOOL; external 'CloseHandle@kernel32.dll stdcall';
 
-function WasRunning: Boolean;
+function RestartParameters: String;
 begin
-  Result := Running;
+  if WizardSilent and (ExpandConstant('{param:SHOWAPP|0}') <> '1') then Result := '--background' else Result := '';
 end;
 
-function RestartParameters(Param: String): String;
+// An update never goes back to an older version (P2K.9). The same version again is a repair.
+function InitializeSetup: Boolean;
+var
+  Now, Mine: Int64;
 begin
-  if WizardSilent then Result := '--background' else Result := '';
+  Result := True;
+  Running := ExpandConstant('{param:REOPEN|0}') = '1';
+  RegQueryStringValue(HKCU, UninstallKey, 'DisplayName', OldName);
+  if RegQueryStringValue(HKCU, UninstallKey, 'DisplayVersion', OldVersion) then
+    if StrToVersion(OldVersion, Now) and StrToVersion('{#AppVersion}', Mine) then
+      if ComparePackedVersion(Now, Mine) > 0 then begin
+        Log('Refused: version ' + OldVersion + ' is newer');
+        SuppressibleMsgBox('TradeAxis Connector ' + OldVersion + ' is installed, which is newer than {#AppVersion}. Nothing was changed.', mbInformation, MB_OK, IDOK);
+        Result := False;
+      end;
+end;
+
+// How an update ended, for the connector that is opened next (tradeaxis_connector/update.py). One word, nothing about the user.
+procedure Tell(Word: String);
+begin
+  if DirExists(ExpandConstant('{localappdata}\TradeAxis Connector')) then
+    SaveStringToFile(ExpandConstant('{localappdata}\TradeAxis Connector\update-result.txt'), Word, False);
+end;
+
+// If Windows restarts or Setup is ended half way, this Setup finishes the update at the next sign-in.
+procedure FinishLater(On_: Boolean);
+var
+  Reopen: String;
+begin
+  if On_ then begin
+    if Running then Reopen := '1' else Reopen := '0';
+    RegWriteStringValue(HKCU, RunOnceKey, RunOnceName, '"' + ExpandConstant('{srcexe}') + '" /SILENT /SUPPRESSMSGBOXES /NORESTART /REOPEN=' + Reopen);
+  end else
+    RegDeleteValue(HKCU, RunOnceKey, RunOnceName);
 end;
 
 function IsFirstInstall: Boolean;
@@ -220,12 +262,43 @@ begin
     if RenameFile(Prev + '_internal', App + '_internal') then
       if RenameFile(Prev + 'TradeAxisConnector.exe', App + 'TradeAxisConnector.exe') then RemoveDir(App + '.previous');
     SetAside := False;
+    // Windows' list of apps names the version that is really there.
+    if OldVersion <> '' then RegWriteStringValue(HKCU, UninstallKey, 'DisplayVersion', OldVersion);
+    if OldName <> '' then RegWriteStringValue(HKCU, UninstallKey, 'DisplayName', OldName);
     Log('Previous version restored');
   end;
   // Only a complete version is opened again (a half-removed 1.1.0 has no base_library.zip).
   if Running and FileExists(App + '_internal\base_library.zip') then
     Exec(App + 'TradeAxisConnector.exe', '--background', '', SW_SHOWNORMAL, ewNoWait, Code);
   Running := False;
+  FinishLater(False);
+end;
+
+// Starts the version just installed once, on its own: it loads every part it needs and a worker process, and says "ok". It sends nothing.
+function NewVersionWorks: Boolean;
+var
+  Answer: String;
+  Text: AnsiString;
+  I, Gone, Code: Integer;
+begin
+  Result := False;
+  Answer := ExpandConstant('{tmp}\self-test.txt');
+  DeleteFile(Answer);
+  if not Exec(ExpandConstant('{app}\TradeAxisConnector.exe'), '--self-test "' + Answer + '"', '', SW_SHOWNORMAL, ewNoWait, Code) then Exit;
+  Gone := 0;
+  for I := 1 to TestSeconds * 2 do begin
+    Sleep(500);
+    if LoadStringFromFile(Answer, Text) then
+      if Text = 'ok' then Result := True;
+    if Result then Break;
+    if Connector(0) = 0 then Gone := Gone + 1;
+    if Gone >= 4 then Break;  // it ended without an answer
+  end;
+  if not WaitForExit(5) then begin
+    Connector(2);
+    WaitForExit(5);
+  end;
+  Log(Format('Self-test of the new version: %d', [Ord(Result)]));
 end;
 
 procedure InitializeWizard;
@@ -243,13 +316,18 @@ begin
     Progress.Show;
     try
       Ready := StopConnector;
-      if Ready then Ready := MoveAside;
+      if Ready then begin
+        FinishLater(True);
+        Ready := MoveAside;
+        if not Ready then FinishLater(False);
+      end;
     finally
       Progress.Hide;
     end;
     if not Ready then
       if SuppressibleMsgBox('TradeAxis Connector is still open or one of its files is in use, so it was not updated.' + #13#10#13#10 +
           'Right-click its icon near the clock, choose Exit, then click Retry. MetaTrader 5 can stay open.', mbError, MB_RETRYCANCEL, IDCANCEL) = IDCANCEL then begin
+        Tell('locked');
         Result := 'Nothing was changed: the previous version is still installed and your connected accounts are kept. ' +
           'Exit TradeAxis Connector from its icon near the clock, then run this Setup again.';
         Exit;
@@ -260,18 +338,45 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   App: String;
+  Code: Integer;
 begin
   if CurStep = ssPostInstall then begin
+    WizardForm.StatusLabel.Caption := 'Checking that the new version works on this PC…';
+    if not NewVersionWorks then begin
+      Broken := True;
+      Tell('selftest');
+      if SetAside then begin
+        Restore;
+        SuppressibleMsgBox('Version {#AppVersion} could not start on this PC, so version ' + OldVersion + ' was put back. Your accounts and settings are kept.', mbError, MB_OK, IDOK);
+      end else begin
+        FinishLater(False);
+        SuppressibleMsgBox('TradeAxis Connector could not start on this PC. Restart Windows and run this Setup again.', mbError, MB_OK, IDOK);
+      end;
+      Exit;
+    end;
     Installed := True;
+    FinishLater(False);
+    Tell('ok');
     App := ExpandConstant('{app}\');
     if SetAside then
       if RenameFile(App + '.previous', App + '.obsolete') then DelTree(App + '.obsolete', True, True, True);
+    if Running then Exec(App + 'TradeAxisConnector.exe', RestartParameters, '', SW_SHOWNORMAL, ewNoWait, Code);
   end;
 end;
 
 procedure DeinitializeSetup;
 begin
   if not Installed and (SetAside or Running) then Restore;
+end;
+
+function OpenAfterwards: Boolean;
+begin
+  Result := not Running and not Broken;
+end;
+
+function GetCustomSetupExitCode: Integer;
+begin
+  if Broken then Result := 20 else Result := 0;
 end;
 
 function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
@@ -297,6 +402,8 @@ begin
     WizardForm.ReadyLabel.Caption := 'Click Update to continue.';
     WizardForm.NextButton.Caption := '&Update';
   end;
+  if (CurPageID = wpFinished) and Broken then
+    WizardForm.FinishedLabel.Caption := 'Version {#AppVersion} was not installed. Your accounts and settings are kept.';
   if (CurPageID = wpFinished) and Running then
     WizardForm.FinishedLabel.Caption := 'TradeAxis Connector {#AppVersion} is installed and open again.';
 end;
@@ -311,6 +418,7 @@ begin
   Data := ExpandConstant('{localappdata}\TradeAxis Connector\');
   DelTree(Data + 'accounts', True, True, True);
   DelTree(Data + 'logs', True, True, True);
+  DeleteFile(Data + 'update.json');
   DeleteFile(Data + 'settings.json');
   DeleteFile(Data + 'show.flag');
   RemoveDir(ExpandConstant('{localappdata}\TradeAxis Connector'));
@@ -323,6 +431,12 @@ begin
       if SuppressibleMsgBox('TradeAxis Connector is still open. Right-click its icon near the clock, choose Exit, then click Retry.',
           mbError, MB_RETRYCANCEL, IDCANCEL) = IDCANCEL then Abort;
   if CurUninstallStep = usPostUninstall then begin
+    RegDeleteValue(HKCU, RunOnceKey, RunOnceName);
+    // Downloaded installers and the result of the last update are not the user's data.
+    DelTree(ExpandConstant('{localappdata}\TradeAxis Connector\updates'), True, True, True);
+    DeleteFile(ExpandConstant('{localappdata}\TradeAxis Connector\update-result.txt'));
+    DelTree(ExpandConstant('{app}\_internal'), True, True, True);
+    DeleteFile(ExpandConstant('{app}\TradeAxisConnector.exe'));
     DelTree(ExpandConstant('{app}\.previous'), True, True, True);
     DelTree(ExpandConstant('{app}\.obsolete'), True, True, True);
     DelTree(ExpandConstant('{app}\is-*.tmp'), False, True, False);

@@ -1443,7 +1443,7 @@ Small data: the durations say little about a large database or a hosted one.
 ## Exact next task
 
 **P2K.8:** owner verification. Then owner decisions on the proposed settings (`operations.md`): a second backup location, the first schedule, and how alerts reach the founder. Jobs stay off
-until approved one by one, and snapshot deletion stays off. P2K.9 is not started.
+until approved one by one, and snapshot deletion stays off. 
 
 **P2K.7 and P2K.7-R:** owner verification with a real MT5 account while the market is open: install connector 1.4.0, connect, watch the live figures, close the page and
 open it again, open and close a trade, pause, resume, disconnect. Snapshot retention is built and off (P2K.8).

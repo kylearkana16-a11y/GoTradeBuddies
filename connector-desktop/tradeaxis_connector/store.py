@@ -19,6 +19,8 @@ from ctypes import wintypes
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from .config import DEFAULT_SERVER, LOOPBACK, allowed_server, same_server
+
 ENTROPY = b"TradeAxis Connector device token v1"
 
 
@@ -100,7 +102,7 @@ INTERVALS = {"positions": (2, 10), "account": (5, 30)}
 
 @dataclass
 class Settings:
-    server_url: str = "http://localhost:3000"
+    server_url: str = DEFAULT_SERVER
     start_with_windows: bool = False
     auto_reconnect: bool = True
     positions_seconds: int = 3
@@ -126,8 +128,8 @@ class Settings:
 
 
 def valid_server(url: str) -> bool:
-    """https:// anywhere, or plain http only to this PC (the owner's local TradeAxis), as the EA allows."""
-    return bool(re.fullmatch(r"https://[A-Za-z0-9.-]+(:\d{1,5})?", url) or re.fullmatch(r"http://(localhost|127\.0\.0\.1)(:\d{1,5})?", url))
+    """https:// anywhere, or plain http only to this PC (the owner's local TradeAxis), as the EA allows. A production build: only its own."""
+    return allowed_server(url)
 
 
 def load_settings() -> Settings:
@@ -184,6 +186,11 @@ class AccountState:
 
     def device_token(self) -> str | None:
         return unprotect(self.token)
+
+    def belongs_to(self, server_url: str) -> bool:
+        """P2K.9: a token goes only to the TradeAxis that issued it, never to another address. States of the first versions name none: those
+        versions knew the local TradeAxis only."""
+        return same_server(self.server_url, server_url) if self.server_url else bool(LOOPBACK.fullmatch(server_url))
 
 
 def load_accounts() -> list[AccountState]:

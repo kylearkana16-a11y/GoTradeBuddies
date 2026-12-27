@@ -56,7 +56,11 @@ class Client:
             self.packs = answer.body.get("gzip") is True
         return answer
 
-    def send(self, method: str, path: str, data: bytes, content_type: str, token: str | None = None, extra: dict | None = None) -> Answer:
+    def get(self, path: str) -> Answer:
+        """A public answer (P2K.9: the signed release statement). Never carries a token."""
+        return self.send("GET", path, None, "application/json")
+
+    def send(self, method: str, path: str, data: bytes | None, content_type: str, token: str | None = None, extra: dict | None = None) -> Answer:
         headers = {"Content-Type": content_type, "User-Agent": f"TradeAxisConnector/{__version__}", **(extra or {})}
         if token:
             headers["Authorization"] = f"Bearer {token}"

@@ -154,7 +154,7 @@ export function Mt5ConnectDialog({ onClose, account }: { onClose: () => void; ac
   const pending = data?.devices.filter((d) => d.status === "pending") ?? [];
   const link = (primary: boolean) => buttonVariants({ variant: primary ? "primary" : "default", size: "small" });
   const download = (
-    <a key="download" className={link(!installed)} href={INSTALLER_URL} download onClick={() => (setTried("download"), markGuide("download"))}><Download aria-hidden="true" /> Download Connector</a>
+    <a key="download" className={link(!installed)} href={installer?.release?.url ?? INSTALLER_URL} download onClick={() => (setTried("download"), markGuide("download"))}><Download aria-hidden="true" /> Download Connector</a>
   );
   const openApp = <a key="open" className={link(installed)} href={OPEN_URL} onClick={() => setTried("open")}><ExternalLink aria-hidden="true" /> Open Connector</a>;
 

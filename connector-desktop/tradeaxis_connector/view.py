@@ -89,3 +89,23 @@ def summary(rows: list[dict], now: float) -> str:
     if not rows:
         return "Not connected yet"
     return f"{live} of {len(rows)} account{'' if len(rows) == 1 else 's'} connected" + (f" · {ready} ready to sync" if ready else "")
+
+
+def update_view(state: str, detail: str, progress: float, offer) -> tuple[str, str, str, tuple[str, ...]]:
+    """(words, mark, color, buttons) of the update line."""
+    version = offer.version if offer else ""
+    if state == "downloading":
+        return f"Downloading version {version}: {int(progress * 100)} %", "ring", "text", ()
+    if state == "verifying":
+        return f"Verifying version {version}", "ring", "text", ()
+    if state == "installing":
+        return f"Installing version {version}. The connector closes and opens again by itself.", "ring", "text", ()
+    if state == "updated":
+        return detail, "check", "positive", ("Close",)
+    if state == "failed":
+        return detail, "dot", "negative", ("Retry", "Close")
+    if state == "restart":
+        return detail, "dot", "warn", ("Retry", "Close")
+    if offer and offer.urgent:
+        return f"Version {version} is a required security update. Synchronization continues; please update now.", "dot", "warn", ("Update now", "What's new")
+    return f"Version {version} is available.", "dot", "positive", ("Update now", "What's new", "Later")

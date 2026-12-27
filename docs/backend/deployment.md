@@ -106,10 +106,10 @@ and the EA distributed inside the signed installer.
 
 ## Desktop connector distribution (P2J-R, for P2K/P2L)
 
-The installer is built locally and served from `public/connector/` (git-ignored), so a Vercel deployment would not contain it. Current connector: 1.4.0 (P2K.7-R), unsigned; never publish it unsigned. Before
-public use: decide where the installer is hosted (for example a GitHub release asset or a build step), set the connector's default server
-address to the production `https://` URL, and decide on code signing (an Authenticode certificate is a paid purchase that needs owner
-approval; unsigned installers show a SmartScreen warning) and on an authenticated update channel. Nothing here is deployed in P2J-R.
+Design, runbooks and key rules: `connector-distribution.md`; certificate: `code-signing.md` (P2K.9). The installer is git-ignored, so a deployment does not contain it.
+
+Before a public release, each with the owner's approval: the app's final https address, the certificate and its publisher name, the installer's host, a production release key, and a
+production build of the connector. None of these exists yet. Never publish an unsigned installer.
 
 ## Hosting limits (P2K.6)
 
