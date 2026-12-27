@@ -140,7 +140,8 @@ describe("monitoring", { timeout: 20_000 }, () => {
     expect(report.jobs).toHaveLength(6);
     expect(report.costs.find((f: { name: string }) => f.name === "Database size").origin).toBe("measured");
     // Q: no id of anybody, no address, no figure of an account.
-    const text = JSON.stringify(report);
+    // Without the times: their microseconds may contain the digits of a login.
+    const text = JSON.stringify(report).replace(/\d{4}-\d\d-\d\dT[\d:.]+/g, "time");
     for (const word of [a.user, a.workspace, b.workspace, a.account, "Test-Server", "1001", "100000.10"]) expect(text).not.toContain(word);
     session.viewer = { sub: b.user };
     expect((await ask()).status).toBe(404);
