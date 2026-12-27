@@ -3,10 +3,12 @@ import { isOwnServer, listeners, verdict } from "../../scripts/start-local.mjs";
 
 /* P2K.6: the launcher starts one TradeAxis and leaves every other program alone. */
 describe("local launcher", () => {
-  const page = (build: string) => `<html><head><title>TradeAxis</title></head><body>${build}</body></html>`;
+  const page = (build: string, title = "GoTradeBuddies") => `<html><head><title>${title}</title></head><body>${build}</body></html>`;
   test("starts only on a free port", () => {
     const at = (listening: boolean, html: string | null) => verdict({ listening, html, buildId: "new-build" });
     expect([at(false, null), at(true, page("new-build")), at(true, page("old-build")), at(true, null), at(true, "<title>Another app</title>")]).toEqual(["free", "same", "older", "foreign", "foreign"]);
+    // A build from before the rebranding is still recognized, so an update can replace it.
+    expect(at(true, page("old-build", "TradeAxis"))).toBe("older");
   });
   test("finds only the processes that listen on exactly this port", () => {
     const netstat = ["  TCP    0.0.0.0:3000   0.0.0.0:0   LISTENING   11", "  TCP    [::]:3000   [::]:0   LISTENING   11", "  TCP    127.0.0.1:13000   0.0.0.0:0   LISTENING   12", "  TCP    127.0.0.1:50000   127.0.0.1:3000   ESTABLISHED   13"].join("\r\n");

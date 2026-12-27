@@ -54,8 +54,8 @@ export function JournalView() {
       {PERSONAL && <SyncStatus accounts={shown} />}
       <PageFooter>
         {PERSONAL
-          ? "TradeAxis · Trades come from broker synchronization or supported broker CSV imports. Journal annotations remain editable."
-          : "TradeAxis · Synthetic trade data and local-only journal attachments."}
+          ? "GoTradeBuddies · Trades come from broker synchronization or supported broker CSV imports. Journal annotations remain editable."
+          : "GoTradeBuddies · Synthetic trade data and local-only journal attachments."}
       </PageFooter>
     </>
   );

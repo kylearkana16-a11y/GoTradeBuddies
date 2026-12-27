@@ -127,7 +127,7 @@ export function TradeDetailView({ tradeId }: { tradeId: string }) {
         />
       </MetricGrid>
       <EditJournal key={trade.id} trade={trade} account={account} onDirty={setDirty} />
-      <PageFooter>{PERSONAL ? "TradeAxis · Saved trade journal with private screenshots." : "TradeAxis · Browser-only journal demo."}</PageFooter>
+      <PageFooter>{PERSONAL ? "GoTradeBuddies · Saved trade journal with private screenshots." : "GoTradeBuddies · Browser-only journal demo."}</PageFooter>
     </>
   );
 }

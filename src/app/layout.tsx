@@ -8,8 +8,9 @@ import { PERSONAL } from "@/lib/mode";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "TradeAxis",
-  description: PERSONAL ? "Private trading workspace." : "Trading workspace preview with synthetic demo data.",
+  title: "GoTradeBuddies",
+  applicationName: "GoTradeBuddies",
+  description: PERSONAL ? "Your personal trading buddy. Track. Understand. Improve." : "Trading workspace preview with synthetic demo data.",
 };
 
 /** Applies saved preferences before first paint. Keys match src/state/ui-store.ts. */

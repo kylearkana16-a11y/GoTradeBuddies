@@ -77,7 +77,7 @@ export function ConnectionsView() {
           <ConnectionCard key={a.id} account={a} onMessage={setMessage} onConnect={() => setConnecting(a.id)} />
         ))}
       </Card>
-      <PageFooter>TradeAxis · Manual records and synthetic sample data; no live sync.</PageFooter>
+      <PageFooter>GoTradeBuddies · Manual records and synthetic sample data; no live sync.</PageFooter>
     </>
   );
 }

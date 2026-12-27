@@ -1,6 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useState, type FormEvent } from "react";
+import poster from "@/assets/brand/taki-poster.webp";
 import { Button } from "@/components/ui/button";
 import { ModalDialog } from "@/components/ui/dialog";
 import { Field, formText, TextField } from "@/components/ui/field";
@@ -56,11 +58,13 @@ export function WelcomeWindow() {
     );
   }
   return (
-    <ModalDialog title="Welcome to TradeAxis" description="Every field is optional. You can change them later in Settings." onClose={() => setClosed(true)} testId="welcome">
+    <ModalDialog title="Welcome to GoTradeBuddies" description="Every field is optional. You can change them later in Settings." onClose={() => setClosed(true)} testId="welcome">
       <form onSubmit={submit} autoComplete="on">
+        <Image className="welcome-taki" src={poster} alt="TAKI, your personal trading buddy" unoptimized />
+        <p className="mt-0 mb-4 text-[13px] text-muted-foreground">TAKI is your personal trading buddy. After this, the guide on your Overview helps you connect MT5, import a trading report or look around first.</p>
         <div className="profile-fields">
-          <TextField id="welcomeFirst" label="First name" autoComplete="given-name" maxLength={NAME_MAX} />
-          <TextField id="welcomeLast" label="Last name" autoComplete="family-name" maxLength={NAME_MAX} />
+          <TextField id="welcomeFirst" label="First name" autoComplete="given-name" defaultValue={me.firstName} maxLength={NAME_MAX} />
+          <TextField id="welcomeLast" label="Last name" autoComplete="family-name" defaultValue={me.lastName} maxLength={NAME_MAX} />
           <TextField id="welcomeUsername" label="Username" autoComplete="nickname" autoCapitalize="none" spellCheck={false} maxLength={21} help="3 to 20 letters, digits or underscores." />
           <TextField id="welcomeCountry" label="Country" autoComplete="country-name" maxLength={80} />
           <Field label="Reporting currency" htmlFor="welcomeCurrency">
@@ -69,7 +73,7 @@ export function WelcomeWindow() {
           <Field label="Time zone" htmlFor="welcomeZone">
             <TimeZoneSelect id="welcomeZone" value={browserZone()} />
           </Field>
-          <Field label="How did you hear about TradeAxis?" htmlFor="welcomeHeard" full>
+          <Field label="How did you hear about GoTradeBuddies?" htmlFor="welcomeHeard" full>
             <NativeSelect id="welcomeHeard" name="welcomeHeard" defaultValue="" options={[{ value: "", label: "Choose an answer" }, ...HEARD_FROM]} />
           </Field>
         </div>

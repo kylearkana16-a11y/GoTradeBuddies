@@ -150,7 +150,7 @@ export function CaptureSettings({ account }: { account: Account }) {
               &quot;Screenshot unavailable&quot;.
             </li>
             <li>
-              <b>Where:</b> your private TradeAxis file storage, attached to the trade&apos;s journal as Entry or Exit (Automatic MT5 capture), at most 3
+              <b>Where:</b> your private GoTradeBuddies file storage, attached to the trade&apos;s journal as Entry or Exit (Automatic MT5 capture), at most 3
               MB each and 8 images per trade. Only you can open them, through links valid for 5 minutes.
             </li>
             <li>
@@ -159,12 +159,12 @@ export function CaptureSettings({ account }: { account: Account }) {
             </li>
             <li>
               <b>Broker rules:</b> the capture component is an MT5 Expert Advisor (TradeAxisCapture) that never trades. Brokers and prop firms may
-              restrict or forbid Expert Advisors, including ones that only capture charts. TradeAxis cannot read your broker&apos;s rules: confirm
+              restrict or forbid Expert Advisors, including ones that only capture charts. GoTradeBuddies cannot read your broker&apos;s rules: confirm
               them first, and get any required approval (some firms, such as Alpha Capital Group, pre-approve every EA by email).
             </li>
             <li>
               <b>Not available on:</b> Alpha Capital Group Free Trial accounts (ACG does not enable EAs on them), non-MT5 accounts, and accounts whose
-              broker disabled Expert Advisors in MT5. On those, use manual screenshot upload in the journal. TradeAxis never makes up a chart image.
+              broker disabled Expert Advisors in MT5. On those, use manual screenshot upload in the journal. GoTradeBuddies never makes up a chart image.
             </li>
           </ul>
         </div>

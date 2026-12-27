@@ -538,7 +538,7 @@ refuses to start open on a hosted project unless `APP_URL` is public, visitors' 
 
 | Risk | What happens |
 | --- | --- |
-| Registering somebody else's address | The form takes an address only. The password is chosen behind the emailed link, so nobody can set one for a mailbox they cannot read |
+| Registering somebody else's address | The password, name and consents of the form stay in the memory of that page. They are saved only together with the emailed code (`verifyRegistration`), or chosen behind the emailed link. Until then the account holds a random password that nobody sees, so nobody can set one for a mailbox they cannot read |
 | Finding out who has an account | Same answer for every address on registration, recovery and codes. Messages are sent after the answer, so its time says nothing |
 | Mail scanners and replay | Opening a link shows a button; only the button uses the one-time token, which works once and for an hour. A new link replaces the old one |
 | Being signed in to a stranger's account | After registering, the user signs in with the address and password. A sign-in link works only in the browser that asked for it (httpOnly cookie) |
@@ -547,6 +547,10 @@ refuses to start open on a hosted project unless `APP_URL` is public, visitors' 
 | Stolen session | Settings, Security lists sessions and ends them. A changed or reset password ends all of them |
 | Open redirect | Sign-in returns only to fixed pages or the connector's authorization page |
 
+- **Registration (P2L-AUTH-R):** the server checks name, address, password, repetition and each required consent in both steps
+  (`src/lib/registration.ts`). After the code it creates the one workspace, writes the versioned consents and the name
+  (`src/server/dal/registration.ts`) and ends the session; the user then signs in. If that saving fails, the consent page asks again before
+  anything opens. `/terms` and `/privacy` show the draft summaries and say that they are drafts.
 - **Sessions:** `app.user_sessions` keeps an id, the browser's name ("Chrome on Windows") and two times; no address. `app.session_ended` is asked
   in the same statement that sets the user, before any record is read.
 - **Consents:** one line per answer in `app.user_consents` with document, version and the database's time. The app can add lines, never change

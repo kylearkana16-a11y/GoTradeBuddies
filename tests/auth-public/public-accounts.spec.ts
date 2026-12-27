@@ -4,6 +4,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { Client } from "pg";
 import { open } from "../e2e/hydrated";
 import { makePng } from "../auth/png";
+import { fillRegistration } from "./registration";
 
 /** P2K.5: two synthetic people register, are onboarded, stay apart and leave, against real Auth and Storage of the disposable stack. */
 const MAIL = process.env.MAIL_URL ?? "http://127.0.0.1:54324";
@@ -47,7 +48,7 @@ async function mailTo(to: string, before = 0) {
 }
 async function register(page: Page, email: string) {
   await open(page, "/register");
-  await page.getByLabel("Email address").fill(email);
+  await fillRegistration(page, email);
   await page.getByRole("button", { name: "Create account" }).click();
   await expect(page.getByText("Request received.")).toBeVisible();
 }
@@ -86,19 +87,41 @@ async function shots(page: Page, name: string) {
 }
 const overview = (page: Page) => expect(page.getByRole("heading", { level: 1 })).toHaveText("Overview");
 
-test("registration asks for an address only, and answers a wrong or trapped one safely", async () => {
+test("registration asks for no more than it needs, and answers a wrong or trapped form safely", async () => {
   await open(ana, "/login");
   await ana.getByRole("link", { name: "Create account" }).click();
   await expect(ana).toHaveURL("/register");
   await ana.waitForLoadState("networkidle");
   await shots(ana, "1-register");
-  await ana.getByLabel("Email address").fill("someone@localhost");
+  // The browser lets nothing incomplete through, and neither does the server when the browser is told to.
+  await ana.getByRole("button", { name: "Create account" }).click();
+  await expect(ana.getByLabel("Full name")).toBeFocused();
+  await ana.locator("form").evaluate((form: HTMLFormElement) => (form.noValidate = true));
+  const refused = async (reason: string) => {
+    await ana.getByRole("button", { name: "Create account" }).click();
+    await expect(ana.getByRole("alert").filter({ hasText: reason })).toBeVisible();
+  };
+  await refused("full name");
+  await fillRegistration(ana, ANA.email, "password1234");
+  await refused("easy to guess");
+  await fillRegistration(ana, ANA.email, ANA.password, "something else 1");
+  await refused("do not match");
+  await fillRegistration(ana, ANA.email);
+  await ana.getByLabel(/Terms of Service/).uncheck();
+  await refused("Terms of Service must be accepted");
+  // What was typed survives a refusal and another theme.
+  await ana.getByRole("radio", { name: "Light mode" }).click();
+  await expect(ana.getByLabel("Full name")).toHaveValue("Ana Maria Cruz");
+  await expect(ana.getByLabel("Email address")).toHaveValue(ANA.email);
+  await ana.getByRole("radio", { name: "Dark mode" }).click();
+  expect(await inbox(ANA.email)).toHaveLength(0);
+  await fillRegistration(ana, "someone@localhost");
   await ana.getByRole("button", { name: "Create account" }).click();
   await expect(ana.getByRole("alert").filter({ hasText: "complete email address" })).toBeVisible();
   // A program that fills in every field gets the usual answer and no message.
   const bot = `bot-${RUN}@example.com`;
   await ana.locator("input[name=website]").evaluate((e: HTMLInputElement) => (e.value = "https://spam.example"));
-  await ana.getByLabel("Email address").fill(bot);
+  await fillRegistration(ana, bot);
   await ana.getByRole("button", { name: "Create account" }).click();
   await expect(ana.getByText("Request received.")).toBeVisible();
   await ana.waitForTimeout(1_500);
@@ -144,7 +167,7 @@ test("an address that has an account gets the same answer and no message", async
   // Another message within the minute is refused in the same words for every address.
   await register(ben, BEN.email);
   await open(ben, "/register");
-  await ben.getByLabel("Email address").fill(BEN.email);
+  await fillRegistration(ben, BEN.email);
   await ben.getByRole("button", { name: "Create account" }).click();
   await expect(ben.getByRole("alert").filter({ hasText: "Too many attempts" })).toBeVisible();
   // Sending it again replaces the first link.
@@ -158,6 +181,83 @@ test("an address that has an account gets the same answer and no message", async
   await open(ben, second.link);
   await choosePassword(ben, BEN.password);
   await expect(ben).toHaveURL("/login?notice=created");
+});
+
+test("the emailed code verifies the address and finishes the account in one place", async ({ browser }) => {
+  const EVA = { email: `eva-${RUN}@example.com`, password: "amber willow 90 fern" };
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  contexts.push(context);
+  const eva = await context.newPage();
+  await open(eva, "/register");
+  await fillRegistration(eva, EVA.email, EVA.password);
+  await eva.getByRole("button", { name: "Create account" }).click();
+  await expect(eva.getByRole("heading", { name: "Verify your email" })).toBeVisible();
+  await expect(eva.getByText(EVA.email)).toBeVisible();
+  await expect(eva.getByRole("button", { name: /Send again in/ })).toBeDisabled();
+  await shots(eva, "1b-verify");
+  const { html } = await mailTo(EVA.email);
+  const code = html.match(/>(\d{6})</)![1];
+  const field = eva.getByLabel("Verification code");
+  await field.fill(code === "000000" ? "000001" : "000000");
+  await eva.getByRole("button", { name: "Verify email" }).click();
+  await expect(eva.getByRole("alert").filter({ hasText: "incorrect or has expired" })).toBeVisible();
+  // Nothing exists for an address that is not proved.
+  expect(Number((await one("SELECT count(*) AS n FROM app.user_profiles WHERE first_name = 'Ana Maria'")).n)).toBe(0);
+  await field.fill(code);
+  await eva.getByRole("button", { name: "Verify email" }).click();
+  await expect(eva.getByRole("heading", { name: "Email verified" })).toBeVisible();
+  await shots(eva, "1c-verified");
+  // The code signed nobody in. The password from the form does, and the consents and the name are already saved.
+  await eva.getByRole("link", { name: "Continue to sign in" }).click();
+  await signIn(eva, EVA.email, EVA.password);
+  await expect(eva.getByTestId("welcome")).toBeVisible();
+  await expect(eva.getByTestId("welcome").getByLabel("First name")).toHaveValue("Ana Maria");
+  await expect(eva.getByTestId("welcome").getByLabel("Last name")).toHaveValue("Cruz");
+  const user = await one("SELECT p.id, (SELECT count(*)::int FROM app.workspaces w WHERE w.owner_id = p.id) AS workspaces, (SELECT array_agg(document || ':' || granted ORDER BY document) FROM app.user_consents c WHERE c.user_id = p.id) AS consents FROM app.user_profiles p WHERE p.first_name = 'Ana Maria'");
+  expect(user).toMatchObject({ workspaces: 1, consents: ["privacy:true", "processing:true", "terms:true"] });
+  // The code is used up: the same form in another page cannot take the account over.
+  await open(ben, "/login");
+  await signIn(ben, EVA.email, "another password 77");
+  await expect(ben.getByRole("alert").filter({ hasText: "incorrect" })).toBeVisible();
+});
+
+test("the documents behind the sign-in pages are open to visitors and say that they are drafts", async ({ request }) => {
+  for (const [path, title] of [["/terms", "Terms of Service"], ["/privacy", "Privacy Policy"]]) {
+    const answer = await request.get(path, { maxRedirects: 0 });
+    expect(answer.status(), path).toBe(200);
+    const html = await answer.text();
+    expect(html, path).toContain(title);
+    expect(html, path).toContain("awaiting legal review");
+  }
+});
+
+test("the sign-in layout fits every screen, with the artwork whole on wide ones", async ({ browser }) => {
+  const context = await browser.newContext();
+  contexts.push(context);
+  const page = await context.newPage();
+  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1024, 768], [768, 1024], [390, 844], [360, 800]]) {
+    await page.setViewportSize({ width, height });
+    for (const path of ["/login", "/register", "/forgot-password", "/login/code"]) {
+      await open(page, path);
+      const at = `${path} ${width}x${height}`;
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), at).toBeLessThanOrEqual(width);
+      const art = page.locator(".auth-art img");
+      const wide = width >= 1024;
+      await expect(art, at).toBeVisible({ visible: wide });
+      await expect(page.locator(".auth-top .brand-wordmark"), at).toBeVisible({ visible: !wide });
+      await expect(page.getByRole("radio", { name: "Light mode" }), at).toBeInViewport();
+      if (wide) {
+        await expect.poll(() => art.evaluate((i: HTMLImageElement) => i.naturalWidth), at).toBe(1182);
+        expect(await art.evaluate((i) => getComputedStyle(i).objectFit), at).toBe("contain");
+        const box = (await art.boundingBox())!;
+        expect(Math.abs(box.width - width / 2), at).toBeLessThanOrEqual(10);
+        expect(box.height, at).toBeLessThanOrEqual(height);
+      }
+      const submit = page.locator("button[type=submit]").first();
+      await submit.scrollIntoViewIfNeeded();
+      await expect(submit, at).toBeInViewport({ ratio: 1 });
+    }
+  }
 });
 
 test("nothing opens before the required documents are accepted, each on its own", async () => {

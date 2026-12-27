@@ -107,9 +107,9 @@ export function DesktopAuthorize({ challenge, encoded, code, device, items }: { 
               </div>
               {matched ? (
                 <p className="conn-detail">
-                  Matches <b>{matched.label}</b> ({matched.environment === "demo" ? "Demo" : "Real"}{matched.type ? `, ${matched.type}` : ""} in TradeAxis; kept as saved).
+                  Matches <b>{matched.label}</b> ({matched.environment === "demo" ? "Demo" : "Real"}{matched.type ? `, ${matched.type}` : ""} in GoTradeBuddies; kept as saved).
                   {item.replaces && " It reports through another connector now, which this one replaces once it connects."}
-                  {item.modeMismatch && " MT5 reports a different account type than TradeAxis: check the account before approving."}
+                  {item.modeMismatch && " MT5 reports a different account type than GoTradeBuddies: check the account before approving."}
                 </p>
               ) : (
                 <Notice className="warning">

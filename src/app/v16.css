@@ -1,72 +1,72 @@
-/* V16 design tokens and app-wide typography, layered over the V13 rules.
+/* GoTradeBuddies palette (docs/design/brand.md) on the V16 design tokens and app-wide typography, layered over the V13 rules.
    --muted and --accent keep their V13 meaning: secondary text and chart ink. */
 :root {
   color-scheme: light;
-  --canvas: #fafafa;
+  --canvas: #fff;
   --surface: #fff;
-  --subtle: #f0f0f2;
-  --side: #f5f5f6;
-  --sideText: #434348;
-  --text: #18181b;
-  --muted: #66666f;
-  --line: #e4e4e7;
-  --accent: #3f3f46;
-  --accentHover: #18181b;
+  --subtle: #eef3fa;
+  --side: #f6f8fc;
+  --sideText: #3a4860;
+  --text: #101c2c;
+  --muted: #586880;
+  --line: #e2e8f0;
+  --accent: #005bff;
+  --accentHover: #0049cc;
   --positive: #15803d;
   --negative: #b91c1c;
   --warn: #a16207;
-  --blueBg: #ededf0;
+  --blueBg: #e8f0ff;
   --greenBg: #e9f6ed;
   --redBg: #fceeee;
   --yellowBg: #fff4df;
-  --sideHover: #eaeaec;
-  --sideActive: #e4e4e7;
-  --sideActiveText: #18181b;
-  --sideIcon: #66666f;
-  --profileBg: #e4e4e7;
-  --profileText: #3f3f46;
-  --menuShadow: 0 8px 24px #00000012;
-  --primary: #18181b;
-  --primary-text: #fafafa;
+  --sideHover: #eaf0f9;
+  --sideActive: #e1ebfb;
+  --sideActiveText: #08255f;
+  --sideIcon: #586880;
+  --profileBg: #e1ebfb;
+  --profileText: #08255f;
+  --menuShadow: 0 8px 24px #08255f1a;
+  --primary: #005bff;
+  --primary-text: #fff;
   --card-top: #fff;
-  --card-deep: #f8f8f9;
-  --chart-1: #27272a;
-  --chart-2: #8a8a93;
-  --chart-3: #c4c4ca;
+  --card-deep: #f9fbfe;
+  --chart-1: #08255f;
+  --chart-2: #4c8dff;
+  --chart-3: #b5cdf7;
 }
 [data-theme=dark] {
   color-scheme: dark;
-  --canvas: #0b0b0c;
-  --surface: #171719;
-  --subtle: #242426;
-  --side: #141415;
-  --sideText: #bcbcc2;
-  --text: #fafafa;
-  --muted: #a1a1aa;
-  --line: #2c2c2e;
-  --accent: #d4d4d8;
-  --accentHover: #fff;
+  --canvas: #0b1220;
+  --surface: #152137;
+  --subtle: #1e2c46;
+  --side: #101c2c;
+  --sideText: #c3cddb;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+  --line: #26354b;
+  --accent: #6b9dff;
+  --accentHover: #1d5ad6;
   --positive: #4ade80;
   --negative: #f87171;
   --warn: #fbbf24;
-  --blueBg: #252527;
-  --greenBg: #14281d;
-  --redBg: #351c20;
-  --yellowBg: #30271a;
-  --sideHover: #202022;
-  --sideActive: #27272a;
-  --sideActiveText: #fafafa;
-  --sideIcon: #a1a1aa;
-  --profileBg: #262628;
-  --profileText: #fafafa;
+  --blueBg: #1a2c50;
+  --greenBg: #12302a;
+  --redBg: #3a1d2a;
+  --yellowBg: #332b1c;
+  --sideHover: #18263b;
+  --sideActive: #1e3050;
+  --sideActiveText: #f8fafc;
+  --sideIcon: #94a3b8;
+  --profileBg: #1e3050;
+  --profileText: #f8fafc;
   --menuShadow: 0 8px 28px #0006;
-  --primary: #fafafa;
-  --primary-text: #18181b;
-  --card-top: #19191b;
-  --card-deep: #1e1e20;
-  --chart-1: #e4e4e7;
-  --chart-2: #85858f;
-  --chart-3: #4b4b53;
+  --primary: #2468f2;
+  --primary-text: #fff;
+  --card-top: #152137;
+  --card-deep: #192741;
+  --chart-1: #dce7ff;
+  --chart-2: #4c8dff;
+  --chart-3: #3d5a8c;
 }
 
 body {
@@ -105,15 +105,32 @@ a:where(.btn).primary:hover {
   background: var(--accentHover);
   color: var(--primary-text);
 }
+/* The official icon of the theme and the letters of the logo. The letters are a stencil, so they take the theme's text colour. */
 .axis-brand-symbol {
-  background: var(--primary);
+  background: url("../assets/brand/icon-light.webp") center / contain no-repeat;
+  border-radius: 0;
   box-shadow: none;
 }
-.axis-brand-symbol:before {
-  border-color: var(--primary-text);
+[data-theme=dark] .axis-brand-symbol {
+  background-image: url("../assets/brand/icon-dark.webp");
 }
+.axis-brand-symbol:before,
 .axis-brand-symbol:after {
-  background: var(--primary-text);
+  content: none;
+}
+.brand-wordmark {
+  display: block;
+  flex: none;
+  height: 14px;
+  aspect-ratio: 1138 / 134;
+  background: var(--text);
+  mask: url("../assets/brand/wordmark.webp") center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .brand-wordmark {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 /* Shell: compact sidebar and top bar. */
@@ -142,9 +159,21 @@ aside {
 .shell {
   margin-left: 224px;
 }
-.axis-sidebar-brand strong {
-  font-size: 17px;
-  letter-spacing: -.5px;
+.axis-sidebar-brand {
+  gap: 8px;
+}
+@media (min-width:851px) {
+  /* Collapsed: the icon alone, above the button that opens the sidebar again. */
+  html.axis-collapsed .sidebar-toolbar {
+    flex-direction: column;
+    gap: 6px;
+  }
+  html.axis-collapsed .axis-sidebar-brand {
+    display: flex;
+  }
+  html.axis-collapsed .brand-wordmark {
+    display: none;
+  }
 }
 .nav-group .nav-label {
   font-size: 11px;

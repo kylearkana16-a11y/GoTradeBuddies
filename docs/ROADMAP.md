@@ -110,6 +110,7 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2L.1-R | Encrypted second copy in a dedicated Supabase backup project, checked by download and restore; tool for daily use prepared, schedule off | **Storage verified 2026-12-27; rotation stays blocked** until protected copies of the backup key and the connector release key exist and are tested. No migration, no deployment. Details: `docs/backend/implementation-plan.md`, "P2L.1-R" |
 | P2L.3 | Vercel deployment to the approved destination (team `keion-cmds-projects`, project `gotradebuddies`), registration closed, verified before testers are invited | **Not started.** The project exists since 2026-12-27 with a synthetic demo behind the Vercel login; the real application is not deployed. P2L.1-R must be complete first. Details: `docs/backend/deployment.md`, "Deployment destination" |
 | P2L-AUTH | Email delivery on the hosted app: cause found, GoTradeBuddies emails, clearer answers after a request, hosted addresses in `config.toml` | **Awaiting owner verification 2026-12-27.** Missing emails: the typed address had no account and registration is closed. Open: receipt confirmed in a real mailbox, registration email (needs approved legal texts). No migration. Details: `docs/backend/security.md`, "When an email does not arrive" |
+| P2L-AUTH-R | GoTradeBuddies brand in the whole web app, one sign-in layout with the TAKI artwork, registration with name, password and consents on one form, verification by emailed code, welcome with TAKI | **Built 2026-12-27**, no migration, no package, no formula change. Registration stays closed: approved legal texts and operator details are missing, and real mailbox receipt is unconfirmed. Details: `docs/design/brand.md`, `docs/backend/security.md`, "Public accounts" |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
 ## Temporary public repository
@@ -141,11 +142,11 @@ Order after the first real deployment (P2L.3):
 
 Steps, pending deployment checklist, rollback and state of each legal document: `docs/backend/release-management.md`.
 
-## Future brand (owner decision, 2026-12-26)
+## Brand (owner decisions, 2026-12-26 and 2026-12-27)
 
-**GoTradeBuddies** is the final brand and **gotradebuddies.com** the final domain (this replaces the earlier TraderBuddies proposal). This is a
-direction only: the product, code, emails, installer and documents stay TradeAxis until the owner approves a rebranding phase. Nothing is
-configured for the domain. Phase 3 stays on hold.
+**GoTradeBuddies** is the final brand and **gotradebuddies.com** the final domain (this replaces the earlier TraderBuddies proposal).
+P2L-AUTH-R applied the brand, the TAKI mascot and the approved colours to the web app: `docs/design/brand.md`. The Windows connector keeps its
+name until a phase of its own, and internal names stay. Nothing is configured for the domain. Phase 3 stays on hold.
 
 ## Public testing access and future pricing
 

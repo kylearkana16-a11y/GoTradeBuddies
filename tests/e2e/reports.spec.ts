@@ -61,10 +61,10 @@ test("summary, detail and HTML exports carry the figures on the page", async ({ 
   await open(page, "/reports");
   await choose(page, "Report type", "Financial Summary");
   const summary = await download(page, "Export CSV");
-  expect(summary.name).toBe("TradeAxis_Financial_Summary_DEMO_summary.csv");
+  expect(summary.name).toBe("GoTradeBuddies_Financial_Summary_DEMO_summary.csv");
   expect(summary.text).toContain('"Income and expenses","Net financial result","Amount","1474"');
   const detail = await download(page, "Export detail CSV");
-  expect(detail.name).toBe("TradeAxis_Financial_Summary_DEMO_detail.csv");
+  expect(detail.name).toBe("GoTradeBuddies_Financial_Summary_DEMO_detail.csv");
   expect(detail.text.split("\n")).toHaveLength(11);
   await expect(page.locator(".report-status")).toHaveText("Detail CSV generated: 10 records.");
   const html = await download(page, "Export HTML");

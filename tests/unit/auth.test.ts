@@ -37,7 +37,7 @@ describe("accepted sessions", () => {
 });
 
 test("only the sign-in pages are open to visitors", () => {
-  for (const path of ["/login", "/login/code", "/forgot-password", "/auth/callback", "/auth/recovery", "/register", "/auth/confirm"]) expect(isPublicPath(path)).toBe(true);
+  for (const path of ["/login", "/login/code", "/forgot-password", "/auth/callback", "/auth/recovery", "/register", "/auth/confirm", "/terms", "/privacy"]) expect(isPublicPath(path)).toBe(true);
   for (const path of ["/", "/journal/1", "/reset-password", "/login/", "/login/other", "/loginx", "//login"]) expect(isPublicPath(path)).toBe(false);
 });
 

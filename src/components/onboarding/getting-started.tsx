@@ -43,7 +43,7 @@ export function GettingStarted() {
           </li>
         ))}
       </ol>
-      <p className="guide-note">Short video tutorials will appear here later.</p>
+      <p className="guide-note">No MT5 connection yet? You can <Link className="underline underline-offset-4" href="/imports">import a trading report</Link> instead. Short video tutorials will appear here later.</p>
     </Card>
   );
 }

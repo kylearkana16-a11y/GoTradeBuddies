@@ -10,8 +10,8 @@ export const HEARD_FROM = [
 
 export const NAME_MAX = 60;
 const USERNAME = /^[a-z0-9_]{3,20}$/;
-/** Names that would pass for TradeAxis itself. */
-const RESERVED = /^(admin|administrator|support|help|security|system|root|staff|team|official|moderator|owner|billing|api|null|undefined)$|tradeaxis/;
+/** Names that would pass for GoTradeBuddies itself. */
+const RESERVED = /^(admin|administrator|support|help|security|system|root|staff|team|official|moderator|owner|billing|api|null|undefined)$|tradeaxis|gotradebuddies/;
 
 export interface ProfileInput { firstName: string; lastName: string; username: string; displayName: string; country: string; style: string; timezone: string; bio: string }
 export type ProfileField = keyof ProfileInput;
@@ -27,7 +27,7 @@ export const isTimeZone = (zone: string) => {
 };
 
 /** One line of plain text: no control or invisible direction characters, single spaces. */
-const line = (value: string, max: number) => value.normalize("NFC").replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
+export const cleanLine = (value: string, max: number) => value.normalize("NFC").replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 /** Cleaned values, or what to correct. An empty username is allowed and means none. */
 export function parseProfile(input: ProfileInput): { value: ProfileInput } | { field: ProfileField; error: string } {
@@ -38,8 +38,8 @@ export function parseProfile(input: ProfileInput): { value: ProfileInput } | { f
   if (!isTimeZone(timezone)) return { field: "timezone", error: "Choose a time zone from the list." };
   return {
     value: {
-      username, timezone, firstName: line(input.firstName, NAME_MAX), lastName: line(input.lastName, NAME_MAX), displayName: line(input.displayName, 40),
-      country: line(input.country, 80), style: line(input.style, 80),
+      username, timezone, firstName: cleanLine(input.firstName, NAME_MAX), lastName: cleanLine(input.lastName, NAME_MAX), displayName: cleanLine(input.displayName, 40),
+      country: cleanLine(input.country, 80), style: cleanLine(input.style, 80),
       bio: input.bio.normalize("NFC").replace(/\r\n?/g, "\n").replace(/[^\P{C}\n]/gu, " ").trim().slice(0, 500),
     },
   };

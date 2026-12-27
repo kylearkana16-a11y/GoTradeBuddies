@@ -32,7 +32,7 @@ test("sidebar navigation reaches every section", async ({ page }) => {
 });
 
 test("every answer carries the browser protections, and they last while the app is used", async ({ page, request }) => {
-  for (const path of ["/", "/analytics", "/icon.svg", "/missing"]) {
+  for (const path of ["/", "/analytics", "/icon.png", "/missing"]) {
     const headers = (await request.get(path)).headers();
     expect(headers["x-frame-options"], path).toBe("DENY");
     expect(headers["x-content-type-options"], path).toBe("nosniff");
@@ -42,7 +42,7 @@ test("every answer carries the browser protections, and they last while the app 
     // Plain http here: a browser must not be told to insist on https.
     expect(headers["strict-transport-security"], path).toBeUndefined();
     expect(headers["x-powered-by"], path).toBeUndefined();
-    if (path !== "/icon.svg") expect(headers["content-security-policy"], path).toMatch(/object-src 'none'.*frame-ancestors 'none'/);
+    if (path !== "/icon.png") expect(headers["content-security-policy"], path).toMatch(/object-src 'none'.*frame-ancestors 'none'/);
   }
   await open(page, "/");
   for (const [name, path, heading = name] of PAGES) {

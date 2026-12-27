@@ -3,11 +3,11 @@
 import { useState, type FormEvent } from "react";
 import { AuthCard, AuthHeading, AuthMessage } from "@/components/auth/auth-card";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/input";
-import { CONSENTS, type ConsentDocument, REQUIRED_CONSENTS } from "@/lib/consent";
+import { type ConsentDocument, REQUIRED_CONSENTS } from "@/lib/consent";
 import { saveConsentsAction } from "@/server/actions/account";
 import { signOut } from "@/server/actions/auth";
 import { callServer } from "@/state/saved-records";
+import { ConsentRow, DraftNote } from "./consent-row";
 
 /** Before anything of the workspace loads: each required document on its own, and the optional one apart. Nothing is ticked beforehand. */
 export function ConsentGate({ email }: { email: string }) {
@@ -28,16 +28,10 @@ export function ConsentGate({ email }: { email: string }) {
     setError(result.error);
   }
   const row = (document: ConsentDocument) => (
-    <label key={document} className="consent-row">
-      <Checkbox checked={given[document] ?? false} disabled={busy} onChange={(e) => setGiven({ ...given, [document]: e.currentTarget.checked })} />
-      <span>
-        <b>{CONSENTS[document].label}</b>
-        <small>{CONSENTS[document].summary}</small>
-      </span>
-    </label>
+    <ConsentRow key={document} document={document} given={given[document] ?? false} disabled={busy} onChange={(value) => setGiven({ ...given, [document]: value })} />
   );
   return (
-    <AuthCard wide>
+    <AuthCard>
       <AuthHeading title="Before you start">{`Signed in as ${email}.`}</AuthHeading>
       <form onSubmit={submit} className="grid gap-3">
         <fieldset className="consent-list">
@@ -48,7 +42,7 @@ export function ConsentGate({ email }: { email: string }) {
           <legend>Optional</legend>
           {row("marketing")}
         </fieldset>
-        <p className="m-0 text-xs text-muted-foreground">These are short draft summaries. The full texts are awaiting legal review, and you will be asked again when they are ready.</p>
+        <DraftNote />
         <AuthMessage error={error} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button disabled={busy} onClick={() => void signOut().finally(() => window.location.replace("/login"))}>Sign out</Button>

@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
       ? [{ source: "/:path*", has: [{ type: "host", value: "127.0.0.1" }], destination: `${APP.origin}/:path*`, permanent: false }]
       : [],
   // Chrome falls back to /favicon.ico while a client navigation replaces the page's icon link.
-  rewrites: async () => [{ source: "/favicon.ico", destination: "/icon.svg" }],
+  rewrites: async () => [{ source: "/favicon.ico", destination: "/icon.png" }],
 };
 
 export default nextConfig;

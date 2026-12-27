@@ -413,7 +413,7 @@ function financeReport(source: ReportSource, chosen: ReportSettings): Omit<Built
   const left = unconverted.length;
   const converted = records.some((r) => r.fx?.status === "converted");
   const notes = [
-    `Source: the TradeAxis ledger. Amounts are in ${currency}.${converted ? " Records in other currencies are converted with the rate of their own date (rate, date and source in the detail CSV)." : ""}`,
+    `Source: the GoTradeBuddies ledger. Amounts are in ${currency}.${converted ? " Records in other currencies are converted with the rate of their own date (rate, date and source in the detail CSV)." : ""}`,
     ...(left ? [`Incomplete conversion: these totals are partial. ${left} ${left === 1 ? "record has" : "records have"} no exchange rate for ${left === 1 ? "its" : "their"} date and ${left === 1 ? "is" : "are"} left out (${gapText(unconverted.map((r) => [currencyOf(r), signedAmount(r)]))}).`] : []),
   ];
   const summary = financialSummary(records, currency);

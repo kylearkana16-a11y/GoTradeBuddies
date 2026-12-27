@@ -44,7 +44,7 @@ export const UNAVAILABLE_LABEL: Record<UnavailableReason | "limit" | "failed" | 
   queue_full: "too many executions arrived at once and the capture queue was full",
   busy: "MT5 was still capturing earlier executions and could not capture this one within 60 seconds",
   withdrawn: "screenshot authorization was revoked before it was saved",
-  rejected: "the image failed TradeAxis validation",
+  rejected: "the image failed GoTradeBuddies validation",
   limit: "the trade already had 8 screenshots",
   failed: "it could not be saved",
   expired: "it was not saved in time",

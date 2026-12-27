@@ -122,7 +122,7 @@ export function AccountDetailView({ accountId }: { accountId: string }) {
       {tab === "cash" && <CashTab data={data} actions={actions} />}
       {tab === "goals" && <GoalsSection accountId={account.id} />}
       {tab === "connection" && <ConnectionTab account={account} connectOpen={connectOpen} onConnectOpen={setConnectOpen} />}
-      <PageFooter>TradeAxis · All account data is synthetic. No live integration.</PageFooter>
+      <PageFooter>GoTradeBuddies · All account data is synthetic. No live integration.</PageFooter>
     </>
   );
 }

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { useNavigate, usePendingSection } from "@/state/navigation";
 import { setUi, toggleSidebarCollapsed, useUi } from "@/state/ui-store";
 import { useWorkspace } from "@/state/workspace-store";
+import { Brand } from "@/components/common/brand";
 import { DataImage } from "@/components/common/primitives";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { activeItem, NAV_GROUPS } from "./nav-items";
@@ -37,10 +38,7 @@ export function Sidebar() {
   return (
     <aside id="sidebar" className={cn(mobileNavOpen && "open")}>
       <div className="sidebar-toolbar">
-        <div className="axis-sidebar-brand">
-          <span className="axis-brand-symbol" aria-hidden="true" />
-          <strong>TradeAxis</strong>
-        </div>
+        <Brand />
         <button
           type="button"
           className="sidebar-toggle"

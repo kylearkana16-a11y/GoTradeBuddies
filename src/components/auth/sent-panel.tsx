@@ -18,6 +18,7 @@ export function SentPanel({ email, registration, sameBrowser, newAccount }: { em
       <ul className="m-0 grid list-disc gap-1 pl-4">
         <li>Nothing there? Check the spelling above, then your spam folder.</li>
         <li>Open the newest email. It works once, for an hour{sameBrowser ? ", in this browser" : ""}.</li>
+        {newAccount && <li>The link in the email works too, in any browser. You then choose your password there.</li>}
         {newAccount && <li>Already have an account? Sign in or reset your password.</li>}
         {!registration && <li>New accounts are not open yet, so an address without an account gets no message.</li>}
       </ul>

@@ -49,7 +49,7 @@ describe("registration", () => {
 
 test("passwords that are guessed first are refused", () => {
   const problem = (p: string, email = "") => passwordError(p, p, email);
-  for (const easy of ["password1234", "Password1234!", "aaaaaaaaaaaa", "123456789012", "qwertyuiop12", "tradeaxis2026", "abcdefghijkl"]) expect(problem(easy), easy).toMatch(/easy to guess/);
+  for (const easy of ["password1234", "Password1234!", "aaaaaaaaaaaa", "123456789012", "qwertyuiop12", "tradeaxis2026", "gotradebuddies1", "abcdefghijkl"]) expect(problem(easy), easy).toMatch(/easy to guess/);
   expect(problem("marina12345", "marina@example.com")).not.toBe("");
   expect(problem("marina-marina1", "marina@example.com")).toBe("");
   expect(problem("violet harbor 12 lamp")).toBe("");
@@ -69,7 +69,7 @@ describe("profile", () => {
     expect(parseProfile({ ...input, firstName: "  Ana\u202e \n Maria ", username: "@Ana_1", bio: "one\r\ntwo\u0000" })).toMatchObject({ value: { firstName: "Ana Maria", username: "ana_1", bio: "one\ntwo" } });
   });
   test("a username is 3 to 20 plain characters and does not pass for TradeAxis", () => {
-    for (const username of ["ab", "a".repeat(21), "a b c", "ána", "admin", "support", "tradeaxis_help"]) expect(parseProfile({ ...input, username }), username).toMatchObject({ field: "username" });
+    for (const username of ["ab", "a".repeat(21), "a b c", "ána", "admin", "support", "tradeaxis_help", "gotradebuddies_1"]) expect(parseProfile({ ...input, username }), username).toMatchObject({ field: "username" });
   });
   test("only real time zones", () => {
     expect(isTimeZone("Europe/London")).toBe(true);

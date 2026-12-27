@@ -115,7 +115,7 @@ export function CalendarMonthView({ month: requestedMonth }: { month: string }) 
       <div className="page-panel">
         <TradeExplorer id="month" title="Closed trades" description="Open a trade to inspect its execution, journal notes and screenshots." trades={trades} />
       </div>
-      <PageFooter>TradeAxis · Monthly sample records.</PageFooter>
+      <PageFooter>GoTradeBuddies · Monthly sample records.</PageFooter>
     </>
   );
 }

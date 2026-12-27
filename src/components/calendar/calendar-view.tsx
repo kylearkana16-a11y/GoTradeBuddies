@@ -51,7 +51,7 @@ export function CalendarView() {
       <Card className="panel pt-4">
         <ActivityCalendar scope={scope} tradingOnly={demo} />
       </Card>
-      <PageFooter>TradeAxis · Calendar uses synthetic records only.</PageFooter>
+      <PageFooter>GoTradeBuddies · Calendar uses synthetic records only.</PageFooter>
     </>
   );
 }

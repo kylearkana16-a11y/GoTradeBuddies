@@ -5,12 +5,14 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { after } from "next/server";
-import { cleanCode, emailedLink, isEmail, LINK_RETRY, passwordError, safeReturn } from "@/lib/auth";
+import { cleanCode, emailedLink, LINK_RETRY, passwordError, safeReturn } from "@/lib/auth";
 import { PERSONAL } from "@/lib/mode";
+import { readRegistration } from "@/lib/registration";
 import { waitText } from "@/lib/usage";
 import { detachedAuthClient, serverAuthClient } from "@/server/auth-client";
 import { DELETE_PHRASE } from "@/lib/account-deletion";
 import { deleteAccount, endSessions } from "@/server/dal/identity";
+import { settleRegistration } from "@/server/dal/registration";
 import { readServerEnv } from "@/server/env";
 import { clientOf, UNKNOWN_CLIENT } from "@/server/connector-route";
 import { count } from "@/server/ops/metrics";
@@ -23,6 +25,8 @@ export interface AuthState {
   error?: string;
   /** Set once a message has been asked for. It is the same whether or not the address has an account. */
   sentAt?: number;
+  /** Set once a new address is proved and its account is ready. */
+  verified?: boolean;
 }
 
 const TOO_MANY = "Too many attempts. Wait a few minutes and try again.";
@@ -147,14 +151,15 @@ export async function requestReset(_: AuthState, form: FormData): Promise<AuthSt
 }
 
 /**
- * P2K.5: asks for an account. The password is chosen after the emailed link, never here: Supabase keeps the first password an unconfirmed
- * address was given, so whoever registered somebody else's address first would know it. Until then the account holds a random one that
- * nobody sees. An address that already has an account gets the same answer and no message.
+ * P2K.5: asks for an account. The whole form is checked here, but its password is not used yet: Supabase keeps the first password an
+ * unconfirmed address was given, so whoever registered somebody else's address first would know it. Until the address is proved the account
+ * holds a random one that nobody sees. An address that already has an account gets the same answer and no message.
  */
 export async function register(_: AuthState, form: FormData): Promise<AuthState> {
   if (!PERSONAL || !readServerEnv().registration) return { error: "Registration is not open yet." };
-  const email = emailOf(form);
-  if (!isEmail(email)) return { error: "Enter a complete email address." };
+  const entry = readRegistration(form);
+  if ("error" in entry) return entry;
+  const { email } = entry.value;
   const bot = await refusedAsBot(form, "register");
   if (bot) return { error: bot };
   const limit = await attempt({ address: "registerAddress", email: "registerEmail", ...cooldown() }, email);
@@ -163,6 +168,42 @@ export async function register(_: AuthState, form: FormData): Promise<AuthState>
   if (text(form, "website")) return { sentAt: Date.now() };
   return deliver("registration", () =>
     detachedAuthClient().auth.signUp({ email, password: randomBytes(36).toString("base64url"), options: { emailRedirectTo: `${readServerEnv().appUrl}/auth/callback` } }));
+}
+
+/**
+ * P2L-AUTH-R: the emailed code together with the form it belongs to. The code proves the address first; only then are this form's password,
+ * name and consents saved. Somebody who registered the address earlier has no code, and nothing they typed was ever kept.
+ */
+export async function verifyRegistration(_: AuthState, form: FormData): Promise<AuthState> {
+  if (!PERSONAL || !readServerEnv().registration) return { error: "Registration is not open yet." };
+  const entry = readRegistration(form);
+  if ("error" in entry) return entry;
+  const { email, password } = entry.value;
+  const limit = await attempt({ address: "codeAddress", pair: "codePair", email: "codeEmail" }, email);
+  if (limit.refused) return { error: limit.refused };
+  const client = detachedAuthClient();
+  // Only the code of a new registration fits this type. A sign-in code of an existing account does not.
+  const { data, error } = await client.auth.verifyOtp({ email, token: cleanCode(text(form, "code")), type: "signup" });
+  if (error || !data.user) {
+    count("auth.code");
+    const generic = "The code is incorrect or has expired. Check it or send a new one.";
+    return { error: error ? explain(error, generic) : generic };
+  }
+  await limit.refund();
+  const saved = await client.auth.updateUser({ password });
+  // A failure here loses nothing: the consents are then asked at the first sign-in, before anything opens, and the name in the welcome window.
+  try {
+    const viewer = await verifiedViewer(client);
+    if (viewer) await settleRegistration(viewer, entry.value);
+  } catch (failure) {
+    describeFailure("settle registration", failure);
+  }
+  await client.auth.signOut({ scope: "global" });
+  if (saved.error) {
+    console.error(`auth: first password not saved (${saved.error.code ?? saved.error.status ?? saved.error.name})`);
+    redirect("/forgot-password?notice=confirmed");
+  }
+  return { verified: true };
 }
 
 /**

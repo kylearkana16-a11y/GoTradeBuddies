@@ -35,7 +35,7 @@ The project exists since 2026-12-27. It holds only a demo with synthetic data be
 | Dedicated backup project | `owzfenmgdeymqmgvzcud`: encrypted backup copies only, never used by the running app |
 | Future domain | `gotradebuddies.com`, not configured |
 
-The project name does not start the rebranding (`docs/ROADMAP.md`, "Future brand").
+The web app carries the brand since P2L-AUTH-R (`docs/design/brand.md`). The custom domain is a later step.
 
 ### P2L.3 steps
 

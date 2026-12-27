@@ -54,7 +54,7 @@ export function ReportsView() {
   const title = type === "portfolio" ? "Trading Portfolio" : REPORT_TYPES[type];
   const exportHtml = () =>
     exportReport((body) => {
-      downloadText(reportDocument(body, title), "text/html", `TradeAxis_${name}${TAG}_${settings.from}_${settings.to}.html`);
+      downloadText(reportDocument(body, title), "text/html", `GoTradeBuddies_${name}${TAG}_${settings.from}_${settings.to}.html`);
       return "HTML report export generated.";
     });
   const print = () =>
@@ -66,18 +66,18 @@ export function ReportsView() {
   const exportCsv = () =>
     exportReport(() => {
       if (!portfolio) {
-        if (report) saveCsv(summaryCsv(report, settings), `TradeAxis_${name}${TAG}_summary.csv`);
+        if (report) saveCsv(summaryCsv(report, settings), `GoTradeBuddies_${name}${TAG}_summary.csv`);
         return "Summary CSV generated: every figure and table of this report.";
       }
       const all = portfolio.strategyName === null;
-      saveCsv(reportCsv(portfolio, settings), all ? `TradeAxis_Portfolio${TAG}.csv` : `TradeAxis_Strategy${TAG}.csv`);
+      saveCsv(reportCsv(portfolio, settings), all ? `GoTradeBuddies_Portfolio${TAG}.csv` : `GoTradeBuddies_Strategy${TAG}.csv`);
       return all
         ? "Account performance CSV generated; certificate files are not embedded in CSV."
         : "Strategy-specific portfolio CSV generated.";
     });
   const exportDetail = () =>
     exportReport(() => {
-      if (report) saveCsv(detailCsv(report), `TradeAxis_${name}${TAG}_detail.csv`);
+      if (report) saveCsv(detailCsv(report), `GoTradeBuddies_${name}${TAG}_detail.csv`);
       return `Detail CSV generated: ${plural(report?.detail.rows.length ?? 0, "record")}.`;
     });
   const head = {
@@ -126,7 +126,7 @@ export function ReportsView() {
           <div className="report-caution">{INVALID_RANGE}</div>
         )}
       </Card>
-      <PageFooter>TradeAxis · Export design preview; synthetic performance only.</PageFooter>
+      <PageFooter>GoTradeBuddies · Export design preview; synthetic performance only.</PageFooter>
     </>
   );
 }

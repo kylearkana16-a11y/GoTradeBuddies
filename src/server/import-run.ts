@@ -29,7 +29,7 @@ async function oneFile<F, T>(viewer: { sub: string }, receive: () => Promise<F>,
     await limitUser(viewer, "import", "Nothing was imported.");
     const file = await receive();
     const leave = await enterInTurn("import", READS.atOnce, READS.waiting, READS.waitMs);
-    if (!leave) throw new RecordError("limited", "TradeAxis is reading other files right now. Try again in a moment. Nothing was imported.", 20);
+    if (!leave) throw new RecordError("limited", "GoTradeBuddies is reading other files right now. Try again in a moment. Nothing was imported.", 20);
     try {
       const slot = await withSlot("import", viewer.sub, 1, READS.slotSeconds, () => work(file));
       if (!slot) throw new RecordError("limited", BUSY, 10);

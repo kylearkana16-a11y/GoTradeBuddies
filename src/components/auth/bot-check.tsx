@@ -45,14 +45,15 @@ const WORDS: Record<State, string> = {
  * nothing is shown, loaded or waited for.
  */
 export function useBotCheck(siteKey: string | undefined, action: BotAction, answer: unknown): { check: ReactNode; waiting: boolean } {
-  const box = useRef<HTMLDivElement>(null);
+  // State, not a ref: a form that shows its next step puts the check in a new box, and the widget must follow it.
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
   const widget = useRef<string | null>(null);
   const [token, setToken] = useState("");
   const [state, setState] = useState<State>("working");
   const [round, setRound] = useState(0);
 
   useEffect(() => {
-    if (!siteKey) return;
+    if (!siteKey || !box) return;
     let live = true;
     const become = (next: State, value = "") => {
       if (!live) return;
@@ -61,8 +62,8 @@ export function useBotCheck(siteKey: string | undefined, action: BotAction, answ
     };
     load().then(
       (turnstile) => {
-        if (!live || !box.current) return;
-        widget.current = turnstile.render(box.current, {
+        if (!live) return;
+        widget.current = turnstile.render(box, {
           sitekey: siteKey,
           action,
           size: "flexible",
@@ -84,8 +85,11 @@ export function useBotCheck(siteKey: string | undefined, action: BotAction, answ
       live = false;
       if (widget.current) api()?.remove(widget.current);
       widget.current = null;
+      // A token belongs to its widget.
+      setToken("");
+      setState("working");
     };
-  }, [siteKey, action, round]);
+  }, [siteKey, action, box]);
 
   const seen = useRef(answer);
   useEffect(() => {
@@ -102,7 +106,7 @@ export function useBotCheck(siteKey: string | undefined, action: BotAction, answ
     waiting: !token,
     check: (
       <div className="grid gap-2">
-        <div ref={box} key={round} />
+        <div ref={setBox} key={round} />
         <input type="hidden" name={BOT_FIELD} value={token} readOnly />
         <p role="status" className="text-[13px] text-muted-foreground">
           {WORDS[state]}

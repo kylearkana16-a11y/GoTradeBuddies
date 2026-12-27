@@ -201,7 +201,7 @@ export function AnalyticsView() {
           <p>{`Unavailable. ${UNAVAILABLE.excursion}`}</p>
         </Card>
       )}
-      <PageFooter>TradeAxis · Synthetic analytics.</PageFooter>
+      <PageFooter>GoTradeBuddies · Synthetic analytics.</PageFooter>
     </>
   );
 }

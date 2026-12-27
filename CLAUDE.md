@@ -1,4 +1,4 @@
-# TradeAxis — Project Instructions
+# GoTradeBuddies (repository TradeAxis) — Project Instructions
 
 ## STRICT TOKEN MODE V2
 
@@ -53,8 +53,9 @@ calculations in this repository remain authoritative.
 V13 stays in docs/design for phases not yet modernized.
 
 - Reproduce the V16 visual design faithfully.
-- Premium monochromatic dark and light themes. Color is
-  reserved for gains, losses and status.
+- GoTradeBuddies dark and light themes (docs/design/brand.md):
+  navy and blue for the brand and actions; green, red and amber
+  only for gains, losses and status.
 - Compact cards with subtle borders and gradients. No forced
   square aspect ratio or excessive whitespace.
 - Bold financial numbers with tabular numerals.
@@ -412,10 +413,12 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
 4. Phase 3 remains on hold. Local-first MT5 synchronization remains approved.
 5. This change authorizes no production deployment, database change, migration, registration change, paid service or new phase.
 
-## Future Brand (owner decision, 2026-12-26)
+## Brand (owner decision, 2026-12-27, P2L-AUTH-R)
 
-GoTradeBuddies is the final brand, gotradebuddies.com the final domain (replaces TraderBuddies). Do not rename anything until the owner approves a
-rebranding phase (`docs/ROADMAP.md`, "Future brand").
+GoTradeBuddies is the brand, gotradebuddies.com the official domain (not connected yet), TAKI the mascot. Names, logos, artwork, colours, the sign-in
+layout and the internal names that must stay: `docs/design/brand.md`. Never show "TradeAxis" to a user, except for the Windows app TradeAxis
+Connector until its own rebranding phase, and never rename an internal identifier without a compatibility review. Never change the originals in
+`public/Images`, and never generate or redraw a logo or mascot.
 
 ## Git and Release Rules
 
