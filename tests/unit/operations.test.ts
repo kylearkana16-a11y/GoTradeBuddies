@@ -3,7 +3,7 @@ import { isMachinePath } from "@/lib/auth";
 import { evaluate, type Sample } from "@/lib/ops/alerts";
 import { budgetLevels, monthlyCosts, type Sums } from "@/lib/ops/costs";
 import { schedulerSecret } from "@/server/env";
-import { kept } from "../../scripts/ops/retention.mjs";
+import { kept, placeOf } from "../../scripts/ops/retention.mjs";
 
 const usage = { databaseBytes: 50e6, storageBytes: 1e6, activeUsers: 10, connectedAccounts: 5 };
 const sample = (more: Partial<Sample>): Sample => ({
@@ -67,4 +67,16 @@ test("backup retention keeps 7 days, 5 weeks and 12 months, and always the newes
   expect([...kept([names[300]])]).toEqual([names[300]]);
   // Two on one day: the later one.
   expect([...kept(["tradeaxis-20261227T010000Z", "tradeaxis-20261227T230000Z"])]).toEqual(["tradeaxis-20261227T230000Z"]);
+});
+
+test("a second copy is stored once: the first of a month, else the first of a week, else a daily one", () => {
+  const known = new Map<string, string>();
+  const put = (day: string) => {
+    const name = `tradeaxis-${day}T010000Z`;
+    known.set(name, placeOf(name, known));
+    return known.get(name);
+  };
+  // Sunday 27 December; the week changes on Monday, the month on Friday.
+  expect(["20261227", "20261228", "20261229", "20261231", "20270101", "20270102", "20270104", "20270105"].map(put)).toEqual(
+    ["monthly", "weekly", "daily", "daily", "monthly", "daily", "weekly", "daily"]);
 });
