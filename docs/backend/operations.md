@@ -172,6 +172,11 @@ UPDATE app.ops_settings SET billed_usd = 61, billed_month = '2027-01-01'; -- fro
 By hand, with `Authorization: Bearer <CRON_SECRET>`: `/api/ops/run?job=expire&manual=1`, with `&dry=1` to change nothing. This is also how a job that gave up is started again.
 Cleanup: `node scripts/ops/cleanup.mjs --dry --manual` first. Look at `SELECT * FROM app.ops_alerts WHERE resolved_at IS NULL` and the newest rows of `app.ops_runs`.
 
+### Load tests (P2K.10)
+
+Push a `load/…` branch: `.github/workflows/load.yml` measures 10 to 1,000 synthetic users, sign-in bursts, workspaces of up to 100,000 trades and one hour of steady use, and keeps the results for 30 days.
+Delete the branch afterwards. Not needed for a normal change.
+
 ## Backups
 
 **Since P2K.8** use `scripts/ops/backup.mjs` once its migration is applied (`disaster-recovery.md`). The commands below stay the way before a migration.

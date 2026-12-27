@@ -1,5 +1,5 @@
 import type { Trade } from "@/lib/domain/types";
-import { roundCents, sumBy } from "./money";
+import { byDate, roundCents, sumBy } from "./money";
 import { summarizeR, type RSummary } from "./r-multiple";
 
 export interface TradeStats {
@@ -78,8 +78,8 @@ export function tradeStats(trades: readonly Trade[]): TradeStats {
     breakEven: trades.length - wins.length - losses.length,
     grossProfit: won,
     grossLoss: lost,
-    best: trades.length ? Math.max(...trades.map((t) => t.net)) : null,
-    worst: trades.length ? Math.min(...trades.map((t) => t.net)) : null,
+    best: trades.length ? trades.reduce((best, t) => Math.max(best, t.net), -Infinity) : null,
+    worst: trades.length ? trades.reduce((worst, t) => Math.min(worst, t.net), Infinity) : null,
     winRate: trades.length ? (wins.length / trades.length) * 100 : null,
     profitFactor: losses.length ? won / -lost : null,
     profitRetention: retentionOf(net, won),
@@ -110,10 +110,10 @@ export interface DailyPoint {
 
 /** Running total per active date. */
 export function cumulativeByDate<T extends { date: string }>(records: readonly T[], pick: (r: T) => number): DailyPoint[] {
-  const dates = [...new Set(records.map((r) => r.date))].sort();
+  const days = byDate(records);
   let running = 0;
-  return dates.map((date) => {
-    running = roundCents(running + sumBy(records.filter((r) => r.date === date), pick));
+  return [...days.keys()].sort().map((date) => {
+    running = roundCents(running + sumBy(days.get(date)!, pick));
     return { date, value: running };
   });
 }

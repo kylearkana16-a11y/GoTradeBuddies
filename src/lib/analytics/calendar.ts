@@ -1,6 +1,6 @@
 import { isoDate, monthLayout } from "@/lib/dates";
 import type { Trade } from "@/lib/domain/types";
-import { sumBy } from "@/lib/finance/money";
+import { byDate, sumBy } from "@/lib/finance/money";
 import { summarizeR, type RSummary } from "@/lib/finance/r-multiple";
 import { tradeStats, type TradeStats } from "@/lib/finance/trading";
 import { gainOf, inRange, type DailyReturn } from "./returns";
@@ -42,9 +42,7 @@ export interface MonthTotals extends SpanResult {
 
 export function monthTotals(trades: readonly Trade[], returns: readonly DailyReturn[] | null, range: { from: string; to: string }): MonthTotals {
   const inMonth = inRange(trades, range);
-  const outcomes = [...new Set(inMonth.map((t) => t.date))].map((date) =>
-    outcomeOf({ net: sumBy(inMonth.filter((t) => t.date === date), (t) => t.net) }),
-  );
+  const outcomes = [...byDate(inMonth).values()].map((day) => outcomeOf({ net: sumBy(day, (t) => t.net) }));
   const count = (outcome: string) => outcomes.filter((o) => o === outcome).length;
   return {
     ...spanResult(trades, returns, range),

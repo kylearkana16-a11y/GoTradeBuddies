@@ -337,3 +337,24 @@ describe("workspace isolation", () => {
     expect(role.rows[0]).toEqual({ rolsuper: false, rolbypassrls: false });
   });
 });
+
+test("P2K.10: the packed list of trades equals each stored row, in the same order", async () => {
+  const { viewer, workspace } = await newUser();
+  const account = await addAccount(viewer);
+  const rows: Record<string, unknown>[] = [
+    {},
+    { external_key: "POSITION:1", ticket: "900719925474099312", opened_at: "2026-12-22T01:00:00.999999Z", closed_at: "2026-12-22T01:30:00.000500Z", commission: "-0.70", swap: "-1.15", fees: "0.05" },
+    { opened_at: null, closed_at: null, source_timezone: null, entry_price: null, exit_price: null, lots: null, initial_risk: null, planned_rr: null, recorded_net: "-0.01" },
+    { recorded_net: "-1234567890.12", corrected_net: "0.00", stop_loss: "0.00000001", take_profit: "99999999.12345678", pips: "-12.5" },
+    { external_key: "POSITION:2", original_risk: "33.33", original_reward: "100.00", planned_risk: "10.00", planned_reward: "20.00" },
+    { external_key: "POSITION:3", original_risk: "33.33", symbol: 'X"\\é', trading_day: "2026-12-01" },
+  ];
+  for (const row of rows) await seedTrade(workspace, account, row);
+  const { withUser } = await import("@/server/db");
+  const stored = await withUser(viewer, (db) => db.trade.findMany({ where: { workspaceId: workspace }, orderBy: [{ tradingDay: "asc" }, { closedAt: "asc" }, { createdAt: "asc" }] }));
+  const { trades } = await trading.listTrading(viewer);
+  expect(trades).toEqual(stored.map((row) => trading.toTrade(row)));
+  expect(trades).toHaveLength(rows.length);
+  expect(trades[0].symbol).toBe('X"\\é');
+  expect((await trading.listTrading((await newUser()).viewer)).trades).toEqual([]);
+});

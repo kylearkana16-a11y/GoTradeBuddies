@@ -310,6 +310,8 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
    weaken a check in `update.py`, follow a redirect, allow a downgrade, or install without the user's click. Private release keys stay outside the repository and the
    server. Setup keeps the working version until the new one passed its self-test. No public installer, production key, certificate or host without the owner's approval; never
    call the installer trusted by Windows while it is unsigned.
+17. Long histories (P2K.10): a calculation goes through the trades once; use `byDate`, never a filter of all trades per day. Trades are read by `tradesOf` as packed pages: a new column goes into
+   `COLUMNS`. Launch gates and their state: `docs/backend/launch-readiness.md`; never call a gate or an owner acceptance done without evidence.
 
 ## Personal Authentication Rules
 

@@ -73,40 +73,58 @@ const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 const dayColumn = (day: string) => new Date(`${day}T00:00:00Z`);
 const manilaDay = (instant: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" }).format(instant);
 
+/** A stored trade with plain numbers, the one form every trade is built from. */
+type PlainTrade = {
+  [K in keyof TradeRow]: TradeRow[K] extends Prisma.Decimal ? number : TradeRow[K] extends Prisma.Decimal | null ? number | null : TradeRow[K] extends Date ? string : TradeRow[K] extends Date | null ? string | null : TradeRow[K];
+};
+const DECIMALS = [
+  "entryPrice", "exitPrice", "stopLoss", "takeProfit", "lots", "pips", "commission", "swap", "fees", "correctedNet", "initialRisk", "plannedRr", "plannedRisk", "plannedReward",
+  "originalRisk", "originalReward",
+] as const satisfies (keyof TradeRow)[];
+const plainTrade = (row: TradeRow): PlainTrade => ({
+  ...row,
+  ...(Object.fromEntries(DECIMALS.map((key) => [key, row[key] === null ? null : Number(row[key].toString())])) as Pick<PlainTrade, (typeof DECIMALS)[number]>),
+  recordedNet: Number(row.recordedNet.toString()),
+  tradingDay: isoDay(row.tradingDay),
+  openedAt: row.openedAt?.toISOString() ?? null,
+  closedAt: row.closedAt?.toISOString() ?? null,
+});
+
+const MAX_MONEY = Number.MAX_SAFE_INTEGER / 100;
 /** Stored cents for the engine. Exact below about 90 trillion; anything larger is an error, never a rounding. */
-function money(value: Prisma.Decimal): number {
-  const text = value.toFixed(2);
-  if (!Number.isSafeInteger(Number(text.replace(".", "").replace("-", "")))) throw new Error("trade amount outside the safe range");
-  return Number(text);
+function money(value: number): number {
+  if (!(Math.abs(value) < MAX_MONEY)) throw new Error("trade amount outside the safe range");
+  return value;
 }
-const optionalMoney = (value: Prisma.Decimal | null) => (value === null ? undefined : money(value));
-const optionalNumber = (value: Prisma.Decimal | null) => (value === null ? undefined : Number(value.toString()));
+const optionalMoney = (value: number | null) => (value === null ? undefined : money(value));
+
+export const toTrade = (row: TradeRow): Trade => tradeOf(plainTrade(row));
 
 /** One saved trade as the pages know it. A missing value stays missing; `fees` sums only the costs that were recorded. */
-export function toTrade(row: TradeRow): Trade {
+function tradeOf(row: PlainTrade): Trade {
   const recorded = money(row.recordedNet);
   const corrected = row.correctedNet === null ? null : money(row.correctedNet);
   const parts = [row.commission, row.swap, row.fees].filter((v) => v !== null);
   return {
     id: row.id,
-    date: isoDay(row.tradingDay),
+    date: row.tradingDay,
     account: row.accountId,
     symbol: row.symbol,
     strategyId: row.strategyId,
     direction: row.direction as Trade["direction"],
     net: corrected ?? recorded,
     ...(corrected !== null && { recordedNet: recorded }),
-    fees: parts.length ? Number(centsText(parts.reduce((sum, v) => sum + signedCents(v.toFixed(2))!, 0))) : null,
+    fees: parts.length ? parts.reduce((sum, v) => sum + Math.round(money(v) * 100), 0) / 100 : null,
     ...(row.ticket && { ticket: row.ticket }),
-    ...(row.openedAt && { openedAt: row.openedAt.toISOString() }),
-    ...(row.closedAt && { closedAt: row.closedAt.toISOString() }),
+    ...(row.openedAt && { openedAt: row.openedAt }),
+    ...(row.closedAt && { closedAt: row.closedAt }),
     ...(row.sourceTimezone && { sourceTimezone: row.sourceTimezone }),
-    entryPrice: optionalNumber(row.entryPrice),
-    exitPrice: optionalNumber(row.exitPrice),
-    stopLoss: optionalNumber(row.stopLoss),
-    takeProfit: optionalNumber(row.takeProfit),
-    lots: optionalNumber(row.lots),
-    pips: optionalNumber(row.pips),
+    entryPrice: row.entryPrice ?? undefined,
+    exitPrice: row.exitPrice ?? undefined,
+    stopLoss: row.stopLoss ?? undefined,
+    takeProfit: row.takeProfit ?? undefined,
+    lots: row.lots ?? undefined,
+    pips: row.pips ?? undefined,
     commission: optionalMoney(row.commission),
     swap: optionalMoney(row.swap),
     otherFees: optionalMoney(row.fees),
@@ -119,10 +137,10 @@ export function toTrade(row: TradeRow): Trade {
  * P2J: MT5's own money to the original stop (and target) at entry comes first; the owner's annotation applies only where MT5 recorded
  * none, and is kept beside it. Planned RR from MT5 = reward ÷ risk to the original target and stop; never from the actual result.
  */
-function riskOf(row: TradeRow): Pick<Trade, "initialRisk" | "plannedRr" | "plannedRisk" | "plannedReward" | "riskSource" | "annotation"> {
+function riskOf(row: PlainTrade): Pick<Trade, "initialRisk" | "plannedRr" | "plannedRisk" | "plannedReward" | "riskSource" | "annotation"> {
   const own = {
     initialRisk: row.initialRisk === null ? null : money(row.initialRisk),
-    plannedRr: row.plannedRr === null ? null : Number(row.plannedRr.toString()),
+    plannedRr: row.plannedRr,
     plannedRisk: row.plannedRisk === null ? null : money(row.plannedRisk),
     plannedReward: row.plannedReward === null ? null : money(row.plannedReward),
   };
@@ -132,6 +150,33 @@ function riskOf(row: TradeRow): Pick<Trade, "initialRisk" | "plannedRr" | "plann
   return reward === null
     ? { ...own, initialRisk: risk, riskSource: "mt5", annotation: own }
     : { initialRisk: risk, plannedRisk: risk, plannedReward: reward, plannedRr: Math.round((reward / risk) * 100) / 100, riskSource: "mt5", annotation: own };
+}
+
+/** The columns of `TRADE`, in the order `tradesOf` reads them. */
+const COLUMNS = [
+  "id", "accountId", "externalKey", "ticket", "tradingDay", "openedAt", "closedAt", "sourceTimezone", "symbol", "direction", "entryPrice", "exitPrice", "stopLoss", "takeProfit", "lots",
+  "pips", "commission", "swap", "fees", "recordedNet", "correctedNet", "initialRisk", "plannedRr", "plannedRisk", "plannedReward", "originalRisk", "originalReward", "strategyId",
+  "importBatchId",
+] as const satisfies (keyof TradeRow)[];
+/** No column of `TRADE` may be missing above: this line then fails to compile. */
+const everyColumn: Exclude<keyof TradeRow, (typeof COLUMNS)[number]> extends never ? true : never = true;
+void everyColumn;
+
+/**
+ * Every trade of the workspace, oldest first. P2K.10: PostgreSQL packs a page of trades into one JSON value. Row by row, the decimals alone
+ * made 50,000 trades take 5 seconds of the server's time, and 100,000 passed the transaction's limit, so the workspace did not load.
+ */
+async function tradesOf(db: Db, workspaceId: string): Promise<Trade[]> {
+  const pages = await db.$queryRaw<{ page: string }[]>`
+    SELECT json_agg(json_build_array(id, account_id, external_key, ticket, trading_day,
+      to_char(opened_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), to_char(closed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
+      source_timezone, symbol, direction, entry_price, exit_price, stop_loss, take_profit, lots, pips, commission, swap, fees, recorded_net, corrected_net,
+      initial_risk, planned_rr, planned_risk, planned_reward, original_risk, original_reward, strategy_id, import_batch_id) ORDER BY n)::text AS page
+    FROM (SELECT t.*, row_number() OVER (ORDER BY trading_day, closed_at, created_at) AS n
+      FROM app.trades t WHERE workspace_id = ${workspaceId}::uuid AND voided_at IS NULL) AS t
+    GROUP BY (n - 1) / 5000 ORDER BY (n - 1) / 5000`;
+  return pages.flatMap(({ page }) =>
+    (JSON.parse(page) as unknown[][]).map((values) => tradeOf(Object.fromEntries(COLUMNS.map((key, i) => [key, values[i]])) as unknown as PlainTrade)));
 }
 
 export const toStrategy = (row: StrategyRow): Strategy => {
@@ -155,7 +200,7 @@ async function assignmentsOf(db: Db, workspaceId: string): Promise<StrategyAssig
 
 export async function tradingOf(db: Db, workspaceId: string): Promise<TradingData> {
   const [trades, strategies, journal, images, strategyImages] = await Promise.all([
-    db.trade.findMany({ where: { workspaceId, voidedAt: null }, orderBy: [{ tradingDay: "asc" }, { closedAt: "asc" }, { createdAt: "asc" }], select: TRADE }),
+    tradesOf(db, workspaceId),
     db.strategy.findMany({ where: { workspaceId }, orderBy: { createdAt: "asc" }, select: STRATEGY }),
     db.journalEntry.findMany({ where: { workspaceId, trade: { voidedAt: null } }, select: { tradeId: true, notes: true, lesson: true, improvements: true } }),
     // P2H: only validated files; a reservation in progress is never shown.
@@ -176,7 +221,7 @@ export async function tradingOf(db: Db, workspaceId: string): Promise<TradingDat
     (entries[tradeId] ??= { notes: "", lesson: "", improvements: "", images: [] }).captureNotes = notes;
   }
   return {
-    trades: trades.map(toTrade),
+    trades,
     strategies: strategies.map((row) => ({
       ...toStrategy(row),
       images: strategyImages.filter((i) => i.strategyId === row.id).map(({ file }) => strategyImage(toStoredFile(file))),
