@@ -397,6 +397,9 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
 5. That system needs versioned documents, registration checkboxes, enforcement on the server, acceptance timestamps, consent history, new acceptance after a material
    update, and the documents in Settings. Keep mandatory consent separate from optional marketing and screenshot permissions. Drafts need qualified review and the
    owner's approval before public launch.
+   Drafts of every document exist since 2026-12-28 (P2L-LEGAL-DRAFT; `docs/legal/README.md`). Change a text in `src/lib/legal-texts.ts` with its version, then run
+   `node scripts/legal-review.mjs`. A text says only what the app does. Never fill in the operator's legal name, a registration, licence, address or effective date, and never
+   set `approved`, without the owner. The operator is not confirmed and no business is registered.
 6. Safeguards: no automatic production deployment, unapproved paid service, unauthorized database migration, destructive operation, financial formula change without
    review, public registration before the launch gates pass, or commercial feature without the owner's approval. A migration and a deployment are approved separately.
 

@@ -88,7 +88,7 @@ Every line must be verified before public registration is enabled. State on 2026
 | Bot and registration spam protection | Limits per address and per email and a hidden field are built. Cloudflare Turnstile is built and off (P2K.6): the owner approves it and creates the free widget. Not tested with Cloudflare or on a public address |
 | Authentication and email delivery limits | Built in the app. The Supabase and SMTP values for launch are not chosen; Gmail SMTP is set to 10 messages an hour; cost and capacity: `security.md`, "Email capacity and cost" |
 | Real registration and password recovery email | Supabase hands messages to Gmail without an error (2026-12-27). Receipt outside the organization is not confirmed, and registration email cannot be tested while registration is closed |
-| Legal and consent system (extended by the owner, 2026-12-27) | Terms and Privacy Policy are draft summaries; other documents are missing. List and state: `release-management.md`. Needs qualified review and the owner's approval |
+| Legal and consent system (extended by the owner, 2026-12-27) | Full drafts of every document (P2L-LEGAL-DRAFT, 2026-12-28): `docs/legal/README.md`. Needs the operator, qualified review and the owner's approval |
 | Two-factor authentication | Prepared only: no enrolment, question at sign-in or recovery codes (`security.md`, "Two-factor readiness"). P2K.6 reviewed it and changed nothing. The owner accepts the remaining risk or has it built |
 | Account deletion and private file cleanup | Built and tested in CI against Supabase's own Auth and Storage. Cleanup and backup tools are built and off (P2K.8); a schedule and the retention period of backups need approval |
 | Credential rotation and production security | Browser, API and hosting settings are built (P2K.6). Rotation is planned (P2L.1), not done: first step of P2L below |
@@ -128,8 +128,8 @@ Full matrix with severity, evidence and the order of work (P2K.10): `launch-read
 
 Built and tested locally: the form, the emailed code, consents, workspace, bot check. Missing, in this order:
 
-1. Legal texts: qualified review, the owner's approval, the operator's name, email address and country, then `approved` and a new version in
-   `src/lib/consent.ts` for `terms`, `privacy`, `processing`, `mt5_sync` and `screenshots`. The app refuses to start with registration open before that.
+1. Legal texts (drafts since 2026-12-28, `docs/legal/README.md`): the operator's legal name, qualified review, the owner's approval, the migration for the disclaimer
+   acknowledgment; then `approved`, a new version and an effective date in `src/lib/consent.ts` and `src/lib/legal.ts`. The app refuses to start with registration open before that.
 2. Receipt of an email in a real mailbox, confirmed by the person who opens it, and one to an address outside the Supabase organization.
 3. The owner's decision on the Vercel plan (Hobby is for personal, non-commercial use) and on the hourly email limit.
 4. Then the switches: `enable_signup` for the official project, `TRADEAXIS_REGISTRATION=open` in Vercel, a new deployment, and step 9 to 11 above.

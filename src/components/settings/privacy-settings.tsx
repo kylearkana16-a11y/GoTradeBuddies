@@ -7,9 +7,11 @@ import { ConfirmPhraseForm } from "@/components/common/confirm-phrase-form";
 import { DetailPair } from "@/components/common/primitives";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { LegalLink } from "@/components/legal/legal-link";
 import { Card } from "@/components/ui/card";
 import { DELETE_PHRASE } from "@/lib/account-deletion";
 import { type ConsentDocument, CONSENTS, isGranted, REQUIRED_CONSENTS } from "@/lib/consent";
+import { LEGAL_DOCUMENTS } from "@/lib/legal";
 import { syncTime } from "@/lib/connector/state";
 import { saveConsentsAction } from "@/server/actions/account";
 import { deleteOwnAccount } from "@/server/actions/auth";
@@ -27,6 +29,13 @@ export function PrivacySettings() {
         <h2>Export your data</h2>
         <p>One JSON file with your profile, accounts, trades, journal, financial records, strategies and settings. Images are listed by name; open them in the app to save them.</p>
         <a className={buttonVariants()} href="/api/account/export" download><Download aria-hidden="true" /> Download my data</a>
+      </Card>
+      <Card className="panel info-card">
+        <h2>Legal documents</h2>
+        <p>Drafts awaiting legal review. None is in force.</p>
+        <ul className="m-0 grid list-none gap-1.5 p-0 text-[13px]">
+          {LEGAL_DOCUMENTS.map((d) => <li key={d.id}><LegalLink id={d.id} /></li>)}
+        </ul>
       </Card>
       {publicAccount && <DeleteAccount />}
     </div>

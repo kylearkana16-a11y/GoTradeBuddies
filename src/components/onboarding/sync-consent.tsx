@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { Notice } from "@/components/common/primitives";
+import { LegalLink } from "@/components/legal/legal-link";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/input";
 import { CONSENTS } from "@/lib/consent";
@@ -32,6 +33,7 @@ export function SyncConsent({ children }: { children: ReactNode }) {
           <small>{CONSENTS.mt5_sync.summary}</small>
         </span>
       </label>
+      <p className="m-0 text-xs text-muted-foreground">Full draft, awaiting legal review: <LegalLink id="connector" />.</p>
       <div role="alert">{error && <Notice className="warning">{error}</Notice>}</div>
       <div className="financial-actions">
         <Button variant="primary" busy={busy} disabled={!agreed} onClick={accept}>Agree and continue</Button>

@@ -1501,7 +1501,24 @@ No migration, dependency, app change, credential change or deployment.
 - **Done on `owzfenmgdeymqmgvzcud`:** private bucket, newest encrypted backup uploaded, downloaded, compared and restored (`operations.md`, backup log). 0.06 % of the Free space used.
 - **Not done:** key recovery from an independent copy (none exists), a schedule, deletion, alerts for a failed push, a recovery into a hosted project.
 
+## P2L-LEGAL-DRAFT: legal drafts and consent readiness (2026-12-28)
+
+No migration, dependency, formula, official setting, deployment or approval changed. Registration stays closed. Overview: `docs/legal/README.md`.
+
+- **Owner decision 2026-12-28:** prepare the documents now with provisional operator details (GoTradeBuddies, Philippines, gotradebuddieshelp@gmail.com). The project is not a registered
+  business; the legal operator is pending, and nothing may suggest a corporation or a licence.
+- **Built:** eight draft documents on public pages of their own layout (`/terms`, `/privacy`, `/legal/*`), links from the sign-in, registration, consent, MT5 and Settings pages, and a review package.
+- **Gate:** registration on the official project now also needs approved and dated documents, a confirmed operator and a recorded disclaimer acknowledgment (`legalGaps()`).
+- **Consent versions:** `terms` and `privacy` have a new draft version, because full texts now stand behind them.
+- **Waiting for the owner:** the migration that lets `user_consents` hold `disclaimer`. Without it the third mandatory acknowledgment is not asked.
+
 ## Exact next task
+
+- **Results (disposable local stack, longer time limits only in a throwaway copy):** unit 589 of 589; database 446 of 447, the last (`usage.test.ts`, 5 s limit) passed when its file ran alone;
+  registration 28 of 28; dashboard 146 of 146; sign-in 32 of 33. The failure is "an expired session cannot open a page from inside the app", which fails the same way on `b34737b` in two runs of two
+  on this PC: the page is emptied but the sign-in page does not open. It is the deferred expired-session correction, not a random flake here.
+
+**P2L-LEGAL-DRAFT, owner:** read `docs/legal/review-package.html`, decide the open points in it, approve or refuse the disclaimer migration, and give the package to a qualified reviewer.
 
 **P2L.1-R, owner:** store both key files in a protected place away from this computer and have the copies tested. Rotation waits for that.
 

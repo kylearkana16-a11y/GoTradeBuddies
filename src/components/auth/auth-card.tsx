@@ -7,6 +7,7 @@ import { BrandPanel } from "@/components/auth/brand-panel";
 import { Brand } from "@/components/common/brand";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SuccessCheck } from "@/components/ui/motion";
+import { legalDocument } from "@/lib/legal";
 import { cn } from "@/lib/utils";
 import { hydratePreferences } from "@/state/ui-store";
 
@@ -37,6 +38,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
         <footer className="auth-links">
           <Link className={legalLink} href="/terms">Terms of Service</Link>
           <Link className={legalLink} href="/privacy">Privacy Policy</Link>
+          <Link className={legalLink} href={legalDocument("disclaimer").path}>Trading Disclaimer</Link>
         </footer>
       </div>
     </div>

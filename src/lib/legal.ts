@@ -1,0 +1,67 @@
+import { CONSENTS, type ConsentDocument, LAUNCH_CONSENTS } from "./consent";
+
+/**
+ * P2L-LEGAL-DRAFT: the legal documents, their addresses and their state. The texts are in `legal-texts.ts`, the review package for the owner and a
+ * qualified reviewer in docs/legal. Nobody qualified has reviewed them. `approved` and `effective` change only after that review and the owner's
+ * approval, together with a new `version`; tests/unit/legal.test.ts holds the rules.
+ */
+export const OPERATOR = {
+  platform: "GoTradeBuddies",
+  domain: "gotradebuddies.com",
+  website: "https://gotradebuddies.vercel.app",
+  email: "gotradebuddieshelp@gmail.com",
+  country: "Philippines",
+  /** The legal name of the person or registered business. Never filled in without the owner. */
+  legalName: "",
+};
+
+export type LegalId = "terms" | "privacy" | "disclaimer" | "connector" | "acceptable-use" | "cookies" | "retention" | "subscription";
+export interface LegalDocument {
+  id: LegalId;
+  path: string;
+  title: string;
+  summary: string;
+  version: string;
+  approved: boolean;
+  /** ISO date from which an approved text applies. A draft has none. */
+  effective: string | null;
+  /** A text for something that does not exist yet. It never blocks registration. */
+  future?: true;
+}
+
+const DRAFT = { version: "draft-2026-12-28", approved: false, effective: null };
+
+export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
+  { ...DRAFT, id: "terms", path: "/terms", title: "Terms of Service", summary: "The rules for using GoTradeBuddies.", version: CONSENTS.terms.version, approved: CONSENTS.terms.approved },
+  { ...DRAFT, id: "privacy", path: "/privacy", title: "Privacy Policy", summary: "What is collected, why, who handles it, and your rights.", version: CONSENTS.privacy.version, approved: CONSENTS.privacy.approved },
+  { ...DRAFT, id: "disclaimer", path: "/legal/trading-disclaimer", title: "Trading Disclaimer", summary: "What the figures are, and what they are not." },
+  { ...DRAFT, id: "connector", path: "/legal/mt5-connector", title: "MT5 Connector Terms", summary: "Read-only synchronization and automatic screenshots." },
+  { ...DRAFT, id: "acceptable-use", path: "/legal/acceptable-use", title: "Acceptable Use Policy", summary: "What is not allowed, and what happens then." },
+  { ...DRAFT, id: "cookies", path: "/legal/cookies", title: "Cookie Policy", summary: "Every cookie and browser setting in use." },
+  { ...DRAFT, id: "retention", path: "/legal/data-retention", title: "Data Retention and Deletion Policy", summary: "How long records stay, and how to remove them." },
+  { ...DRAFT, id: "subscription", path: "/legal/subscription-terms", title: "Future Subscription Terms", summary: "Plans that do not exist yet. Nothing is sold today.", future: true },
+];
+
+export const legalDocument = (id: LegalId) => LEGAL_DOCUMENTS.find((d) => d.id === id)!;
+export const isLegalPath = (path: string) => LEGAL_DOCUMENTS.some((d) => d.path === path);
+
+/** Where the full text behind each consent is. */
+export const CONSENT_TEXT: Record<ConsentDocument, LegalId> = {
+  terms: "terms", privacy: "privacy", processing: "privacy", mt5_sync: "connector", screenshots: "connector", marketing: "privacy",
+};
+
+/**
+ * The planned mandatory acknowledgment of the Trading Disclaimer has no consent record yet: the database accepts six document names, and none is
+ * the disclaimer (`user_consents_document_check`). The exact migration waits for the owner: docs/legal/README.md. Set to true only with it.
+ */
+export const DISCLAIMER_RECORDED = false;
+
+/** What still keeps public registration closed, as far as legal texts go. `src/server/env.ts` refuses to open it while this lists anything. */
+export function legalGaps(): string[] {
+  return [
+    ...LAUNCH_CONSENTS.filter((d) => !CONSENTS[d].approved).map((d) => `consent "${d}" is a draft`),
+    ...LEGAL_DOCUMENTS.filter((d) => !d.future && (!d.approved || !d.effective)).map((d) => `${d.title} is a draft`),
+    ...(OPERATOR.legalName ? [] : ["the legal operator is not confirmed"]),
+    ...(DISCLAIMER_RECORDED ? [] : ["the Trading Disclaimer acknowledgment is not recorded"]),
+  ];
+}

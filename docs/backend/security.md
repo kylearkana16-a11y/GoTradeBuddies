@@ -554,7 +554,7 @@ refuses to start open on a hosted project unless `APP_URL` is public, visitors' 
 - **Registration (P2L-AUTH-R):** the server checks name, address, password, repetition and each required consent in both steps
   (`src/lib/registration.ts`). After the code it creates the one workspace, writes the versioned consents and the name
   (`src/server/dal/registration.ts`) and ends the session; the user then signs in. If that saving fails, the consent page asks again before
-  anything opens. `/terms` and `/privacy` show the draft summaries and say that they are drafts.
+  anything opens. The full drafts are public pages that say that they are drafts (`docs/legal/README.md`).
 - **Sessions:** `app.user_sessions` keeps an id, the browser's name ("Chrome on Windows") and two times; no address. `app.session_ended` is asked
   in the same statement that sets the user, before any record is read.
 - **Consents:** one line per answer in `app.user_consents` with document, version and the database's time. The app can add lines, never change
