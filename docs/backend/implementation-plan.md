@@ -1511,12 +1511,11 @@ No migration, dependency, formula, official setting, deployment or approval chan
 - **Gate:** registration on the official project now also needs approved and dated documents, a confirmed operator and a recorded disclaimer acknowledgment (`legalGaps()`).
 - **Consent versions:** `terms` and `privacy` have a new draft version, because full texts now stand behind them.
 - **Waiting for the owner:** the migration that lets `user_consents` hold `disclaimer`. Without it the third mandatory acknowledgment is not asked.
-
-## Exact next task
-
 - **Results (disposable local stack, longer time limits only in a throwaway copy):** unit 589 of 589; database 446 of 447, the last (`usage.test.ts`, 5 s limit) passed when its file ran alone;
   registration 28 of 28; dashboard 146 of 146; sign-in 32 of 33. The failure is "an expired session cannot open a page from inside the app", which fails the same way on `b34737b` in two runs of two
   on this PC: the page is emptied but the sign-in page does not open. It is the deferred expired-session correction, not a random flake here.
+
+## Exact next task
 
 **P2L-LEGAL-DRAFT, owner:** read `docs/legal/review-package.html`, decide the open points in it, approve or refuse the disclaimer migration, and give the package to a qualified reviewer.
 
