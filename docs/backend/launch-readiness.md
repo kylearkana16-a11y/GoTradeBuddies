@@ -1,11 +1,34 @@
-# Launch readiness (P2K.10, updated by P2L.1, 2026-12-27)
+# Launch readiness (consolidated by P2L-LEGAL-FINALIZATION, 2026-12-29)
 
-**Result: not ready for public access.** The software passed its checks; what blocks launch is mostly outside the code. A finished review is not an approval to deploy.
-The detailed security assessment is private and not in this repository.
+**Result: not ready for public registration.** The hosted app is live at gotradebuddies.vercel.app for the owner, with registration closed in the app and in Supabase. What blocks the launch is mostly
+outside the code. A finished review is not an approval. The detailed security assessment is private and not in this repository.
 
-CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before access. LOW is a documented improvement.
+## Consolidated launch checklist
 
-## Launch gates
+**Mandatory** items must be done before registration opens. "Accept" means that the owner may accept the risk in writing instead.
+
+| # | Area | State on 2026-12-29, with evidence | Remaining action | Who | Mandatory |
+|---|---|---|---|---|---|
+| 1 | Legal approval | Eight drafts, none in force. `legalGaps()` lists every gap, and the server refuses to open registration while one is left (`tests/unit/legal`) | Qualified review of `docs/legal/review-package.html`, answers to its questions, final versions with a date, the owner's approval | Reviewer, owner | Yes |
+| 2 | Actual operator | **Not known.** "Gotradebuddies" is the brand, not a person or a registered business; the app does not accept it as the operator | Name the individual or the registered business, with the contact details the reviewer asks for, and a person accountable for data protection | Owner | Yes |
+| 3 | Business registration | **Pending.** Nothing claims a registration | Ask the reviewer which registration (DTI or SEC), permits and tax registration are needed before free testing and before sales | Owner, reviewer | As the reviewer decides; before any sale in any case |
+| 4 | Email delivery | Supabase hands messages to Gmail. **No receipt is confirmed:** the reset message of 2026-12-28 05:08 UTC was never used and has expired. Codes and links that are expired, replaced, wrong or used are refused (local stack) | The check with the owner at the mailbox: `security.md`, "Mailbox check". Then an address outside Gmail, and a sender with enough capacity (10 messages an hour now) | Owner | Yes |
+| 5 | Hosting plan | Vercel Hobby, for personal and non-commercial use; Supabase Free, which pauses idle projects and makes no backups | Decide on Vercel Pro ($20) and Supabase Pro ($25 a month, list prices). Nothing was bought | Owner | Yes, decision |
+| 6 | Backup retention and recovery | Encrypted backups by hand, restored locally, second copy in a separate Supabase project. No schedule, no retention period, no protected key copies, no rehearsal into a hosted project | Decide the period (proposal: 7 daily, 5 weekly, 12 monthly), store key copies away from the PC and have them tested, approve a daily run and a hosted rehearsal | Owner | Yes |
+| 7 | Credential rotation | **Not done**, plan ready. The owner deferred it on 2026-12-27 for the restricted app | Rotate in the written order (`security.md`, "Credential rotation"), each old credential proved refused | Owner, with support | Yes (CRITICAL) |
+| 8 | Registration safeguards | Closed in the app and in Supabase (checked 2026-12-29: sign-ups off, anonymous off). Limits, bot check, consents and isolation are built and tested | Choose hosted Auth limits, verify Turnstile on the real address, two-factor and malware scan: build or accept, alerts that reach a person | Owner | Yes; two-factor and scan: accept |
+| 9 | Real MT5 verification | **Pending.** Synthetic tests only | "Owner checklist (real market)" below, with an open market | Owner | Yes |
+| 10 | Production owner acceptance | **Pending** for P2J, P2K.2 to P2K.9 and the P2L releases | Sign in on the public address and go through the checks; accept or refuse each phase | Owner | Yes |
+
+Order: 4, 2 and 1 can start today and do not depend on each other. 6 comes before 7. 8, 9 and 10 follow on the hosted app. Opening registration is a separate approval at the very end.
+
+Commercial billing is not part of this launch. It also needs a refund policy, prices with taxes, a payment provider and Phase 3, which is on hold.
+
+CRITICAL blocks deployment to the public. HIGH blocks public access. MEDIUM is weighed before access. LOW is a documented improvement.
+
+## Launch gates in detail
+
+Matrix of P2K.10. Where it differs from the checklist above, the checklist counts.
 
 | Gate | Status | Severity | Evidence | Remaining action | Owner approval |
 |---|---|---|---|---|---|
@@ -14,7 +37,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 | Database security | Passed | | Row security on every table, exact grant list, fixed functions: `tests/db/isolation`, `permissions`, `schema` | Compare the catalog again after rotation | No |
 | Authentication | Built, closed | HIGH | `tests/auth`, `tests/auth-public` against a real local Auth server | Choose the hosted Auth limits for the expected number of users and verify them on the real host | Yes |
 | Two-factor | Prepared only | MEDIUM | `security.md` | Accept the risk or have it built | Yes |
-| Legal and consent system | **Full drafts, not reviewed** | HIGH | Consent record, export, deletion and the closed gate are tested (`tests/unit/legal`) | Operator, qualified review, backup period: `docs/legal/README.md` | Yes |
+| Legal and consent system | **Full drafts, not reviewed** | HIGH | Consent record, version register, export and deletion also for whoever refuses, and the closed gate are tested (`tests/unit/legal`, `tests/auth-public`) | Operator, qualified review, backup period: `docs/legal/README.md` | Yes |
 | Financial integrity | Passed (synthetic) | | "Financial results" below | Owner compares one real account with MT5 | No |
 | MT5 accuracy | Passed (synthetic) | HIGH | 105+ connector tests, 28 installer checks, load test | Real-market test, below | Owner takes part |
 | Performance | Passed up to 10,000 trades; slower above | MEDIUM | "Large workspaces" below | Decide on server-side calculation when real users pass about 20,000 trades | Later |
@@ -27,7 +50,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 | Hosted disaster recovery | **Never rehearsed** | HIGH | Local rehearsal only | Restore into a second Supabase project | Yes, maybe a cost |
 | Monitoring | Built, off | HIGH | `tests/db/operations` | Switch the jobs on, uptime check, a way to reach the founder | Yes |
 | Budget controls | Built, off | MEDIUM | `tests/db/operations`, test P | Set the monthly budget and the host's own spend limit | Yes |
-| Production configuration | **Not started** | HIGH | `deployment.md` lists the exact variables | P2L steps 3 to 7; check body limit and stream length on the host | Yes |
+| Production configuration | Live since 2026-12-27, registration closed | HIGH | `release-management.md`, "Release log" | Check body limit and stream length on the host | Yes |
 | Uploaded files | No malware scan | MEDIUM | Type, header, size and hash are checked; files are private and never executed | Accept, or approve a scanner | Yes |
 | Trading day | Always Asia/Manila | MEDIUM | `database-schema.md` | Decide before users in other zones join: a later change redraws their days | Yes |
 | Real-market testing | **Pending** | HIGH | None can be produced without the owner | Checklist below | Owner takes part |

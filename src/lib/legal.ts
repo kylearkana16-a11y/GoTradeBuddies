@@ -11,9 +11,16 @@ export const OPERATOR = {
   website: "https://gotradebuddies.vercel.app",
   email: "gotradebuddieshelp@gmail.com",
   country: "Philippines",
+  /** The owner's working name (2026-12-29): the brand again. No person and no registered business; the registration is pending. */
+  provisionalName: "Gotradebuddies",
   /** The legal name of the person or registered business. Never filled in without the owner. */
   legalName: "",
 };
+
+/** A brand cannot be the operator: only the name of a person or of a registered business counts. */
+const plain = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "");
+export const operatorConfirmed = (name: string = OPERATOR.legalName) =>
+  plain(name) !== "" && ![OPERATOR.platform, OPERATOR.provisionalName, OPERATOR.domain].some((brand) => plain(brand) === plain(name));
 
 export type LegalId = "terms" | "privacy" | "disclaimer" | "connector" | "acceptable-use" | "cookies" | "retention" | "subscription";
 export interface LegalDocument {
@@ -61,7 +68,7 @@ export function legalGaps(): string[] {
   return [
     ...LAUNCH_CONSENTS.filter((d) => !CONSENTS[d].approved).map((d) => `consent "${d}" is a draft`),
     ...LEGAL_DOCUMENTS.filter((d) => !d.future && (!d.approved || !d.effective)).map((d) => `${d.title} is a draft`),
-    ...(OPERATOR.legalName ? [] : ["the legal operator is not confirmed"]),
+    ...(operatorConfirmed() ? [] : ["the legal operator is not confirmed"]),
     ...(DISCLAIMER_RECORDED ? [] : ["the migration for the Trading Disclaimer acknowledgment is not applied to the official project"]),
   ];
 }

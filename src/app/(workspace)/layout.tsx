@@ -33,7 +33,10 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
   const publicAccount = readServerEnv().registration;
   // P2K.5: nothing is loaded before the required documents were accepted.
   const required = requiredNow();
-  if (!required.every((d) => isGranted(consents, d))) return <ConsentGate email={viewer.email} required={required} />;
+  if (!required.every((d) => isGranted(consents, d))) {
+    const changed = required.filter((d) => !isGranted(consents, d) && consents.some((r) => r.document === d && r.granted));
+    return <ConsentGate email={viewer.email} required={required} changed={changed} />;
+  }
   // A failed read is shown as a failure. It never becomes an empty workspace or falls back to sample records.
   // Accounts, the financial ledger and the trading records are read in one transaction (P2G), so every page computes from one consistent
   // set; any part failing shows the whole workspace as not loaded.

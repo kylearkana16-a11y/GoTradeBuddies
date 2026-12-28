@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test, vi } from "vitest";
 import { isPublicPath } from "@/lib/auth";
 import { CONSENT_DOCUMENTS, CONSENTS, LAUNCH_CONSENTS, REQUIRED_CONSENTS } from "@/lib/consent";
-import { CONSENT_TEXT, DISCLAIMER_RECORDED, LEGAL_DOCUMENTS, legalDocument, legalGaps, OPERATOR } from "@/lib/legal";
+import { CONSENT_TEXT, DISCLAIMER_RECORDED, LEGAL_DOCUMENTS, legalDocument, legalGaps, OPERATOR, operatorConfirmed } from "@/lib/legal";
 import { LEGAL_TEXTS, OPERATOR_PENDING } from "@/lib/legal-texts";
 import { readServerEnv } from "@/server/env";
 
@@ -23,11 +23,25 @@ test("every document has a text, a version and an address that a visitor can ope
 });
 
 test("the operator is described as it is: provisional contact, no legal name, no invented registration", () => {
-  expect(OPERATOR).toEqual({ platform: "GoTradeBuddies", domain: "gotradebuddies.com", website: "https://gotradebuddies.vercel.app", email: "gotradebuddieshelp@gmail.com", country: "Philippines", legalName: "" });
+  expect(OPERATOR).toEqual({ platform: "GoTradeBuddies", domain: "gotradebuddies.com", website: "https://gotradebuddies.vercel.app", email: "gotradebuddieshelp@gmail.com", country: "Philippines", provisionalName: "Gotradebuddies", legalName: "" });
   for (const id of ["terms", "privacy"] as const) expect(textOf(id)).toContain(OPERATOR_PENDING);
   for (const d of LEGAL_DOCUMENTS) expect(textOf(d.id), d.id).toContain(OPERATOR.email);
   expect(every.match(/[\w.+-]+@[\w.-]+/g)!.every((e) => e.startsWith(OPERATOR.email))).toBe(true);
   expect(every).not.toMatch(/\b(Inc\.|Corp\.|LLC|Ltd|OPC|SEC registration|DTI registration|registration (no|number)|certified|fully compliant|compliant with)\b/i);
+});
+
+test("the brand and its provisional spelling never count as the legal operator", () => {
+  for (const name of ["", " ", "Gotradebuddies", "GoTradeBuddies", "GO TRADE BUDDIES", "gotradebuddies.com", "GoTradeBuddies.", OPERATOR.legalName]) expect(operatorConfirmed(name), name).toBe(false);
+  for (const name of ["Juan Dela Cruz", "GoTradeBuddies OPC"]) expect(operatorConfirmed(name), name).toBe(true);
+  for (const id of ["terms", "privacy"] as const) expect(textOf(id)).toMatch(/is a brand.*neither a person nor a registered business.*registration is pending/);
+});
+
+test("the plans are a 14-day trial and paid plans only, and refusing a new version leaves export and deletion", () => {
+  expect(textOf("terms")).toMatch(/not a permanent free plan.*trial of 14 days/);
+  expect(textOf("subscription")).toMatch(/No permanent free plan is planned/);
+  expect(textOf("subscription")).toMatch(/free trial of 14 days is planned, once for each person/);
+  expect(every).not.toMatch(/lifetime|free forever|always free/i);
+  for (const id of ["terms", "privacy"] as const) expect(textOf(id)).toMatch(/If you refuse.*download your records and delete your account/);
 });
 
 test("no document promises results, erased backups or a cleanup that is switched off", () => {
@@ -81,6 +95,17 @@ describe("a draft opens nothing", () => {
     expect(() => readServerEnv()).toThrow(/approved legal texts/);
     vi.unstubAllEnvs();
   });
+});
+
+test("the version register knows every text, and the earlier drafts stay listed", () => {
+  const register = JSON.parse(readFileSync("docs/legal/versions.json", "utf8")) as Record<string, { version: string; sha256: string }[]>;
+  expect(Object.keys(register).sort()).toEqual(LEGAL_DOCUMENTS.map((d) => d.id).sort());
+  for (const d of LEGAL_DOCUMENTS) {
+    expect(register[d.id].at(-1)!.version, d.id).toBe(d.version);
+    expect(new Set(register[d.id].map((v) => v.version)).size, d.id).toBe(register[d.id].length);
+    expect(new Set(register[d.id].map((v) => v.sha256)).size, d.id).toBe(register[d.id].length);
+  }
+  expect(register.terms.map((v) => v.version)).toEqual(expect.arrayContaining(["draft-2026-12-28", "draft-2026-12-29"]));
 });
 
 test("the review package holds exactly the texts of the app", () => {
