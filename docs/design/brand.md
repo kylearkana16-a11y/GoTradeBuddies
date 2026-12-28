@@ -25,8 +25,14 @@ Never redraw, recolour, stretch or generate a logo or a mascot.
 | `GoTradeBuddies Flat Wolf Logo.png` | `src/assets/brand/logo-light.webp` | Horizontal logo on white |
 | the same, letters only | `src/assets/brand/wordmark.webp` | Stencil that takes the theme's text colour, next to the icon |
 | the letters in white with the left icon | `src/assets/brand/logo-dark.webp` | Horizontal logo on dark |
-| `TAKI, your personal trading buddy.png` | `src/assets/brand/auth-artwork.webp` | Sign-in pages only |
+| the same, whole, white ground removed | `src/assets/brand/logo-clear.webp` | Sign-in pages, on the pale brand panel |
+| `TAKI, your personal trading buddy.png`, TAKI only | `src/assets/brand/taki-mascot.webp` (1134 x 1024, transparent) | Sign-in pages |
 | `TAKI Mascot Poster with Updated Wolf Logo.png` | `src/assets/brand/taki-poster.webp` | Welcome window |
+
+`taki-mascot.webp` is the one file the script does not make. TAKI was cut out of the original once (P2L-AUTH-R2, 2026-12-28): the outline from a
+local segmentation model, the fur edge from closed-form matting, the rims of laptop and phone traced, the pale ground taken out of the edge colours.
+Nothing was redrawn, and inside the outline every pixel is the original's. If the original changes, make a new cutout and check its edges at full
+size on a dark and a strong colour before using it.
 
 The images are imported, never linked by a path under `public/`: the proxy sends visitors without a session away from every other path. The charts
 on TAKI's screens are illustrations, not results of a trader.
@@ -53,11 +59,16 @@ amber, offline neutral, synchronizing blue, always with a word or sign beside th
 One layout (`src/components/auth/auth-card.tsx`, `src/app/auth.css`) for sign-in, registration, verification, emailed codes, recovery, consent and
 the legal summaries.
 
-- From 1024 px: two halves. Left the artwork, complete (`object-fit: contain`), centred, without text or logo over it, the same in both
-  themes. It stays while forms change or scroll. Right the form, at most 420 px wide, with the theme switch in the upper right corner.
-- Below 1024 px: no artwork (it is not downloaded either); the icon and letters stand above the form.
+- From 1024 px: two halves over the full height. Left the brand panel (`src/components/auth/brand-panel.tsx`), right the form, at most 420 px
+  wide, with the theme switch in the upper right corner. The panel stays while forms change or scroll, and looks the same in both themes.
+- The panel is a composition, never one picture: a CSS ground, a grid, chart lines and candles (decoration, no figures), the letters TAKI, the logo,
+  headline and message as text, and TAKI on the lower edge. Every size follows the panel itself (`cqw`, `cqh`), so it fills any screen ratio.
+- TAKI's phone hand crosses the divider by `--reach` in `auth.css`: 64 px from 1480 px width, 45 px at 1366, 31 px at 1280, none at 1100 and
+  below. It always ends before the form. The panel takes no pointer, so nothing under the hand is blocked.
+- Below 1024 px, tablets held upright and phones: no panel, and TAKI is not downloaded; the icon and letters stand above the form.
 - A long form scrolls with the page and is never cut off. Switching the theme keeps what was typed and every countdown.
-- Motion follows `src/app/motion.css`, and reduced motion removes it.
+- TAKI enters once, when the first of these pages opens, and not again between them. Motion follows `src/app/motion.css`, and reduced motion
+  removes it.
 
 ## Names that stay
 

@@ -1,4 +1,5 @@
 // Prepares the web-ready GoTradeBuddies images from the owner's originals in public/Images, which are never changed.
+// taki-mascot.webp is not made here: TAKI was cut out of "TAKI, your personal trading buddy.png" once, by hand-checked matting (P2L-AUTH-R2).
 // Run `node scripts/brand-assets.mjs` after an original is replaced. Uses the sharp that Next.js brings. Guide: docs/design/brand.md
 import { mkdirSync, statSync } from "node:fs";
 import sharp from "sharp";
@@ -8,7 +9,6 @@ const TO = "src/assets/brand";
 const LOGO = `${FROM}/GoTradeBuddies Flat Wolf Logo.png`;
 const TRIO = `${FROM}/TAKI wolf icon trio.png`;
 const POSTER = `${FROM}/TAKI Mascot Poster with Updated Wolf Logo.png`;
-const ARTWORK = `${FROM}/TAKI, your personal trading buddy.png`;
 mkdirSync(TO, { recursive: true });
 
 /** Where the icons sit in the three-icon picture: left is navy, right is white. They are slightly taller than wide, so a square canvas is added around them. */
@@ -37,6 +37,18 @@ async function wordmark(color) {
   return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
 }
 
+/** The horizontal logo without its white ground: laid on white it looks exactly like the original, on a pale colour it shows no box. */
+async function clearLogo() {
+  const { data, info } = await sharp(LOGO).extract({ left: 90, top: 312, width: 1510, height: 288 }).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const out = Buffer.alloc(info.width * info.height * 4);
+  for (let i = 0; i < info.width * info.height; i++) {
+    const rgb = [0, 1, 2].map((c) => Math.min(1, data[i * 3 + c] / 246));
+    const alpha = 1 - Math.min(...rgb);
+    if (alpha > 0.02) out.set([...rgb.map((c) => Math.round(((c - 1 + alpha) / alpha) * 255)), Math.round(alpha * 255)], i * 4);
+  }
+  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } }).png().toBuffer();
+}
+
 const [light, dark, black, white] = await Promise.all([icon(WHITE), icon(NAVY), wordmark([8, 8, 8]), wordmark([255, 255, 255])]);
 const webp = { quality: 90, alphaQuality: 100, effort: 6 };
 const small = await sharp(white).resize({ height: 70 }).toBuffer({ resolveWithObject: true });
@@ -48,7 +60,7 @@ const jobs = {
   [`${TO}/logo-light.webp`]: sharp(LOGO).extract({ left: 90, top: 312, width: 1510, height: 288 }).resize({ width: 760 }).webp(webp),
   [`${TO}/logo-dark.webp`]: sharp({ create: { width: 176 + small.info.width, height: 144, channels: 4, background: "#0000" } })
     .composite([{ input: await sharp(dark).resize(144).toBuffer(), left: 0, top: 0 }, { input: small.data, left: 168, top: 37 }]).webp(webp),
-  [`${TO}/auth-artwork.webp`]: sharp(ARTWORK).webp({ quality: 90, effort: 6 }),
+  [`${TO}/logo-clear.webp`]: sharp(await clearLogo()).resize({ width: 760 }).webp(webp),
   [`${TO}/taki-poster.webp`]: sharp(POSTER).resize({ width: 720 }).webp({ quality: 88, effort: 6 }),
   "src/app/icon.png": sharp(light).resize(192).png({ compressionLevel: 9 }),
   // Apple puts its own corners on the icon and turns transparency black.

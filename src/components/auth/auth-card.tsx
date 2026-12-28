@@ -1,10 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import artwork from "@/assets/brand/auth-artwork.webp";
+import { BrandPanel } from "@/components/auth/brand-panel";
 import { Brand } from "@/components/common/brand";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { SuccessCheck } from "@/components/ui/motion";
@@ -13,7 +12,7 @@ import { hydratePreferences } from "@/state/ui-store";
 
 const legalLink = "text-muted-foreground underline-offset-4 hover:text-foreground hover:underline";
 
-/** The layout of every sign-in page: the approved artwork on the left, which stays while the pages change, and the form on the right. */
+/** The layout of every sign-in page: the brand panel on the left, which stays while the pages change, and the form on the right. */
 export function AuthCard({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   useEffect(() => {
@@ -24,10 +23,7 @@ export function AuthCard({ children }: { children: ReactNode }) {
   }, []);
   return (
     <div className="auth-layout">
-      <div className="auth-art">
-        {/* Prepared at its final size (scripts/brand-assets.mjs). Loaded lazily, so a phone, which never shows it, never fetches it. */}
-        <Image src={artwork} alt="TAKI, the GoTradeBuddies wolf, holds a laptop and a phone with example charts. Your personal trading buddy. Track. Understand. Improve." unoptimized />
-      </div>
+      <BrandPanel />
       <div className="auth-panel">
         <header className="auth-top">
           <Brand />

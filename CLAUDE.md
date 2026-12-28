@@ -418,7 +418,8 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
 GoTradeBuddies is the brand, gotradebuddies.com the official domain (not connected yet), TAKI the mascot. Names, logos, artwork, colours, the sign-in
 layout and the internal names that must stay: `docs/design/brand.md`. Never show "TradeAxis" to a user, except for the Windows app TradeAxis
 Connector until its own rebranding phase, and never rename an internal identifier without a compatibility review. Never change the originals in
-`public/Images`, and never generate or redraw a logo or mascot.
+`public/Images`, and never generate or redraw a logo or mascot. The sign-in panel is a layered composition
+(P2L-AUTH-R2, 2026-12-28): never put a single poster picture back, and keep TAKI's hand clear of the form.
 
 ## Git and Release Rules
 

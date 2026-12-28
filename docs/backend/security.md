@@ -77,6 +77,10 @@ Check in this order:
 2. `auth.users.recovery_sent_at` or `confirmation_sent_at` (read-only query): set means that the SMTP server accepted the message.
 3. The mailbox: spam, "All mail", filters. Then the Gmail account's Sent folder for a returned message.
 
+The five templates in `supabase/templates/` were pushed on 2026-12-28 (P2L-AUTH-R2). The push changed their content and nothing else, and a repeated
+push found no difference. The confirmation email now carries the six-digit code that the registration page asks for, beside the button. Push from
+files with LF line endings (`git -c core.autocrlf=false archive`): a Windows checkout sends CRLF, which every later push reports as a change.
+
 An accepted message is not a received one. Only somebody who opens the mailbox can confirm receipt.
 
 ### Email capacity and cost

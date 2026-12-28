@@ -187,6 +187,13 @@
   .auth-reveal {
     animation: pop-in 220ms var(--ease);
   }
+  /* Once: the panel stays mounted while the sign-in pages change. */
+  .auth-taki {
+    animation: taki-in 600ms var(--ease);
+  }
+  .auth-content [role=alert]:not(:empty) {
+    animation: fade-in 180ms ease-out;
+  }
   .btn,
   [data-slot=toggle],
   [data-slot=toggle-group-item],
@@ -336,6 +343,9 @@
 }
 @keyframes pop-in {
   from { opacity: 0; translate: 0 -4px; }
+}
+@keyframes taki-in {
+  from { opacity: 0; translate: 0 20px; }
 }
 @keyframes modal-in {
   from { opacity: 0; scale: .98; }
