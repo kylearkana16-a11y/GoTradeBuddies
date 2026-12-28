@@ -21,7 +21,6 @@ export const DECISIONS = [
   ["Legal name and form of the operator", "Owner", "No document can take effect without it"],
   ["Address and telephone number for publication", "Owner, reviewer", "Probably needed before a fee is charged"],
   ["Person accountable for data protection", "Owner", "Required to be named on request"],
-  ["Approval of the migration for the Trading Disclaimer acknowledgment", "Owner", "Prepared and rehearsed on a disposable database. Until it is applied, no acknowledgment can be recorded in the official one"],
   ["Whether the separate data processing agreement stays mandatory", "Reviewer, owner", "It stays as it is until the review decides whether it is needed beside the Terms and the Privacy Policy"],
   ["Export and deletion for someone who refuses a new version", "Owner, reviewer", "The drafts promise both. The server allows both, but the consent page has no button for them yet"],
   ["Minimum age and countries served", "Owner, reviewer", "The drafts propose 18 and name no country"],
@@ -48,7 +47,7 @@ export const MIGRATION = [
   ["File", "prisma/migrations/20261231000000_disclaimer_consent/migration.sql"],
   ["Tested", "On a disposable local database: existing answers unchanged, unknown names still refused, users still separated"],
   ["Taking it back", "Possible while no acknowledgment exists. After that it stops and deletes nothing, because the acknowledgments are consent history"],
-  ["Official database", "NOT APPLIED. Needs the owner's separate, explicit approval, a fresh backup and a passed test run"],
+  ["Official database", "Applied on 2026-12-29 with the owner's approval, after a fresh backup, a rehearsal and a passed test run. No existing record changed"],
 ];
 
 export const RETENTION = [
@@ -61,8 +60,8 @@ export const RETENTION = [
 ];
 
 export const PLANS = [
-  ["Planned price a month", "$0", "$14.99", "$29.99"], ["MT5 accounts", "1", "3", "8"], ["Synchronization", "Every 5 to 15 minutes", "Enhanced", "Near real-time"], ["Analytics", "Basic", "Advanced", "Full"],
-  ["Portfolio folders", "1", "5", "Multiple"], ["Storage", "10 MB", "100 MB", "500 MB"], ["Automatic screenshots", "No", "Limited", "Yes, with broker permission and consent"], ["Advertising", "Yes", "No", "No"], ["Trial", "", "", "14 days, no automatic charge"],
+  ["Proposed price a month", "$0, 14 days", "$21", "$49", "$109"], ["MT5 accounts", "1", "3", "5", "8"], ["Routine synchronization", "Every 8 hours", "Every 4 hours", "Every 15 minutes", "Adaptive, near real-time"],
+  ["Analytics", "Preview", "Standard", "Advanced", "Full"], ["Portfolio folders", "1", "5", "15", "50"], ["Storage", "10 MB", "100 MB", "500 MB", "2 GB"],
 ];
 export const EXCLUDED = ["Payments, checkout and invoices", "Creator marketplace and payouts", "Copy trading", "Paid badges", "Public profiles and rankings"];
 

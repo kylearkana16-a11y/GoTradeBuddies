@@ -128,8 +128,8 @@ Full matrix with severity, evidence and the order of work (P2K.10): `launch-read
 
 Built and tested locally: the form, the emailed code, consents, workspace, bot check. Missing, in this order:
 
-1. Legal texts (drafts since 2026-12-28, `docs/legal/README.md`): the operator's legal name, qualified review, the owner's approval, applying the prepared migration for the disclaimer
-   acknowledgment (`operations.md`); then the version in force (`active`) and an effective date in `src/lib/consent.ts` and `src/lib/legal.ts`. The app refuses to start with registration open before that.
+1. Legal texts (drafts since 2026-12-28, `docs/legal/README.md`): the operator's legal name, qualified review and the owner's approval (the migration for the disclaimer
+   acknowledgment is applied, `operations.md`); then the version in force (`active`) and an effective date in `src/lib/consent.ts` and `src/lib/legal.ts`. The app refuses to start with registration open before that.
 2. Receipt of an email in a real mailbox, confirmed by the person who opens it, and one to an address outside the Supabase organization.
 3. The owner's decision on the Vercel plan (Hobby is for personal, non-commercial use) and on the hourly email limit.
 4. Then the switches: `enable_signup` for the official project, `TRADEAXIS_REGISTRATION=open` in Vercel, a new deployment, and step 9 to 11 above.

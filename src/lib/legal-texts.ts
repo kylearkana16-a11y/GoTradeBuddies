@@ -480,12 +480,12 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
     },
     {
       heading: "Planned plans",
-      body: ["Three plans are being considered: Free, Essential and Pro. They would differ in the number of connected MT5 accounts, the frequency of synchronization, the depth of analytics and the storage. The Free plan might show advertising. Security, privacy, export and account deletion would be the same in every plan. Prices and exact limits would be shown before any order."],
+      body: ["Three paid plans are being considered: Essential, Advanced and Pro. No permanent free plan is planned. They would differ in the number of connected MT5 accounts, the frequency of synchronization, the depth of analytics and the storage. Security, privacy, export and account deletion would be the same in every plan. Prices and exact limits would be shown before any order."],
       review: ["Planned amounts and limits are in the review package. Prices must be shown as the law requires (RA 7394, article 81; RA 11967, section 23(a)), including taxes."],
     },
     {
       heading: "Trial",
-      body: ["A trial of the Pro plan for 14 days is planned, once for each person. It would not turn into a paid subscription by itself: a charge would need your explicit agreement."],
+      body: ["A free trial of 14 days is planned, once for each person. It would not turn into a paid subscription by itself: a charge would need your explicit agreement."],
     },
     {
       heading: "Start and renewal",
@@ -512,7 +512,7 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
     },
     {
       heading: "After a plan ends",
-      body: ["Your account would continue with the Free plan. Existing records would be kept and could still be exported, even above the limits of the Free plan. New records or connections above a limit could be refused."],
+      body: ["After the trial or a paid plan, synchronization and the dashboard tools would pause until you choose a plan. Existing records would be kept. Signing in, the privacy settings, the export of your data and the deletion of your account would stay available."],
     },
     { heading: "Contact", body: [`Questions: ${email}.`] },
   ],

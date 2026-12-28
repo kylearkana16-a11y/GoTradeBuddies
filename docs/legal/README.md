@@ -26,13 +26,13 @@ is registered. Never write a name, registration number, address, licence or effe
 ## What keeps registration closed
 
 `legalGaps()` lists what is missing; `src/server/env.ts` refuses `TRADEAXIS_REGISTRATION=open` on the official project while it lists anything: a draft consent or document, a missing
-effective date, an unconfirmed operator, or the missing acknowledgment below. This comes on top of the gates in `docs/backend/deployment.md`.
+effective date or an unconfirmed operator. This comes on top of the gates in `docs/backend/deployment.md`.
 
 ## Trading Disclaimer acknowledgment (P2L-LEGAL-DRAFT-R)
 
 Built like the other required documents: its own box on the registration form and the consent page, checked by the server, one line in `app.user_consents` with version and database time.
-The official database cannot hold that line yet. The migration `20261231000000_disclaimer_consent` is prepared and rehearsed, **not applied**: `docs/backend/operations.md`,
-"Disclaimer consent migration". After the owner had it applied, and not before, `DISCLAIMER_RECORDED` in `src/lib/legal.ts` becomes true.
+The official database can hold that line since 2026-12-29: the owner approved the migration `20261231000000_disclaimer_consent` (`docs/backend/operations.md`, "Disclaimer consent migration"),
+and `DISCLAIMER_RECORDED` in `src/lib/legal.ts` is true. Nobody is asked yet: the text is a draft and registration is closed.
 
 ## Draft and active versions
 

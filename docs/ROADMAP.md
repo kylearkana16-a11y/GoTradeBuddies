@@ -112,8 +112,8 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2L-AUTH | Email delivery on the hosted app: cause found, GoTradeBuddies emails, clearer answers after a request, hosted addresses in `config.toml` | **Awaiting owner verification 2026-12-27.** Missing emails: the typed address had no account and registration is closed. Open: receipt confirmed in a real mailbox, registration email (needs approved legal texts). No migration. Details: `docs/backend/security.md`, "When an email does not arrive" |
 | P2L-AUTH-R | GoTradeBuddies brand in the whole web app, one sign-in layout with the TAKI artwork, registration with name, password and consents on one form, verification by emailed code, welcome with TAKI | **Released 2026-12-28** (PR #67), no migration, no package, no formula change. Registration stays closed: approved legal texts and operator details are missing, and real mailbox receipt is unconfirmed. Details: `docs/design/brand.md`, `docs/backend/security.md`, "Public accounts" |
 | P2L-AUTH-R2 | Sign-in brand panel built from separate layers with TAKI cut out and its phone hand over the divider; email templates of the official project synchronized; main, localhost and Vercel on one commit | **Released 2026-12-28, awaiting owner verification**, no migration, no package, no formula change. Open: receipt of an email confirmed in a real mailbox; registration stays closed (`docs/backend/deployment.md`, "What still keeps registration closed"). Details: `docs/design/brand.md`, "Sign-in layout" |
-| P2L-LEGAL-DRAFT | Drafts of eight legal documents as public reading pages, consent links, a stricter registration gate, and a review package for the owner and a qualified reviewer | **Drafts ready for review 2026-12-28, local only**, no migration, no package, no formula change. None is approved or in force. Open: legal operator, qualified review, backup period, and owner approval of a small migration for the Trading Disclaimer acknowledgment. Details: `docs/legal/README.md` |
-| P2L-LEGAL-DRAFT-R | Mandatory Trading Disclaimer acknowledgment, draft and active document versions apart, expired and ended sessions leave open pages, local launcher restored | **Built 2026-12-28, local only, awaiting owner review.** Migration `20261231000000_disclaimer_consent` prepared and rehearsed, **not applied**. No package, no formula change, no text approved, registration closed. Details: `docs/legal/README.md`, `docs/backend/operations.md`, `docs/backend/security.md`, "Public accounts" |
+| P2L-LEGAL-DRAFT | Drafts of eight legal documents as public reading pages, consent links, a stricter registration gate, and a review package for the owner and a qualified reviewer | **Drafts ready for review 2026-12-28, released with P2L-LEGAL-DRAFT-R**, no migration, no package, no formula change. None is approved or in force. Open: legal operator, qualified review, backup period. Details: `docs/legal/README.md` |
+| P2L-LEGAL-DRAFT-R | Mandatory Trading Disclaimer acknowledgment, draft and active document versions apart, expired and ended sessions leave open pages, local launcher restored | **Release approved by the owner 2026-12-29** (PR #69); state of the deployment: `docs/backend/release-management.md`, "Release log". Migration `20261231000000_disclaimer_consent` **applied 2026-12-29**. No package, no formula change, no text approved, registration closed. Details: `docs/legal/README.md`, `docs/backend/operations.md`, `docs/backend/security.md`, "Public accounts" |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
 ## Temporary public repository
@@ -163,22 +163,24 @@ Permanent owner decision, 2026-12-26.
   user's profile can be read only by that user.
 - No payment information is asked for. The 100 MB workspace storage, the 8-account limit and the upload and import limits stay on.
 
-### Subscription plans (approved strategy, Phase 3, on hold)
+### Subscription plans (commercial planning targets, Phase 3, on hold)
 
-Owner decision, 2026-12-26. Documentation only: nothing here is built, billed or enforced, and the code has no plan, price or lock.
+Owner decision, roadmap Version 18, 2026-12-28; confirmed 2026-12-29. It replaces the plans of 2026-12-26 with a lifetime Free plan, $14.99 and $29.99. Documentation only: nothing
+here is built, billed or enforced, and the code has no plan, price or lock. Prices and quotas are proposals.
 
-| | Free | Essential | Pro |
-| --- | --- | --- | --- |
-| Price a month | $0 | $14.99 | $29.99 |
-| MT5 accounts | 1 | 3 | 8 |
-| Synchronization | Regular, every 5 to 15 minutes | Enhanced | Near real-time, adaptive (P2K.7-R) |
-| Analytics | Basic | Advanced | Full |
-| Portfolio folders | 1 | 5 | Multiple |
-| Storage | 10 MB | 100 MB | 500 MB |
-| Automatic screenshots | Locked | Limited | Yes, with broker permission and the user's consent |
-| Advertising | Yes | No | No |
+| | Trial | Essential | Advanced | Pro |
+| --- | --- | --- | --- | --- |
+| Proposed price a month | $0, 14 days | $21 | $49 | $109 |
+| MT5 accounts | 1 | 3 | 5 | 8 |
+| Routine synchronization | Every 8 hours | Every 4 hours | Every 15 minutes | Adaptive, near real-time |
+| Analytics | Preview | Standard | Advanced | Full |
+| Portfolio folders | 1 | 5 | 15 | 50 |
+| Storage | 10 MB | 100 MB | 500 MB | 2 GB |
 
-- 14-day Pro trial (replaces the earlier 7 days), with protection against repeated trials.
+- **14-day free trial only, no lifetime Free plan.** No payment to start it, and protection against repeated trials.
+- After the trial, synchronization and dashboard tools pause until a plan is chosen. Sign-in, privacy settings, data export and account deletion stay available.
+- MT5 synchronization depends on the subscription. The plan sets its frequency and the number of accounts; excess accounts pause and do not disappear.
+- Infrastructure cost is kept down by that frequency. The estimates in `infrastructure-costs.md` still use the earlier plans and must be calculated again before a price is final.
 - No automatic charge without explicit consent.
 - A downgrade keeps every existing record.
 - Entitlements and quotas are enforced by the server, never by the page or the connector alone.

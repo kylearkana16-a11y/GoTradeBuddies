@@ -72,10 +72,10 @@ drops only that database. It refuses any server that is not on this computer. CI
 If a migration fails: do not reset and do not edit the history table by hand. Read the error, confirm that nothing was applied, correct the
 file only if it was never applied anywhere remote, and otherwise add a new migration. `migrate resolve` needs the owner's decision.
 
-### Disclaimer consent migration (P2L-LEGAL-DRAFT-R): prepared, NOT applied
+### Disclaimer consent migration (P2L-LEGAL-DRAFT-R): applied 2026-12-29
 
 `20261231000000_disclaimer_consent` lets `app.user_consents` hold the document `disclaimer`: `user_consents_document_check` gets one more value and nothing else changes.
-SHA-256 `ecb0cc8d29ce03470ec5265e1b780c8a96dcc1604945e5807f9e3d34f7e374e4`. It waits for the owner's explicit approval.
+SHA-256 `ecb0cc8d29ce03470ec5265e1b780c8a96dcc1604945e5807f9e3d34f7e374e4`. The owner approved it on 2026-12-29.
 
 - **Before and after:** the steps above. The app before it works on the changed database, and the new app works without it while registration is closed. The constraint is checked
   against every row while the table is locked, which takes milliseconds.
@@ -83,7 +83,10 @@ SHA-256 `ecb0cc8d29ce03470ec5265e1b780c8a96dcc1604945e5807f9e3d34f7e374e4`. It w
   seven documents; `select document, version, granted, count(*) from app.user_consents group by 1, 2, 3` as before. Then set `DISCLAIMER_RECORDED` in `src/lib/legal.ts`.
 - **Taking it back:** normally not needed. `prisma/rollback/20261231000000_disclaimer_consent.sql`, as the content of a new migration, restores the earlier list while no `disclaimer` row
   exists. With one row it stops and changes nothing: acknowledgments are consent history and are never deleted to make a rollback possible.
-- **Rehearsed 2026-12-29** on a disposable local stack and in `tests/db/public-accounts.test.ts`.
+- **Rehearsed 2026-12-29** on a disposable local stack, in `tests/db/public-accounts.test.ts`, and on a restored copy of the official backup `tradeaxis-20261228T173659Z` (46 tables identical):
+  one schema line differs, every row, permission, policy, trigger and function is unchanged, the rollback refuses while an acknowledgment exists and otherwise restores the exact schema.
+- **Applied to the official project 2026-12-28 17:55 UTC (2026-12-29 in the Philippines)** after ten passed CI jobs on `359bbca`. Checked read-only: checksum as above, seven documents, 45 tables with RLS, 114 policies, 73 table
+  grants, 222 column UPDATE grants, 0 browser grants, all as before. The content of all 40 `app` tables, the sign-in accounts and identities is identical. `user_consents` was empty before and after.
 
 ## Verify
 

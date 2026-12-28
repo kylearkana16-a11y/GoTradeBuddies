@@ -367,7 +367,7 @@ Full plan: `docs/backend/deployment.md`.
 5. No paid service without the owner's approval.
 6. Public testing access (permanent owner decision, 2026-12-26): during P2L every registered tester gets every implemented function free, at
    the planned Pro level, up to the 8-account limit. The P2K.4 limits and all security rules stay on. Never add a payment, checkout, card
-   request, feature lock, automatic charge or trial expiry. Free, Essential and Pro belong to Phase 3 (on hold):
+   request, feature lock, automatic charge or trial expiry. The later 14-day trial, Essential, Advanced and Pro belong to Phase 3 (on hold; no lifetime Free plan):
    `docs/ROADMAP.md`, "Subscription plans".
 7. Profile and ranking visibility is private by default (permanent owner decision, 2026-12-26). Public profiles and leaderboards belong to
    Phase 3 (on hold).
@@ -401,8 +401,8 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
    Drafts of every document exist since 2026-12-28 (P2L-LEGAL-DRAFT; `docs/legal/README.md`). Change a text in `src/lib/legal-texts.ts` with its version, then run
    `node scripts/legal-review.mjs`. A text says only what the app does. Never fill in the operator's legal name, a registration, licence, address or effective date, and never
    set a version `active`, without the owner. The operator is not confirmed and no business is registered.
-   Consent versions (P2L-LEGAL-DRAFT-R): `draft` and `active` in `src/lib/consent.ts` are apart. Only `active` makes a document mandatory, and only the owner's approval sets it. Never apply
-   `20261231000000_disclaimer_consent` to the official project, or set `DISCLAIMER_RECORDED`, without the owner's explicit approval; never delete an acknowledgment to roll it back.
+   Consent versions (P2L-LEGAL-DRAFT-R): `draft` and `active` in `src/lib/consent.ts` are apart. Only `active` makes a document mandatory, and only the owner's approval sets it. The owner approved
+   `20261231000000_disclaimer_consent`; it is applied to the official project since 2026-12-29, so `DISCLAIMER_RECORDED` is true. That puts no text in force. Never delete an acknowledgment to roll it back.
    `TRADEAXIS_REHEARSE_POLICIES` belongs to local tests only.
 6. Safeguards: no automatic production deployment, unapproved paid service, unauthorized database migration, destructive operation, financial formula change without
    review, public registration before the launch gates pass, or commercial feature without the owner's approval. A migration and a deployment are approved separately.

@@ -41,7 +41,7 @@ Not approved. Blocked by credential rotation (P2L.1) and the open gates in `laun
 | --- | --- |
 | Feature changes | The whole application on `main`; phases in `docs/ROADMAP.md`. Owner acceptance is pending for several of them (`implementation-plan.md`, "Exact next task") |
 | Bug fixes | Included in the phases above |
-| Database changes | `20261231000000_disclaimer_consent` is prepared and rehearsed, and waits for the owner's own approval (`operations.md`) |
+| Database changes | None waiting |
 | Environment configuration | Nothing set yet. Exact list: `deployment.md`, "P2L: production deployment", step 3 |
 | Test results | Synthetic results: `launch-readiness.md`. Record the CI run of the release commit here |
 | Security findings | Open gates: `launch-readiness.md`. Never write details of an open weakness here: the repository is public |
@@ -61,17 +61,18 @@ Deployment authorized by the owner on 2026-12-27, after local validation and CI,
 | Security findings | None open from this change |
 | Rollback instructions | Promote the previous deployment in Vercel. No data or setting depends on this release |
 
-### Batch 3: legal drafts (P2L-LEGAL-DRAFT)
+### Batch 3: legal drafts and consent versions (P2L-LEGAL-DRAFT, P2L-LEGAL-DRAFT-R)
 
-Not pushed, not approved. The owner reviews first.
+Migration, merge and deployment approved by the owner on 2026-12-29 (PR #69), with registration closed and every text a draft. Result: "Release log".
 
-| Item | State on 2026-12-28 |
+| Item | State on 2026-12-29 |
 | --- | --- |
-| Feature changes | Draft legal pages and links, stricter registration gate |
-| Database changes | None. A separate proposal waits: `docs/legal/README.md` |
+| Feature changes | Draft legal pages and links, stricter registration gate, Trading Disclaimer acknowledgment, draft and active versions apart |
+| Bug fixes | A page left open after its session ended now leaves the workspace; local launcher restored |
+| Database changes | `20261231000000_disclaimer_consent`, applied 2026-12-29. The previous version of the app works with it |
 | Environment configuration | None |
-| Decision before a deployment | Whether drafts may be visible on the public address. They say that they are drafts and are kept out of search engines |
-| Rollback instructions | Promote the previous deployment. No data depends on this change |
+| Drafts on the public address | Visible, marked as drafts and kept out of search engines |
+| Rollback instructions | Promote the previous deployment (`b34737b`). The migration stays: it is compatible |
 
 ### Template for later batches
 
@@ -138,7 +139,7 @@ Full drafts, their addresses, the review package and the open decisions: `docs/l
 | Document | State on 2026-12-28 |
 | --- | --- |
 | Terms of Service, Privacy Policy, Acceptable Use Policy, Cookie Policy | Full draft, awaiting review |
-| Trading Risk Disclaimer | Full draft, awaiting review. Its mandatory acknowledgment is built; the migration behind it waits for the owner |
+| Trading Risk Disclaimer | Full draft, awaiting review. Its mandatory acknowledgment is built, and the migration behind it is applied. Asked once a version is in force |
 | MT5 Connection Agreement and Screenshot Consent | Full draft in one document, MT5 Connector Terms. The two consents stay separate |
 | Data Retention Policy | Full draft. The backup period is undecided |
 | Subscription and refund terms | Future draft without a refund policy. Needed before commercial billing is activated, not before public access |

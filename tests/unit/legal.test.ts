@@ -54,12 +54,12 @@ describe("consent", () => {
     for (const d of CONSENT_DOCUMENTS) expect(legalDocument(CONSENT_TEXT[d])).toBeTruthy();
     for (const id of ["terms", "privacy", "disclaimer"] as const) expect(legalDocument(id)).toMatchObject({ version: CONSENTS[id].version, approved: CONSENTS[id].approved });
   });
-  test("the newest migration accepts every document, and the disclaimer is not claimed as recorded before the owner had it applied", () => {
+  test("the newest migration accepts every document, and the official database holds an acknowledgment of the disclaimer since 2026-12-29", () => {
     const defined = readdirSync("prisma/migrations").sort().filter((m) => m.startsWith("2")).map((m) => readFileSync(`prisma/migrations/${m}/migration.sql`, "utf8")).filter((s) => s.includes('ADD CONSTRAINT "user_consents_document_check"'));
     const allowed = defined.at(-1)!.match(/user_consents_document_check" CHECK \(document IN \(([^)]+)\)/)![1];
     expect(CONSENT_DOCUMENTS.every((d) => allowed.includes(`'${d}'`))).toBe(true);
     // Changes only together with the migration log in docs/backend/operations.md.
-    expect(DISCLAIMER_RECORDED).toBe(false);
+    expect(DISCLAIMER_RECORDED).toBe(true);
   });
 });
 
@@ -70,7 +70,7 @@ describe("a draft opens nothing", () => {
     for (const d of LAUNCH_CONSENTS) expect(gaps).toContain(`"${d}"`);
     for (const d of LEGAL_DOCUMENTS) expect(gaps.includes(`${d.title} is a draft`), d.id).toBe(!d.future);
     expect(gaps).toContain("operator is not confirmed");
-    expect(gaps).toContain("Trading Disclaimer acknowledgment");
+    expect(gaps).not.toContain("Trading Disclaimer acknowledgment");
   });
   test("registration stays shut on a hosted project that is otherwise ready", () => {
     const ready = {

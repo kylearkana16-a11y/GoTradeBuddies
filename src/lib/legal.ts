@@ -39,7 +39,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   { ...DRAFT, id: "acceptable-use", path: "/legal/acceptable-use", title: "Acceptable Use Policy", summary: "What is not allowed, and what happens then." },
   { ...DRAFT, id: "cookies", path: "/legal/cookies", title: "Cookie Policy", summary: "Every cookie and browser setting in use." },
   { ...DRAFT, id: "retention", path: "/legal/data-retention", title: "Data Retention and Deletion Policy", summary: "How long records stay, and how to remove them." },
-  { ...DRAFT, id: "subscription", path: "/legal/subscription-terms", title: "Future Subscription Terms", summary: "Plans that do not exist yet. Nothing is sold today.", future: true },
+  { ...DRAFT, version: "draft-2026-12-29", id: "subscription", path: "/legal/subscription-terms", title: "Future Subscription Terms", summary: "Plans that do not exist yet. Nothing is sold today.", future: true },
 ];
 
 export const legalDocument = (id: LegalId) => LEGAL_DOCUMENTS.find((d) => d.id === id)!;
@@ -52,9 +52,9 @@ export const CONSENT_TEXT: Record<ConsentDocument, LegalId> = {
 
 /**
  * Whether the official database accepts an acknowledgment of the Trading Disclaimer. The app and the migration `20261231000000_disclaimer_consent`
- * are ready; that migration waits for the owner. Set to true only after it was applied to the official project: docs/legal/README.md.
+ * are ready, and that migration was applied to the official project on 2026-12-29 (docs/backend/operations.md). It opens nothing by itself.
  */
-export const DISCLAIMER_RECORDED = false;
+export const DISCLAIMER_RECORDED = true;
 
 /** What still keeps public registration closed, as far as legal texts go. `src/server/env.ts` refuses to open it while this lists anything. */
 export function legalGaps(): string[] {
