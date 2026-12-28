@@ -176,7 +176,7 @@ export function PendingDevice({ device, onDone, onError }: { device: DeviceSumma
         </div>
         {match && "accountId" in match ? (
           <p className="conn-detail">
-            Matches <b>{match.label}</b> ({match.environment === "demo" ? "Demo" : "Real"} in TradeAxis; that classification is kept).
+            Matches <b>{match.label}</b> ({match.environment === "demo" ? "Demo" : "Real"} in GoTradeBuddies; that classification is kept).
             {mismatch && " MT5 reports a different trade mode: check the account before approving."}
           </p>
         ) : (

@@ -30,7 +30,7 @@ test("emailed links lead to our own pages with the one-time token", () => {
     expect(url.origin + url.pathname, name).toBe(`https://gotradebuddies.vercel.app${path}`);
     expect(emailedLink(url.searchParams.get("type"), url.searchParams.get("token_hash")), name).toEqual({ type, token: "a".repeat(56) });
   }
-  expect(read("magic_link").replace("{{ .Token }}", "123456")).toMatch(/>123456</);
+  for (const name of ["magic_link", "confirmation"]) expect(read(name).replace("{{ .Token }}", "123456"), name).toMatch(/>123456</);
 });
 
 test("the official project sends people to the hosted app, with registration still closed", () => {

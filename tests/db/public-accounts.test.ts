@@ -31,6 +31,7 @@ let identity: typeof import("@/server/dal/identity");
 let profiles: typeof import("@/server/dal/profile");
 let connector: typeof import("@/server/dal/connector");
 let db: typeof import("@/server/db");
+let settleRegistration: typeof import("@/server/dal/registration").settleRegistration;
 let openWorkspace: typeof import("@/server/dal/workspace").openWorkspace;
 
 beforeAll(async () => {
@@ -43,6 +44,7 @@ beforeAll(async () => {
   connector = await import("@/server/dal/connector");
   db = await import("@/server/db");
   ({ openWorkspace } = await import("@/server/dal/workspace"));
+  ({ settleRegistration } = await import("@/server/dal/registration"));
   await Promise.all([admin.connect(), app.connect()]);
   await admin.query(`CREATE SCHEMA IF NOT EXISTS auth; CREATE TABLE IF NOT EXISTS auth.users (id uuid PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS auth.sessions (id uuid PRIMARY KEY, user_id uuid NOT NULL REFERENCES auth.users ON DELETE CASCADE)`);
@@ -100,6 +102,34 @@ describe("profile and welcome window", () => {
     await profiles.setGuide(viewer, { done: "explore" });
     await profiles.setGuide(viewer, { done: "explore", hidden: true });
     expect((await openWorkspace(viewer)).profile).toMatchObject({ guideDone: ["explore"], guideHidden: true });
+  });
+});
+
+describe("a finished registration", () => {
+  const form = { firstName: "Ana Maria", lastName: "Cruz", consents: { terms: true, privacy: true, processing: true, marketing: false } };
+  async function person() {
+    const viewer = { sub: randomUUID(), sessionId: randomUUID(), email: "synthetic@example.com" };
+    await admin.query("INSERT INTO auth.users VALUES ($1)", [viewer.sub]);
+    await admin.query("INSERT INTO auth.sessions VALUES ($1, $2)", [viewer.sessionId, viewer.sub]);
+    return viewer;
+  }
+  test("creates one workspace, however often and at once it runs, with the name and the versioned consents", async () => {
+    const viewer = await person();
+    await Promise.all([settleRegistration(viewer, form), settleRegistration(viewer, form)]);
+    await settleRegistration(viewer, { ...form, firstName: "Somebody", lastName: "Else" });
+    expect(await count("app.workspaces WHERE owner_id = $1", [viewer.sub])).toBe(1);
+    const opened = await openWorkspace(viewer);
+    // The welcome window still opens, and a name that is saved is not replaced.
+    expect(opened.profile).toMatchObject({ firstName: "Ana Maria", lastName: "Cruz", name: "Ana Maria Cruz", onboarding: "pending", username: null });
+    const { rows } = await admin.query("SELECT document, version, granted FROM app.user_consents WHERE user_id = $1 ORDER BY 1", [viewer.sub]);
+    expect(rows).toEqual((["privacy", "processing", "terms"] as const).map((document) => ({ document, version: CONSENTS[document].version, granted: true })));
+    // The verification itself is no device of the user, and nothing but the empty workspace was made.
+    expect(await count("app.trades t JOIN app.workspaces w ON w.id = t.workspace_id WHERE w.owner_id = $1", [viewer.sub])).toBe(0);
+  });
+  test("a required document that was not accepted saves no consent", async () => {
+    const viewer = await person();
+    await expect(settleRegistration(viewer, { ...form, consents: { ...form.consents, terms: false } })).rejects.toThrow(/must be accepted/);
+    expect(await count("app.user_consents WHERE user_id = $1", [viewer.sub])).toBe(0);
   });
 });
 

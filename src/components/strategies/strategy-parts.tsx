@@ -11,7 +11,7 @@ export function StrategyFooter() {
   const { storageAvailable } = useWorkspace();
   return (
     <PageFooter>
-      {`TradeAxis · Synthetic trade data and browser-local strategy assignments.${storageAvailable ? "" : " Session-only storage."}`}
+      {`GoTradeBuddies · Synthetic trade data and browser-local strategy assignments.${storageAvailable ? "" : " Session-only storage."}`}
     </PageFooter>
   );
 }

@@ -311,7 +311,7 @@
   /* Only while the owner switches the theme (state/ui-store.ts), never on load. */
   html.theme-fade,
   html.theme-fade body,
-  html.theme-fade :is(aside, .topbar, .shell, [data-slot=card], .metric, .btn, .panel, input, select, textarea, th, td, .badge) {
+  html.theme-fade :is(aside, .topbar, .shell, .auth-layout, .brand-wordmark, .consent-row, .code-field span, [data-slot=card], .metric, .btn, .panel, input, select, textarea, th, td, .badge) {
     transition: background-color 200ms, border-color 200ms, color 200ms !important;
   }
 }

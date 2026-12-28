@@ -153,7 +153,7 @@ export function OverviewView() {
         {...(demo && { metrics: TRADING_MONTHLY })}
       />
       <PageFooter>
-        TradeAxis · Interactive design preview. All figures, account records and transactions are synthetic; no broker or Supabase connection.
+        GoTradeBuddies · Interactive design preview. All figures, account records and transactions are synthetic; no broker or Supabase connection.
       </PageFooter>
     </div>
   );

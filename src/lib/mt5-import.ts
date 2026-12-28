@@ -509,7 +509,7 @@ function buildPosition(deals: TradeDealRow[], hasFee: boolean): { trade: TradeVa
   const fee = sum(deals.map((d) => d.fee ?? 0n));
   const net = profit + commission + swap + fee;
   if (![profit, commission, swap, fee].every(isCents)) {
-    return { status: "invalid", note: "Its amounts have more than two decimals. TradeAxis never rounds an amount." };
+    return { status: "invalid", note: "Its amounts have more than two decimals. GoTradeBuddies never rounds an amount." };
   }
   // numeric(20,2) holds 18 integer digits.
   if ([net, commission, swap, fee].some((v) => v >= MONEY_LIMIT || v <= -MONEY_LIMIT)) return { status: "invalid", note: "Its amounts are too large." };

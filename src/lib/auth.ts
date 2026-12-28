@@ -7,7 +7,7 @@ export const RESEND_SECONDS = 60;
 export const cleanCode = (value: string) => value.replace(/\D/g, "").slice(0, CODE_LENGTH);
 
 /** Long passwords that are guessed first. Compared without case, spaces and the digits or marks at either end. */
-const COMMON = /^(password|passw0rd|qwerty(uiop)?|asdfghjkl?|zxcvbnm|letmein|iloveyou|welcome|administrator|admin|tradeaxis|metatrader|trading|forex|bitcoin|changeme|secret)+$/;
+const COMMON = /^(password|passw0rd|qwerty(uiop)?|asdfghjkl?|zxcvbnm|letmein|iloveyou|welcome|administrator|admin|tradeaxis|gotradebuddies|metatrader|trading|forex|bitcoin|changeme|secret)+$/;
 const RUNS = "01234567890123456789 abcdefghijklmnopqrstuvwxyz qwertyuiopasdfghjklzxcvbnm 98765432109876543210";
 
 /** Length counts most (NIST SP 800-63B): no rule about character kinds, but nothing a guesser tries first. */
@@ -49,7 +49,7 @@ export function safeReturn(value: unknown): string | null {
 }
 
 export const isPublicPath = (path: string) =>
-  ["/login", "/login/code", "/forgot-password", "/register", "/auth/callback", "/auth/recovery", "/auth/confirm"].includes(path);
+  ["/login", "/login/code", "/forgot-password", "/register", "/terms", "/privacy", "/auth/callback", "/auth/recovery", "/auth/confirm"].includes(path);
 
 /** P2K.5: what an emailed link asks for, and the shape of its one-time token. */
 export const LINK_TYPES = ["signup", "recovery", "email"] as const;

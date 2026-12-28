@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { CodeField } from "@/components/common/code-field";
 import { Button } from "@/components/ui/button";
 import { TextField } from "@/components/ui/field";
-import { cleanCode, CODE_LENGTH } from "@/lib/auth";
+import { CODE_LENGTH } from "@/lib/auth";
 import { sendCode, verifyCode } from "@/server/actions/auth";
 import { AuthHeading, AuthMessage } from "./auth-card";
 import { useBotCheck } from "./bot-check";
@@ -29,18 +30,7 @@ export function CodeForm({ botKey, registration }: { botKey?: string; registrati
       {sentAt && (
         <form action={checkAction} className="mb-4 grid gap-4">
           <input type="hidden" name="email" value={email} />
-          <TextField
-            id="code"
-            label="Verification code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            placeholder={"0".repeat(CODE_LENGTH)}
-            className="tracking-[0.3em] tabular-nums"
-            value={code}
-            onChange={(e) => setCode(cleanCode(e.target.value))}
-            autoFocus
-            required
-          />
+          <CodeField label="Verification code" value={code} onChange={setCode} />
           {!check.error && <SentPanel email={email} registration={registration} sameBrowser />}
           <AuthMessage error={check.error} />
           <Button type="submit" variant="primary" className="w-full" busy={checking} disabled={code.length < CODE_LENGTH}>

@@ -1,8 +1,8 @@
 # Release management runbook
 
 Permanent owner decision, 2026-12-27: GoTradeBuddies is developed on localhost first and reaches Vercel only in approved, consolidated releases.
-Rules in short: `CLAUDE.md`, "Development and Controlled Release Policy". Hosting settings and launch gates: `deployment.md`. The product keeps the name TradeAxis in code and documents until the
-owner approves the rebranding (`docs/ROADMAP.md`, "Future brand").
+Rules in short: `CLAUDE.md`, "Development and Controlled Release Policy". Hosting settings and launch gates: `deployment.md`. Brand and the
+internal names that stay: `docs/design/brand.md`.
 
 ## Principles
 
@@ -47,6 +47,19 @@ Not approved. Blocked by credential rotation (P2L.1) and the open gates in `laun
 | Security findings | Open gates: `launch-readiness.md`. Never write details of an open weakness here: the repository is public |
 | Release notes | To be written for the release commit |
 | Rollback instructions | See "Rollback and recovery". There is no earlier real version: the fallback is to take the address offline |
+
+### Batch 2: authentication and rebranding (P2L-AUTH-R)
+
+Deployment authorized by the owner on 2026-12-27, after local validation and CI, with registration closed.
+
+| Item | State on 2026-12-27 |
+| --- | --- |
+| Feature changes | GoTradeBuddies brand, sign-in layout, registration form and code verification, legal summary pages |
+| Database changes | None |
+| Environment configuration | None. `TRADEAXIS_REGISTRATION` stays unset |
+| Waiting | The email templates in `supabase/templates/` changed and are **not pushed** to the official project. Before registration opens the confirmation email needs its code: push `config.toml` then, after reading the printed differences |
+| Security findings | None open from this change |
+| Rollback instructions | Promote the previous deployment in Vercel. No data or setting depends on this release |
 
 ### Template for later batches
 

@@ -73,7 +73,7 @@ export function CertificatesView() {
         }
       />
       <Notice>
-        <b>Evidence library</b> Uploaded documents are owner-provided; TradeAxis has not verified their authenticity.{" "}
+        <b>Evidence library</b> Uploaded documents are owner-provided; GoTradeBuddies has not verified their authenticity.{" "}
         {PERSONAL
           ? "Files are stored in private storage and opened only through short-lived links. Uploading a certificate never changes an account's status or payouts."
           : "They are private in this preview and will be shared only if selected for export."}

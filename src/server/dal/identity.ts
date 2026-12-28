@@ -49,7 +49,7 @@ export function saveConsents(viewer: VerifiedClaims, answers: Partial<Record<Con
       const granted = answers[document];
       // Screenshots are agreed to for each account, where their switch is.
       if (granted === undefined || document === "screenshots") continue;
-      if (CONSENTS[document].required && !granted) throw new RecordError("invalid", `${CONSENTS[document].title} must be accepted to use TradeAxis.`);
+      if (CONSENTS[document].required && !granted) throw new RecordError("invalid", `${CONSENTS[document].title} must be accepted to use GoTradeBuddies.`);
       const last = known.find((r) => r.document === document);
       if (last?.version === CONSENTS[document].version && last.granted === granted) continue;
       if (!last && !granted) continue;

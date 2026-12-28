@@ -14,7 +14,7 @@ import { ThemeToggle } from "./theme-toggle";
 function useBreadcrumb() {
   const pathname = useTargetPath();
   const { accounts, strategies } = useWorkspace();
-  const name = activeItem(pathname)?.name ?? "TradeAxis";
+  const name = activeItem(pathname)?.name ?? "GoTradeBuddies";
   const [, section, id, detail] = pathname.split("/");
   if (!id) return name;
   if (id === "connections") return `${name} / Connections`;

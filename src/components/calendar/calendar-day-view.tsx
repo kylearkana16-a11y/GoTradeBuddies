@@ -80,7 +80,7 @@ export function CalendarDayView({ date: requestedDate }: { date: string }) {
         <TradeTable trades={activity.trades} />
       </Card>
       <FinancialActivity activity={activity} />
-      <PageFooter>TradeAxis · Daily sample records.</PageFooter>
+      <PageFooter>GoTradeBuddies · Daily sample records.</PageFooter>
     </>
   );
 }

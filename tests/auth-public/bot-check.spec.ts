@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { open } from "../e2e/hydrated";
+import { fillRegistration } from "./registration";
 
 /**
  * P2K.6: the forms with Cloudflare Turnstile switched on (second server of playwright.public.config.ts). Cloudflare is played by this file: its
@@ -59,7 +60,7 @@ test("registration sends its message only after the verification, once per token
   await cloudflare(page, ["robot", "person"]);
   const email = `bot-${RUN}@example.com`;
   await open(page, `${SITE}/register`);
-  await page.getByLabel("Email address").fill(email);
+  await fillRegistration(page, email);
   await button(page, "Create account").click();
   await expect(page.getByRole("alert").filter({ hasText: "The verification was not accepted" })).toBeVisible();
   expect(await mails(email)).toBe(0);
@@ -76,7 +77,8 @@ test("a form without a token is refused by the server, whatever the page allows"
   await cloudflare(page, ["silent"]);
   for (const [path, name] of [["/login", "Sign in"], ["/login/code", "Send message"], ["/forgot-password", "Send reset link"], ["/register", "Create account"]]) {
     await open(page, SITE + path);
-    await page.getByLabel("Email address").fill(`none-${RUN}@example.com`);
+    if (path === "/register") await fillRegistration(page, `none-${RUN}@example.com`);
+    else await page.getByLabel("Email address").fill(`none-${RUN}@example.com`);
     if (path === "/login") await page.getByLabel("Password", { exact: true }).fill("some long password 1");
     await expect(button(page, name), path).toBeDisabled();
     await page.locator("form").evaluate((form) => {

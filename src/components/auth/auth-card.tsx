@@ -1,12 +1,21 @@
 "use client";
 
-import { CircleCheck } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
-import { Card } from "@/components/ui/card";
+import artwork from "@/assets/brand/auth-artwork.webp";
+import { Brand } from "@/components/common/brand";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { SuccessCheck } from "@/components/ui/motion";
 import { cn } from "@/lib/utils";
 import { hydratePreferences } from "@/state/ui-store";
 
-export function AuthCard({ children, wide }: { children: ReactNode; wide?: boolean }) {
+const legalLink = "text-muted-foreground underline-offset-4 hover:text-foreground hover:underline";
+
+/** The layout of every sign-in page: the approved artwork on the left, which stays while the pages change, and the form on the right. */
+export function AuthCard({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   useEffect(() => {
     // An expired session can lead here from inside the app. Loading the page anew drops the records and pages still in memory.
     if (document.documentElement.dataset.workspace) return window.location.reload();
@@ -14,23 +23,35 @@ export function AuthCard({ children, wide }: { children: ReactNode; wide?: boole
     document.documentElement.dataset.hydrated = "true";
   }, []);
   return (
-    <main className="grid min-h-dvh place-items-center p-5">
-      <Card className={cn("panel auth-reveal w-full p-6", wide ? "max-w-[560px]" : "max-w-[380px]")}>
-        <div className="mb-5 flex items-center gap-[9px] text-lg tracking-tight">
-          <span className="axis-brand-symbol" aria-hidden="true" />
-          <strong>GoTradeBuddies</strong>
-        </div>
-        {children}
-      </Card>
-    </main>
+    <div className="auth-layout">
+      <div className="auth-art">
+        {/* Prepared at its final size (scripts/brand-assets.mjs). Loaded lazily, so a phone, which never shows it, never fetches it. */}
+        <Image src={artwork} alt="TAKI, the GoTradeBuddies wolf, holds a laptop and a phone with example charts. Your personal trading buddy. Track. Understand. Improve." unoptimized />
+      </div>
+      <div className="auth-panel">
+        <header className="auth-top">
+          <Brand />
+          <ThemeToggle />
+        </header>
+        <main className="auth-content">
+          <div key={pathname} className="auth-reveal">
+            {children}
+          </div>
+        </main>
+        <footer className="auth-links">
+          <Link className={legalLink} href="/terms">Terms of Service</Link>
+          <Link className={legalLink} href="/privacy">Privacy Policy</Link>
+        </footer>
+      </div>
+    </div>
   );
 }
 
 export function AuthHeading({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="mb-5">
-      <h1 className="text-xl font-semibold">{title}</h1>
-      <p className="mt-1 text-[13px] text-muted-foreground">{children}</p>
+    <div className="mb-6">
+      <h1 className="text-2xl font-semibold">{title}</h1>
+      <p className="mt-1.5 text-[13px] text-muted-foreground">{children}</p>
     </div>
   );
 }
@@ -42,8 +63,8 @@ export function AuthMessage({ error, notice, done }: { error?: string; notice?: 
       <p role="alert" className="text-[13px] text-negative empty:hidden">
         {error}
       </p>
-      <p role="status" className={cn("text-[13px] empty:hidden", done ? "flex items-start gap-2 text-foreground" : "text-muted-foreground")}>
-        {!error && notice && done && <CircleCheck className="mt-0.5 size-4 shrink-0 text-positive" aria-hidden="true" />}
+      <p role="status" className={cn("text-[13px] empty:hidden", done ? "flex items-center gap-2 text-foreground" : "text-muted-foreground")}>
+        {!error && notice && done && <SuccessCheck size={22} />}
         {!error && notice}
       </p>
     </>

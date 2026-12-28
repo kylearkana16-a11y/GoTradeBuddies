@@ -164,19 +164,19 @@ const columnOf = (ref: string | undefined) => {
 };
 
 function noDeclarations(xml: string) {
-  if (/<!DOCTYPE|<!ENTITY/i.test(xml)) refuse("The file declares a document type or entities. TradeAxis does not read such files.");
+  if (/<!DOCTYPE|<!ENTITY/i.test(xml)) refuse("The file declares a document type or entities. GoTradeBuddies does not read such files.");
 }
 
 /** Rows of the first worksheet of an Open XML workbook. Cached cell values are read as written; a formula is never evaluated. */
 export async function xlsxGrid(bytes: Uint8Array): Promise<GridRow[]> {
   const entries = zipEntries(bytes);
   if ([...entries.keys()].some((n) => /vbaProject\.bin$|\.bin$/i.test(n))) {
-    refuse("The workbook contains macros or embedded programs. TradeAxis never opens them: save the report from MT5 again as .xlsx.");
+    refuse("The workbook contains macros or embedded programs. GoTradeBuddies never opens them: save the report from MT5 again as .xlsx.");
   }
   let unpacked = 0;
   const part = async (name: string, optional = false) => {
     const entry = entries.get(name);
-    if (entry && unpacked + entry.size > REPORT_LIMITS.unpackedBytes) refuse("The workbook unpacks to more data than TradeAxis reads.");
+    if (entry && unpacked + entry.size > REPORT_LIMITS.unpackedBytes) refuse("The workbook unpacks to more data than GoTradeBuddies reads.");
     if (!entry) return optional ? null : refuse("The workbook is missing a part. Save the report from MT5 again.");
     const data = await readEntry(bytes, entry);
     unpacked += data.length;
@@ -298,7 +298,7 @@ function zipEntries(bytes: Uint8Array): Map<string, ZipEntry> {
 
 async function readEntry(bytes: Uint8Array, entry: ZipEntry): Promise<Uint8Array> {
   if (entry.flags & 1) refuse("The workbook is encrypted. Save the report from MT5 again without a password.");
-  if (entry.size > REPORT_LIMITS.partBytes || entry.compressed === 0xffffffff) refuse("The workbook unpacks to more data than TradeAxis reads.");
+  if (entry.size > REPORT_LIMITS.partBytes || entry.compressed === 0xffffffff) refuse("The workbook unpacks to more data than GoTradeBuddies reads.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (entry.offset + 30 > bytes.length || view.getUint32(entry.offset, true) !== 0x04034b50) refuse("The workbook is damaged.");
   const start = entry.offset + 30 + view.getUint16(entry.offset + 26, true) + view.getUint16(entry.offset + 28, true);
@@ -336,7 +336,7 @@ async function readEntry(bytes: Uint8Array, entry: ZipEntry): Promise<Uint8Array
 
 export const POSITION_HEADERS = ["Time", "Position", "Symbol", "Type", "Volume", "Price", "S / L", "T / P", "Time", "Price", "Commission", "Swap", "Profit"];
 export const DEAL_HEADERS = ["Time", "Deal", "Symbol", "Type", "Direction", "Volume", "Price", "Order", "Commission", "Fee", "Swap", "Profit", "Balance", "Comment"];
-const LANGUAGE_HINT = "TradeAxis reads the English MT5 report: in MT5 choose View, Languages, English, then save the report again.";
+const LANGUAGE_HINT = "GoTradeBuddies reads the English MT5 report: in MT5 choose View, Languages, English, then save the report again.";
 
 export interface ReportAccount {
   login: string;
@@ -401,7 +401,7 @@ export function readReport(grid: GridRow[], format: ReportFormat): Mt5Report {
   const [currency, server] = parts;
   const mode = parts[parts.length - 1];
   if (!/^[A-Z]{3}$/.test(currency ?? "") || !server) refuse("The report's Account line does not name the currency and server.");
-  if (mode === "Netting") refuse("This report is from a netting account. TradeAxis reads MT5 reports of hedging accounts only; nothing was imported.");
+  if (mode === "Netting") refuse("This report is from a netting account. GoTradeBuddies reads MT5 reports of hedging accounts only; nothing was imported.");
   if (mode !== "Hedge") refuse("The report does not say whether the account is hedging or netting, so it cannot be read safely.");
   const environment = parts.length >= 4 ? parts[2].toLowerCase() : null;
   const positions = section(grid, "Positions", POSITION_HEADERS);
@@ -856,7 +856,7 @@ function readDeals(report: Mt5Report, timeZone: string, now: number): PreparedIm
 export type FileAccount = Pick<ReportAccount, "login" | "server" | "currency" | "environment">;
 
 export const CSV_WITHOUT_ACCOUNT =
-  "This CSV file does not name its MT5 account (login, server and currency), so TradeAxis cannot tell which account it belongs to. Save the report from MT5 as HTML or Open XML (.xlsx), which name the account. Nothing was imported.";
+  "This CSV file does not name its MT5 account (login, server and currency), so GoTradeBuddies cannot tell which account it belongs to. Save the report from MT5 as HTML or Open XML (.xlsx), which name the account. Nothing was imported.";
 
 const ACCOUNT_LINE = /^(\d{1,20}) ?\(([^)]*)\)$/;
 

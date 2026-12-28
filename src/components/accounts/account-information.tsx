@@ -124,7 +124,7 @@ function General({ data: { account, firstTrade } }: { data: AccountData }) {
       <Row label="Status" value={<Badge label={account.status} />} />
       <Row label="Leverage" value={unknown} />
       <Row label="Trading since" value={firstTrade ? longDate(firstTrade) : "No closed trades"} />
-      <Row label="Added to TradeAxis" value={account.addedAt ? longDate(account.addedAt) : unknown} />
+      <Row label="Added to GoTradeBuddies" value={account.addedAt ? longDate(account.addedAt) : unknown} />
       <Row label="Broker time zone" value={unknown} />
       <Row label="Displayed time zone" value="Asia/Manila" />
       <Row label="Assigned strategies" value={assigned.join(", ") || "None"} />

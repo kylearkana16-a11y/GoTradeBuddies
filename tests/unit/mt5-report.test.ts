@@ -110,7 +110,7 @@ describe("P2I-R reading native MT5 reports", () => {
     expect(await refusal("xlsx", reportXlsx(r, [], '<!DOCTYPE x [<!ENTITY a "aaaa">]>'))).toMatch(/declares a document type/);
     expect(await refusal("xml", Buffer.from('<?xml version="1.0"?><!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd">]><Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet">&a;</Workbook>'))).toMatch(/declares a document type/);
     expect(await refusal("xlsx", zip([{ name: "xl/workbook.xml", data: Buffer.alloc(5_000_000, 0x20), declaredSize: 100 }]))).toMatch(/larger than it declares/);
-    expect(await refusal("xlsx", zip([{ name: "xl/workbook.xml", data: Buffer.from("x"), declaredSize: 200 * 1024 * 1024 }]))).toMatch(/more data than TradeAxis reads/);
+    expect(await refusal("xlsx", zip([{ name: "xl/workbook.xml", data: Buffer.from("x"), declaredSize: 200 * 1024 * 1024 }]))).toMatch(/more data than GoTradeBuddies reads/);
     expect(await refusal("xlsx", zip([{ name: "xl/workbook.xml", data: Buffer.from("<workbook/>"), flags: 1 }]))).toMatch(/encrypted/);
     expect(await refusal("xlsx", Buffer.from(`PK\u0003\u0004${" ".repeat(64)}`))).toMatch(/damaged/);
   });

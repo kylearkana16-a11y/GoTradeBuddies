@@ -105,15 +105,32 @@ a:where(.btn).primary:hover {
   background: var(--accentHover);
   color: var(--primary-text);
 }
+/* The official icon of the theme and the letters of the logo. The letters are a stencil, so they take the theme's text colour. */
 .axis-brand-symbol {
-  background: var(--primary);
+  background: url("../assets/brand/icon-light.webp") center / contain no-repeat;
+  border-radius: 0;
   box-shadow: none;
 }
-.axis-brand-symbol:before {
-  border-color: var(--primary-text);
+[data-theme=dark] .axis-brand-symbol {
+  background-image: url("../assets/brand/icon-dark.webp");
 }
+.axis-brand-symbol:before,
 .axis-brand-symbol:after {
-  background: var(--primary-text);
+  content: none;
+}
+.brand-wordmark {
+  display: block;
+  flex: none;
+  height: 14px;
+  aspect-ratio: 1138 / 134;
+  background: var(--text);
+  mask: url("../assets/brand/wordmark.webp") center / contain no-repeat;
+}
+@media (forced-colors: active) {
+  .brand-wordmark {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 /* Shell: compact sidebar and top bar. */
@@ -142,9 +159,22 @@ aside {
 .shell {
   margin-left: 224px;
 }
-.axis-sidebar-brand strong {
-  font-size: 17px;
-  letter-spacing: -.5px;
+.axis-sidebar-brand {
+  gap: 8px;
+}
+@media (min-width:851px) {
+  /* Collapsed: the icon alone, above the button that opens the sidebar again. */
+  html.axis-collapsed .sidebar-toolbar {
+    flex-direction: column;
+    height: auto;
+    gap: 6px;
+  }
+  html.axis-collapsed .axis-sidebar-brand {
+    display: flex;
+  }
+  html.axis-collapsed .brand-wordmark {
+    display: none;
+  }
 }
 .nav-group .nav-label {
   font-size: 11px;

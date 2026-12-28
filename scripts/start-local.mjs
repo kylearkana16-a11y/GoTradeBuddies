@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
  */
 export function verdict({ listening, html, buildId }) {
   if (!listening) return "free";
-  if (!html || !/<title>TradeAxis<\/title>/.test(html)) return "foreign";
+  if (!html || !/<title>(GoTradeBuddies|TradeAxis)<\/title>/.test(html)) return "foreign";
   return html.includes(buildId) ? "same" : "older";
 }
 

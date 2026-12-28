@@ -153,7 +153,7 @@ export function FinancesView() {
         </Card>
       </div>
       {due.length > 0 && <Reminders items={due} onRecord={(reminder) => start({ kind: "repeat", reminder })} />}
-      <PageFooter>TradeAxis · Browser-only financial record preview. {storageAvailable ? "" : "Session-only storage."}</PageFooter>
+      <PageFooter>GoTradeBuddies · Browser-only financial record preview. {storageAvailable ? "" : "Session-only storage."}</PageFooter>
     </>
   );
 }

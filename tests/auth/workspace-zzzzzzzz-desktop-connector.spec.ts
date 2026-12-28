@@ -198,7 +198,7 @@ test("C, D, K: approve in the browser; the connector claims once with its verifi
 
   await open(page, link);
   const matched = page.getByTestId("desktop-account").filter({ hasText: `MT5 ${LOGIN}` });
-  await expect(matched).toContainText(`Matches ${LABEL} (Demo, Prop Evaluation in TradeAxis; kept as saved)`);
+  await expect(matched).toContainText(`Matches ${LABEL} (Demo, Prop Evaluation in GoTradeBuddies; kept as saved)`);
   await expect(matched.getByLabel("Broker server time zone")).toHaveValue("UTC");
   await expect(page.getByLabel(`MT5 ${LOGIN} · ${SERVER}`)).toBeChecked();
   await expect(page.getByLabel(`MT5 ${unknown.login} · ${unknown.server}`)).toBeDisabled();

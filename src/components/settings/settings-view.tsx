@@ -53,7 +53,7 @@ export function SettingsView() {
       {tab === "workspace" && <WorkspacePreferences />}
       {tab === "security" && <SecuritySettings />}
       {tab === "privacy" && <PrivacySettings />}
-      <PageFooter>TradeAxis · Design preview only.</PageFooter>
+      <PageFooter>GoTradeBuddies · Design preview only.</PageFooter>
     </>
   );
 }
