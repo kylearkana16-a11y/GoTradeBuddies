@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import type { WireEvent } from "@/lib/connector/live-wire";
 import { loadSyncedRecordsAction } from "@/server/actions/live";
+import { callServer } from "@/state/saved-records";
+import { checkSession } from "@/state/session-guard";
 import { age, allStreaming, receive } from "@/state/live-store";
 import { putSaved, putSavedTrades, useWorkspace } from "@/state/workspace-store";
 
@@ -54,10 +56,10 @@ export function LiveStream() {
       }
       busy = true;
       loadedAt = Date.now();
-      const result = await loadSyncedRecordsAction(trades).catch(() => null);
+      const result = await callServer(() => loadSyncedRecordsAction(trades));
       busy = false;
       if (ended) return;
-      if (result?.ok) {
+      if (result.ok) {
         const before = shown.current;
         const now = JSON.stringify(result.data.accounts.accounts.filter((a) => list.includes(a.id)).map((a) => [a.id, a.snapshot ? Number(a.snapshot.balance) : null]));
         putSaved(result.data.accounts);
@@ -91,6 +93,8 @@ export function LiveStream() {
         if (missed) void load(true);
       };
       stream.onerror = () => {
+        // The browser does not say why. A session that is over is one reason.
+        void checkSession();
         stream.close();
         if (source === stream) {
           source = null;

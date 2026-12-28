@@ -14,7 +14,7 @@ CRITICAL blocks deployment. HIGH blocks public access. MEDIUM is weighed before 
 | Database security | Passed | | Row security on every table, exact grant list, fixed functions: `tests/db/isolation`, `permissions`, `schema` | Compare the catalog again after rotation | No |
 | Authentication | Built, closed | HIGH | `tests/auth`, `tests/auth-public` against a real local Auth server | Choose the hosted Auth limits for the expected number of users and verify them on the real host | Yes |
 | Two-factor | Prepared only | MEDIUM | `security.md` | Accept the risk or have it built | Yes |
-| Legal and consent system | **Full drafts, not reviewed** | HIGH | Consent record, export, deletion and the closed gate are tested (`tests/unit/legal`) | Operator, qualified review, backup period, disclaimer acknowledgment: `docs/legal/README.md` | Yes |
+| Legal and consent system | **Full drafts, not reviewed** | HIGH | Consent record, export, deletion and the closed gate are tested (`tests/unit/legal`) | Operator, qualified review, backup period, applying the disclaimer migration: `docs/legal/README.md` | Yes |
 | Financial integrity | Passed (synthetic) | | "Financial results" below | Owner compares one real account with MT5 | No |
 | MT5 accuracy | Passed (synthetic) | HIGH | 105+ connector tests, 28 installer checks, load test | Real-market test, below | Owner takes part |
 | Performance | Passed up to 10,000 trades; slower above | MEDIUM | "Large workspaces" below | Decide on server-side calculation when real users pass about 20,000 trades | Later |

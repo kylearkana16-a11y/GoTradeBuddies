@@ -1,7 +1,7 @@
 import "server-only";
 import { type VerifiedClaims, withUser } from "@/server/db";
 import type { Db } from "./core";
-import { consentsOf } from "./identity";
+import { consentsOf } from "./consents";
 
 const PROFILE = {
   name: true,

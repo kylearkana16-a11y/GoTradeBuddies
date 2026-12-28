@@ -28,20 +28,20 @@ is registered. Never write a name, registration number, address, licence or effe
 `legalGaps()` lists what is missing; `src/server/env.ts` refuses `TRADEAXIS_REGISTRATION=open` on the official project while it lists anything: a draft consent or document, a missing
 effective date, an unconfirmed operator, or the missing acknowledgment below. This comes on top of the gates in `docs/backend/deployment.md`.
 
-## Owner decision needed: acknowledgment of the Trading Disclaimer
+## Trading Disclaimer acknowledgment (P2L-LEGAL-DRAFT-R)
 
-The plan has three mandatory answers at registration: Terms of Service, Privacy Policy, Trading Disclaimer. The first two are recorded. The third cannot be: `app.user_consents`
-accepts only `terms`, `privacy`, `processing`, `mt5_sync`, `screenshots` and `marketing`. The document is public and linked from the sign-in, registration and consent pages, but nobody
-is asked to acknowledge it, and saving the answer under another document's name would falsify the record.
+Built like the other required documents: its own box on the registration form and the consent page, checked by the server, one line in `app.user_consents` with version and database time.
+The official database cannot hold that line yet. The migration `20261231000000_disclaimer_consent` is prepared and rehearsed, **not applied**: `docs/backend/operations.md`,
+"Disclaimer consent migration". After the owner had it applied, and not before, `DISCLAIMER_RECORDED` in `src/lib/legal.ts` becomes true.
 
-Proposed migration, **not created and not applied**:
+## Draft and active versions
 
-```sql
-ALTER TABLE "app"."user_consents"
-    DROP CONSTRAINT "user_consents_document_check",
-    ADD CONSTRAINT "user_consents_document_check"
-        CHECK (document IN ('terms', 'privacy', 'processing', 'disclaimer', 'mt5_sync', 'screenshots', 'marketing'));
-```
+`src/lib/consent.ts` keeps two versions for each document. `draft` names the newest text. `active` names the one in force and is `null` for every document today.
 
-It only allows one more value: no row, column, grant or policy changes, and the current app works with it. Rollback: the earlier list, possible while no `disclaimer` row exists.
-With it, `consent.ts` gets a required `disclaimer` entry (the form, the consent page, the server's check and the export follow from that list), and `DISCLAIMER_RECORDED` becomes true.
+- A draft is never mandatory. A public account must accept only what is `required` and has an `active` version; the layout, the registration action and every workspace query on the server check it.
+- While a version is active, a new draft changes `draft` only: nobody is asked again and earlier answers stay valid. Changing `active` asks everybody once.
+- Without the mandatory answers three things stay possible on the server: answering, exporting the data and deleting the account.
+- **To put a text in force** (owner's approval only): replace the text in `legal-texts.ts`, enter its version as `draft` and `active`, set `effective` in `legal.ts`, update the tests that say
+  "nothing is approved", and write the review package again. The page shows one text: keep the next draft on a branch until it replaces the active one.
+- **Rehearsal:** `TRADEAXIS_REHEARSE_POLICIES=1` treats the drafts as if they were in force. `src/server/env.ts` refuses it anywhere but on a local Supabase stack. The registration tests use it.
+- The separate data processing agreement stays required until the qualified review decides about it.

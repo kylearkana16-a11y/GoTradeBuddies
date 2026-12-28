@@ -21,7 +21,9 @@ export const DECISIONS = [
   ["Legal name and form of the operator", "Owner", "No document can take effect without it"],
   ["Address and telephone number for publication", "Owner, reviewer", "Probably needed before a fee is charged"],
   ["Person accountable for data protection", "Owner", "Required to be named on request"],
-  ["Approval of the consent record for the Trading Disclaimer", "Owner", "The planned mandatory acknowledgment needs a small database change"],
+  ["Approval of the migration for the Trading Disclaimer acknowledgment", "Owner", "Prepared and rehearsed on a disposable database. Until it is applied, no acknowledgment can be recorded in the official one"],
+  ["Whether the separate data processing agreement stays mandatory", "Reviewer, owner", "It stays as it is until the review decides whether it is needed beside the Terms and the Privacy Policy"],
+  ["Export and deletion for someone who refuses a new version", "Owner, reviewer", "The drafts promise both. The server allows both, but the consent page has no button for them yet"],
   ["Minimum age and countries served", "Owner, reviewer", "The drafts propose 18 and name no country"],
   ["Period for which backups are kept", "Owner, reviewer", "The Privacy Policy has to state it"],
   ["Agreements with Supabase, Vercel, Google and Cloudflare", "Owner", "Responsibility for processors"],
@@ -29,6 +31,24 @@ export const DECISIONS = [
   ["Ownership of name, logo and TAKI", "Owner, reviewer", "Basis of the intellectual property section"],
   ["Refund policy, prices with taxes, payment provider", "Owner, reviewer", "Before any sale, not before free testing"],
   ["Real delivery of account emails", "Owner", "Users could not confirm an address or reset a password otherwise"],
+];
+
+/** How a draft becomes an agreement (src/lib/consent.ts). */
+export const VERSIONS = [
+  "Every document that is asked for has the version of its newest draft and, separately, the version in force. Today none is in force.",
+  "A draft is never mandatory for anyone. Changing a draft asks nobody again and leaves every recorded answer valid.",
+  "A document becomes mandatory only when the owner enters an approved version as the one in force. Everybody with a public account is then asked once for that version, and reaches no record before accepting it.",
+  "An answer given to a draft, for example in a test, never counts for the approved version.",
+  "Tests treat the drafts as if they were in force. That setting works only with a disposable local database and is refused everywhere else.",
+  "News by email and automatic screenshots stay optional and separate, whatever happens to the other documents.",
+];
+
+export const MIGRATION = [
+  ["What it does", "Allows one more document name, \"disclaimer\", in the consent records. No row, column, permission or other rule changes"],
+  ["File", "prisma/migrations/20261231000000_disclaimer_consent/migration.sql"],
+  ["Tested", "On a disposable local database: existing answers unchanged, unknown names still refused, users still separated"],
+  ["Taking it back", "Possible while no acknowledgment exists. After that it stops and deletes nothing, because the acknowledgments are consent history"],
+  ["Official database", "NOT APPLIED. Needs the owner's separate, explicit approval, a fresh backup and a passed test run"],
 ];
 
 export const RETENTION = [
@@ -53,7 +73,7 @@ export const CHECKLIST = [
   "Every question in this package is answered or accepted in writing by the owner.",
   "The original texts of the National Privacy Commission's circulars were opened and compared.",
   "The backup period is decided and stated in the Privacy Policy and the Data Retention and Deletion Policy.",
-  "The migration for the Trading Disclaimer acknowledgment is approved, applied and tested.",
+  "The migration for the Trading Disclaimer acknowledgment is approved by the owner, applied to the official database and checked there.",
   "Final texts have a new version without \"draft\", an effective date and the approval of the owner.",
   "The final texts again match what the app does on the day of approval.",
   "Email delivery to real mailboxes is confirmed.",

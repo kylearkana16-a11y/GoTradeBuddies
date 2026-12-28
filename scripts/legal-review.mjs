@@ -18,7 +18,8 @@ registerHooks({
 const { LEGAL_DOCUMENTS, legalGaps, OPERATOR } = await import("../src/lib/legal.ts");
 const { LEGAL_TEXTS } = await import("../src/lib/legal-texts.ts");
 const { CONSENTS } = await import("../src/lib/consent.ts");
-const { SOURCES, DECISIONS, RETENTION, PLANS, EXCLUDED, CHECKLIST } = await import("./legal-review-data.mjs");
+const { SOURCES, DECISIONS, RETENTION, PLANS, EXCLUDED, CHECKLIST, VERSIONS, MIGRATION } = await import("./legal-review-data.mjs");
+const { CONSENT_DOCUMENTS } = await import("../src/lib/consent.ts");
 
 const OUT = fileURLToPath(new URL("../docs/legal/review-package.html", import.meta.url));
 const esc = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -37,7 +38,7 @@ const questions = LEGAL_DOCUMENTS.flatMap((d) => LEGAL_TEXTS[d.id].flatMap((s, i
 const consents = [
   ["Terms of Service", "Mandatory", "Built. Own box, checked by the server, stored with version and time"],
   ["Privacy Policy", "Mandatory (acknowledgment, not consent to everything in it)", "Built, as above"],
-  ["Trading Disclaimer", "Mandatory (acknowledgment)", "NOT BUILT. The database refuses this document name; the change needs the owner's approval (docs/legal/README.md)"],
+  ["Trading Disclaimer", "Mandatory (acknowledgment)", "Built and tested, not usable yet. Own box, checked by the server, stored with version and time. The official database refuses this document name until the owner approves the migration below"],
   [CONSENTS.processing.title, "Mandatory today", "Built earlier. Whether it is needed beside the contract is a question for the reviewer"],
   [CONSENTS.marketing.title, "Optional", "Built. Never ticked beforehand; can be withdrawn in Settings without losing access"],
   [CONSENTS.mt5_sync.title, "Asked before the first connection", "Built. Withdrawing it disconnects every connector"],
@@ -46,11 +47,13 @@ const consents = [
 const parts = [
   ["operator", "Platform and operator", table(["Item", "State"], [
     ["Platform", OPERATOR.platform], ["Domain", `${OPERATOR.domain} (not connected yet)`], ["Current website", OPERATOR.website], ["Contact", OPERATOR.email], ["Country", OPERATOR.country],
-    ["Legal operator", OPERATOR.legalName || "NOT CONFIRMED: an individual or a registered business"], ["Business registration", "None. The project is not registered"],
+    ["Operator details", "Provisional. Given by the owner on 2026-12-28 and not a legal identity"], ["Legal operator", OPERATOR.legalName || "NOT CONFIRMED: an individual or a registered business"], ["Business registration", "PENDING. The project is not registered as a business today"],
     ["Financial licence", "None, and none is claimed"], ["Public registration", "Closed"], ["Billing", "Not built, not active"], ["Email delivery to real mailboxes", "Not verified"],
   ])],
   ["decisions", "Unresolved business information and decisions", table(["Decision", "Who", "Why it matters"], DECISIONS)],
   ["consents", "Proposed consent requirements", table(["Document", "Kind", "State"], consents)],
+  ["versions", "Draft and active versions", `${list(VERSIONS)}${table(["Document", "Newest draft", "Version in force"], CONSENT_DOCUMENTS.map((d) => [CONSENTS[d].title, CONSENTS[d].draft, CONSENTS[d].active ?? "None"]))}`],
+  ["migration", "Database change that needs the owner's approval", table(["Point", "State"], MIGRATION)],
   ["retention-decisions", "Data retention decisions", table(["Subject", "Today", "To decide"], RETENTION)],
   ["plans", "Future subscriptions: planned figures and exclusions", `<p>Recorded owner strategy (docs/ROADMAP.md). Not built, not offered, not shown on the public page.</p>${table(["", "Free", "Essential", "Pro"], PLANS)}<p>Not part of these drafts:</p>${list(EXCLUDED)}`],
   ["sources", "Sources", `<p>Checked on 2026-12-28. "Full text" was read at the address given. "Excerpt" means that the Commission's site refused automated reading, so only passages shown by a search of that site were read: the reviewer has to open the original.</p>${table(["Source", "Address", "Requirement", "Meaning for GoTradeBuddies", "Read", "For the reviewer"], SOURCES)}`],

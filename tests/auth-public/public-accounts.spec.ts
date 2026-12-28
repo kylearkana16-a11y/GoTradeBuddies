@@ -64,7 +64,7 @@ async function signIn(page: Page, email: string, password: string) {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
 }
 async function accept(page: Page) {
-  for (const label of [/Terms of Service/, /Privacy Policy/, /stores and processes/]) await page.getByLabel(label).check();
+  for (const label of [/Terms of Service/, /Privacy Policy/, /Trading Disclaimer/, /stores and processes/]) await page.getByLabel(label).check();
   await page.getByRole("button", { name: "Accept and continue" }).click();
 }
 async function shot(page: Page, name: string) {
@@ -214,7 +214,7 @@ test("the emailed code verifies the address and finishes the account in one plac
   await expect(eva.getByTestId("welcome").getByLabel("First name")).toHaveValue("Ana Maria");
   await expect(eva.getByTestId("welcome").getByLabel("Last name")).toHaveValue("Cruz");
   const user = await one("SELECT p.id, (SELECT count(*)::int FROM app.workspaces w WHERE w.owner_id = p.id) AS workspaces, (SELECT array_agg(document || ':' || granted ORDER BY document) FROM app.user_consents c WHERE c.user_id = p.id) AS consents FROM app.user_profiles p WHERE p.first_name = 'Ana Maria'");
-  expect(user).toMatchObject({ workspaces: 1, consents: ["privacy:true", "processing:true", "terms:true"] });
+  expect(user).toMatchObject({ workspaces: 1, consents: ["disclaimer:true", "privacy:true", "processing:true", "terms:true"] });
   // The code is used up: the same form in another page cannot take the account over.
   await open(ben, "/login");
   await signIn(ben, EVA.email, "another password 77");
@@ -368,7 +368,7 @@ test("nothing opens before the required documents are accepted, each on its own"
   await expect(ana.locator("#sidebar")).toHaveCount(1);
   ids.user = (await one("SELECT id FROM auth.users WHERE email = $1", [ANA.email]).catch(() => one("SELECT user_id AS id FROM app.user_consents ORDER BY recorded_at DESC LIMIT 1"))).id;
   const { rows } = await sql.query("SELECT document, granted FROM app.user_consents WHERE user_id = $1 ORDER BY 1", [ids.user]);
-  expect(rows).toEqual(["privacy", "processing", "terms"].map((document) => ({ document, granted: true })));
+  expect(rows).toEqual(["disclaimer", "privacy", "processing", "terms"].map((document) => ({ document, granted: true })));
   ids.workspace = (await one("SELECT id FROM app.workspaces WHERE owner_id = $1", [ids.user])).id;
 });
 
@@ -512,6 +512,8 @@ test("sessions are listed and end at once, and the password changes only with th
   const elsewhere = await other.newPage();
   await signIn(elsewhere, ANA.email, ANA.password);
   await overview(elsewhere);
+  // Outside the workspace: an open workspace page leaves by itself (auth.spec.ts), and this asks the server's own guard.
+  await elsewhere.goto("/terms");
   await open(ana, "/settings?tab=security");
   await expect(ana.getByTestId("session")).toHaveCount(2);
   await shots(ana, "7-security");

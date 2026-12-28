@@ -9,6 +9,8 @@ export interface VerifiedClaims {
   sub: string;
   /** Supabase's session id. With it, a session that was ended stops working at once instead of when its access token expires. */
   sessionId?: string;
+  /** Set by the server for what stays possible without the mandatory consents: answering them, exporting the data and leaving. */
+  anyConsent?: boolean;
 }
 
 /** The session was ended elsewhere, or its account was deleted. Nothing was read or written. */

@@ -34,7 +34,7 @@ const DRAFT = { version: "draft-2026-12-28", approved: false, effective: null };
 export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   { ...DRAFT, id: "terms", path: "/terms", title: "Terms of Service", summary: "The rules for using GoTradeBuddies.", version: CONSENTS.terms.version, approved: CONSENTS.terms.approved },
   { ...DRAFT, id: "privacy", path: "/privacy", title: "Privacy Policy", summary: "What is collected, why, who handles it, and your rights.", version: CONSENTS.privacy.version, approved: CONSENTS.privacy.approved },
-  { ...DRAFT, id: "disclaimer", path: "/legal/trading-disclaimer", title: "Trading Disclaimer", summary: "What the figures are, and what they are not." },
+  { ...DRAFT, id: "disclaimer", path: "/legal/trading-disclaimer", title: "Trading Disclaimer", summary: "What the figures are, and what they are not.", version: CONSENTS.disclaimer.version, approved: CONSENTS.disclaimer.approved },
   { ...DRAFT, id: "connector", path: "/legal/mt5-connector", title: "MT5 Connector Terms", summary: "Read-only synchronization and automatic screenshots." },
   { ...DRAFT, id: "acceptable-use", path: "/legal/acceptable-use", title: "Acceptable Use Policy", summary: "What is not allowed, and what happens then." },
   { ...DRAFT, id: "cookies", path: "/legal/cookies", title: "Cookie Policy", summary: "Every cookie and browser setting in use." },
@@ -47,12 +47,12 @@ export const isLegalPath = (path: string) => LEGAL_DOCUMENTS.some((d) => d.path 
 
 /** Where the full text behind each consent is. */
 export const CONSENT_TEXT: Record<ConsentDocument, LegalId> = {
-  terms: "terms", privacy: "privacy", processing: "privacy", mt5_sync: "connector", screenshots: "connector", marketing: "privacy",
+  terms: "terms", privacy: "privacy", disclaimer: "disclaimer", processing: "privacy", mt5_sync: "connector", screenshots: "connector", marketing: "privacy",
 };
 
 /**
- * The planned mandatory acknowledgment of the Trading Disclaimer has no consent record yet: the database accepts six document names, and none is
- * the disclaimer (`user_consents_document_check`). The exact migration waits for the owner: docs/legal/README.md. Set to true only with it.
+ * Whether the official database accepts an acknowledgment of the Trading Disclaimer. The app and the migration `20261231000000_disclaimer_consent`
+ * are ready; that migration waits for the owner. Set to true only after it was applied to the official project: docs/legal/README.md.
  */
 export const DISCLAIMER_RECORDED = false;
 
@@ -62,6 +62,6 @@ export function legalGaps(): string[] {
     ...LAUNCH_CONSENTS.filter((d) => !CONSENTS[d].approved).map((d) => `consent "${d}" is a draft`),
     ...LEGAL_DOCUMENTS.filter((d) => !d.future && (!d.approved || !d.effective)).map((d) => `${d.title} is a draft`),
     ...(OPERATOR.legalName ? [] : ["the legal operator is not confirmed"]),
-    ...(DISCLAIMER_RECORDED ? [] : ["the Trading Disclaimer acknowledgment is not recorded"]),
+    ...(DISCLAIMER_RECORDED ? [] : ["the migration for the Trading Disclaimer acknowledgment is not applied to the official project"]),
   ];
 }

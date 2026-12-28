@@ -343,6 +343,7 @@ Flows and reasons: docs/backend/security.md. These rules are permanent.
 12. A demo account's money is virtual: it holds no account-specific ledger entry. A real cost of testing is a general expense, which may
     link the demo account and stays a real expense.
 9. Signing out loads the login page anew, so nothing private stays in memory. Never replace that with a client navigation.
+   An open page asks `/api/session` at each navigation (`src/state/session-guard.ts`), because prefetched pages open without a request. Never remove that check or answer it in the browser.
 10. Leave `appendPkceFlowIdToRedirects` off: Supabase checks a link against the account's latest request, even a refused one, so the shared
     verifier is the right one and a verifier per link fails (tested in CI).
     Never say that a message was sent or delivered: Supabase's answer proves neither. The real cause goes to the server log only.
@@ -399,7 +400,10 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
    owner's approval before public launch.
    Drafts of every document exist since 2026-12-28 (P2L-LEGAL-DRAFT; `docs/legal/README.md`). Change a text in `src/lib/legal-texts.ts` with its version, then run
    `node scripts/legal-review.mjs`. A text says only what the app does. Never fill in the operator's legal name, a registration, licence, address or effective date, and never
-   set `approved`, without the owner. The operator is not confirmed and no business is registered.
+   set a version `active`, without the owner. The operator is not confirmed and no business is registered.
+   Consent versions (P2L-LEGAL-DRAFT-R): `draft` and `active` in `src/lib/consent.ts` are apart. Only `active` makes a document mandatory, and only the owner's approval sets it. Never apply
+   `20261231000000_disclaimer_consent` to the official project, or set `DISCLAIMER_RECORDED`, without the owner's explicit approval; never delete an acknowledgment to roll it back.
+   `TRADEAXIS_REHEARSE_POLICIES` belongs to local tests only.
 6. Safeguards: no automatic production deployment, unapproved paid service, unauthorized database migration, destructive operation, financial formula change without
    review, public registration before the launch gates pass, or commercial feature without the owner's approval. A migration and a deployment are approved separately.
 

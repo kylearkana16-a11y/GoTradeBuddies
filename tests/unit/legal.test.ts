@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test, vi } from "vitest";
 import { isPublicPath } from "@/lib/auth";
 import { CONSENT_DOCUMENTS, CONSENTS, LAUNCH_CONSENTS, REQUIRED_CONSENTS } from "@/lib/consent";
@@ -49,15 +49,17 @@ test("the Cookie Policy names every entry that the browser keeps", () => {
 
 describe("consent", () => {
   test("mandatory and optional documents are apart, and each leads to its full text", () => {
-    expect(REQUIRED_CONSENTS).toEqual(expect.arrayContaining(["terms", "privacy"]));
+    expect(REQUIRED_CONSENTS).toEqual(expect.arrayContaining(["terms", "privacy", "disclaimer"]));
     for (const optional of ["marketing", "screenshots", "mt5_sync"] as const) expect(CONSENTS[optional].required).toBe(false);
     for (const d of CONSENT_DOCUMENTS) expect(legalDocument(CONSENT_TEXT[d])).toBeTruthy();
-    for (const id of ["terms", "privacy"] as const) expect(legalDocument(id)).toMatchObject({ version: CONSENTS[id].version, approved: CONSENTS[id].approved });
+    for (const id of ["terms", "privacy", "disclaimer"] as const) expect(legalDocument(id)).toMatchObject({ version: CONSENTS[id].version, approved: CONSENTS[id].approved });
   });
-  test("the disclaimer is not claimed as recorded while the database cannot hold it", () => {
-    const allowed = readFileSync("prisma/migrations/20261228000000_public_onboarding/migration.sql", "utf8").match(/user_consents_document_check" CHECK \(document IN \(([^)]+)\)/)![1];
+  test("the newest migration accepts every document, and the disclaimer is not claimed as recorded before the owner had it applied", () => {
+    const defined = readdirSync("prisma/migrations").sort().filter((m) => m.startsWith("2")).map((m) => readFileSync(`prisma/migrations/${m}/migration.sql`, "utf8")).filter((s) => s.includes('ADD CONSTRAINT "user_consents_document_check"'));
+    const allowed = defined.at(-1)!.match(/user_consents_document_check" CHECK \(document IN \(([^)]+)\)/)![1];
     expect(CONSENT_DOCUMENTS.every((d) => allowed.includes(`'${d}'`))).toBe(true);
-    if (!allowed.includes("'disclaimer'")) expect(DISCLAIMER_RECORDED).toBe(false);
+    // Changes only together with the migration log in docs/backend/operations.md.
+    expect(DISCLAIMER_RECORDED).toBe(false);
   });
 });
 

@@ -160,6 +160,7 @@ Indexes beyond keys (P2K.3 added `trade_deals (account_id, position_ticket)` and
 - **`user_profiles`:** first and last name, unique `username`, `heard_from`, `onboarding` (pending or done), `guide_hidden`, `guide_done`. Existing
   profiles start as done with the guide hidden.
 - **`user_consents`:** user, document, version, answer, database time. The app role may read and add its user's lines only.
+  `document` is one of six names; `20261231000000_disclaimer_consent` adds `disclaimer` (prepared, not applied to the official project: `operations.md`).
 - **`user_sessions`:** sign-in sessions, browser name, first and last use, end. Read-only to the app role; `touch_session` and `end_sessions` write.
 - **`account_deletions`:** hash of the user id, counts, time. No policy and no grant; `delete_account` writes and `session_ended` reads it.
 

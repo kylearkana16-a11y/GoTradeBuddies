@@ -11,6 +11,7 @@ import { readRegistration } from "@/lib/registration";
 import { waitText } from "@/lib/usage";
 import { detachedAuthClient, serverAuthClient } from "@/server/auth-client";
 import { DELETE_PHRASE } from "@/lib/account-deletion";
+import { requiredNow } from "@/server/dal/consents";
 import { deleteAccount, endSessions } from "@/server/dal/identity";
 import { settleRegistration } from "@/server/dal/registration";
 import { readServerEnv } from "@/server/env";
@@ -157,7 +158,7 @@ export async function requestReset(_: AuthState, form: FormData): Promise<AuthSt
  */
 export async function register(_: AuthState, form: FormData): Promise<AuthState> {
   if (!PERSONAL || !readServerEnv().registration) return { error: "Registration is not open yet." };
-  const entry = readRegistration(form);
+  const entry = readRegistration(form, requiredNow());
   if ("error" in entry) return entry;
   const { email } = entry.value;
   const bot = await refusedAsBot(form, "register");
@@ -176,7 +177,7 @@ export async function register(_: AuthState, form: FormData): Promise<AuthState>
  */
 export async function verifyRegistration(_: AuthState, form: FormData): Promise<AuthState> {
   if (!PERSONAL || !readServerEnv().registration) return { error: "Registration is not open yet." };
-  const entry = readRegistration(form);
+  const entry = readRegistration(form, requiredNow());
   if ("error" in entry) return entry;
   const { email, password } = entry.value;
   const limit = await attempt({ address: "codeAddress", pair: "codePair", email: "codeEmail" }, email);

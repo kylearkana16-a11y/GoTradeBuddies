@@ -42,7 +42,12 @@ and the host name. `DIRECT_URL` for the Prisma CLI only encrypts (`sslmode=requi
 - **Already running:** it opens the browser and starts nothing.
 - **An older TradeAxis is running:** it asks before stopping it, and stops only a Next.js server or an earlier launcher.
 - **Another program holds port 3000:** it leaves that alone and says so.
+- **Two starts at the same moment:** one server stays; the other start ends. From the next release on it also says why; until then it shows Next.js's own `EADDRINUSE`.
 - **Reach:** the server answers on this computer only (127.0.0.1 and ::1), no longer on the home network.
+- **The file is missing:** copy `scripts/start-server.cmd` to `Downloads\TradeAxis-start-server.cmd`. It holds no setting. The copy was gone on 2026-12-28 and was restored
+  (P2L-LEGAL-DRAFT-R). It also says when Node.js, the released folder, its build or the settings file is missing, and passes options on, such as `--port 3205 --no-open`.
+- **Old generated files:** `artifacts/` and `test-results/` in `Downloads\TradeAxis` are git-ignored but hold copies of `.ts` files, which `tsc` and `next build` read there and report as
+  errors. They belong to no build. Build and type-check in a clean copy or worktree, as `TradeAxis-release` is; do not delete them to get a build through.
 - **After a release:** stop the server, then in that folder `git checkout --detach origin/main`, `npm ci` when `package-lock.json` changed, and build
   with `NEXT_PUBLIC_APP_MODE=personal` and the settings file. Records are in Supabase and are not touched.
 
@@ -66,6 +71,19 @@ drops only that database. It refuses any server that is not on this computer. CI
 
 If a migration fails: do not reset and do not edit the history table by hand. Read the error, confirm that nothing was applied, correct the
 file only if it was never applied anywhere remote, and otherwise add a new migration. `migrate resolve` needs the owner's decision.
+
+### Disclaimer consent migration (P2L-LEGAL-DRAFT-R): prepared, NOT applied
+
+`20261231000000_disclaimer_consent` lets `app.user_consents` hold the document `disclaimer`: `user_consents_document_check` gets one more value and nothing else changes.
+SHA-256 `ecb0cc8d29ce03470ec5265e1b780c8a96dcc1604945e5807f9e3d34f7e374e4`. It waits for the owner's explicit approval.
+
+- **Before and after:** the steps above. The app before it works on the changed database, and the new app works without it while registration is closed. The constraint is checked
+  against every row while the table is locked, which takes milliseconds.
+- **Check afterwards (read-only):** the checksum in `app._prisma_migrations`; `select pg_get_constraintdef(oid) from pg_constraint where conname = 'user_consents_document_check'` lists
+  seven documents; `select document, version, granted, count(*) from app.user_consents group by 1, 2, 3` as before. Then set `DISCLAIMER_RECORDED` in `src/lib/legal.ts`.
+- **Taking it back:** normally not needed. `prisma/rollback/20261231000000_disclaimer_consent.sql`, as the content of a new migration, restores the earlier list while no `disclaimer` row
+  exists. With one row it stops and changes nothing: acknowledgments are consent history and are never deleted to make a rollback possible.
+- **Rehearsed 2026-12-29** on a disposable local stack and in `tests/db/public-accounts.test.ts`.
 
 ## Verify
 

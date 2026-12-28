@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { open } from "../e2e/hydrated";
 
@@ -5,6 +6,7 @@ const EMAIL = "owner@example.com";
 const MAIL = "http://127.0.0.1:54324";
 const API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
+const SHOTS = "artifacts/acceptance/p2l-legal-r";
 const FIRST = "first long password 1";
 const SECOND = "second long password 2";
 const ROUTES = [
@@ -56,6 +58,12 @@ async function signIn(on: Page, password: string, email = EMAIL) {
   await on.getByLabel("Email address").fill(email);
   await on.getByLabel("Password", { exact: true }).fill(password);
   await on.getByRole("button", { name: "Sign in" }).click();
+}
+/** A page loaded anew, once the browser holds every page of the sidebar: from then on each opens without a request. */
+async function fetchedAhead(on: Page) {
+  await open(on, "/");
+  await overview(on);
+  await on.waitForLoadState("networkidle", { timeout: 30_000 });
 }
 const overview = (on: Page) => expect(on.getByRole("heading", { level: 1 })).toHaveText("Overview");
 
@@ -273,6 +281,72 @@ test("an expired session cannot open a page from inside the app", async () => {
   await page.reload();
   await expect(page).toHaveURL("/login");
   await expect(page.locator("#sidebar")).toHaveCount(0);
+});
+
+test("a page fetched ahead does not open once the session is over, and neither does the back button", async () => {
+  await signIn(page, FIRST);
+  await overview(page);
+  await fetchedAhead(page);
+  await page.locator("#sidebar").getByRole("link", { name: "Journal" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trade journal");
+  await context.clearCookies();
+  expect((await page.request.get("/api/session", { maxRedirects: 0 })).status()).toBe(307);
+  const asked = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/session", { timeout: 15_000 });
+  await page.locator("#sidebar").getByRole("link", { name: "Reports" }).click();
+  await asked;
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("#sidebar")).toHaveCount(0);
+  await expect(page.locator("html[data-hydrated]:not([data-workspace])")).toBeAttached();
+  mkdirSync(SHOTS, { recursive: true });
+  await page.screenshot({ path: `${SHOTS}/expired-session.png` });
+  await page.goBack();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("#sidebar")).toHaveCount(0);
+});
+
+test("going back inside the app after the session is over leads to the sign-in page", async () => {
+  await signIn(page, FIRST);
+  await overview(page);
+  await fetchedAhead(page);
+  await page.locator("#sidebar").getByRole("link", { name: "Reports" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reports");
+  await context.clearCookies();
+  await page.goBack();
+  await expect(page).toHaveURL("/login");
+  await expect(page.locator("#sidebar")).toHaveCount(0);
+});
+
+test("a session ended elsewhere closes its open page, and the other one goes on", async ({ browser }) => {
+  await expect(page.locator("html[data-hydrated]:not([data-workspace])")).toBeAttached();
+  await signIn(page, FIRST);
+  await overview(page);
+  const other = await browser.newContext();
+  const elsewhere = await other.newPage();
+  await signIn(elsewhere, FIRST);
+  await overview(elsewhere);
+  await fetchedAhead(elsewhere);
+  await open(page, "/settings?tab=security");
+  await page.getByRole("button", { name: "End all other sessions" }).click();
+  await expect(page.getByTestId("session")).toHaveCount(1);
+  // Its access token is still valid for up to an hour. Only the database knows.
+  expect((await elsewhere.request.get("/api/session")).status()).toBe(401);
+  await elsewhere.locator("#sidebar").getByRole("link", { name: "Reports" }).click();
+  await expect(elsewhere).toHaveURL("/login?notice=ended");
+  await expect(elsewhere.locator("#sidebar")).toHaveCount(0);
+  await elsewhere.goBack();
+  await expect(elsewhere.locator("#sidebar")).toHaveCount(0);
+  await other.close();
+
+  expect((await page.request.get("/api/session")).status()).toBe(204);
+  await page.locator("#sidebar").getByRole("link", { name: "Reports" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Reports");
+  // A server that does not answer is no reason to lose the page.
+  await page.route("**/api/session", (route) => route.abort());
+  await page.locator("#sidebar").getByRole("link", { name: "Journal" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Trade journal");
+  await expect(page.locator("#sidebar")).toHaveCount(1);
+  await page.unroute("**/api/session");
+  await context.clearCookies();
 });
 
 test("signs in with an emailed code, which works once", async () => {

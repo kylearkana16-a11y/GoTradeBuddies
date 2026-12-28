@@ -5,7 +5,7 @@ import { readRegistration, splitName } from "@/lib/registration";
 
 /* P2L-AUTH-R: the registration form as the server checks it, and the rebranding. */
 
-const FORM = { fullName: "Ana Maria Cruz", email: " Ana@Example.com ", password: "violet harbor 12 lamp", repeated: "violet harbor 12 lamp", terms: "on", privacy: "on", processing: "on" };
+const FORM = { fullName: "Ana Maria Cruz", email: " Ana@Example.com ", password: "violet harbor 12 lamp", repeated: "violet harbor 12 lamp", terms: "on", privacy: "on", processing: "on", disclaimer: "on" };
 const read = (change: Record<string, string | undefined> = {}) => {
   const form = new FormData();
   for (const [name, value] of Object.entries({ ...FORM, ...change })) if (value !== undefined) form.set(name, value);
@@ -14,7 +14,7 @@ const read = (change: Record<string, string | undefined> = {}) => {
 
 describe("registration form", () => {
   test("a complete form is accepted, with the optional answer kept apart", () => {
-    expect(read()).toEqual({ value: { firstName: "Ana Maria", lastName: "Cruz", email: "ana@example.com", password: FORM.password, consents: { terms: true, privacy: true, processing: true, marketing: false } } });
+    expect(read()).toEqual({ value: { firstName: "Ana Maria", lastName: "Cruz", email: "ana@example.com", password: FORM.password, consents: { terms: true, privacy: true, processing: true, disclaimer: true, marketing: false } } });
     expect(read({ marketing: "on" })).toMatchObject({ value: { consents: { marketing: true } } });
   });
   test("every field is required, and the passwords must match", () => {
@@ -24,9 +24,17 @@ describe("registration form", () => {
     ] as const) expect(read(change), JSON.stringify(change)).toMatchObject({ error: expect.stringMatching(reason) });
   });
   test("each required document must be accepted; only a ticked box counts", () => {
-    for (const document of ["terms", "privacy", "processing"]) for (const value of [undefined, "", "true", "off"]) {
+    for (const document of ["terms", "privacy", "processing", "disclaimer"]) for (const value of [undefined, "", "true", "off"]) {
       expect(read({ [document]: value }), `${document} ${value}`).toMatchObject({ error: expect.stringMatching(/must be accepted/) });
     }
+  });
+  test("a draft is not demanded: only the documents that are mandatory now are, and only those are recorded", () => {
+    const form = new FormData();
+    for (const [name, value] of Object.entries(FORM)) if (!["terms", "privacy", "processing", "disclaimer"].includes(name)) form.set(name, value);
+    expect(readRegistration(form, [])).toMatchObject({ value: { consents: { marketing: false } } });
+    expect(readRegistration(form, ["disclaimer"])).toEqual({ error: "Trading Disclaimer must be accepted to create an account." });
+    form.set("disclaimer", "on");
+    expect(readRegistration(form, ["disclaimer"])).toMatchObject({ value: { consents: { disclaimer: true, marketing: false } } });
   });
   test("a name is split at its last word and cleaned", () => {
     expect(splitName("Madonna")).toEqual({ firstName: "Madonna", lastName: "" });

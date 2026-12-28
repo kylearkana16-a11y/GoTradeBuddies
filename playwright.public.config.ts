@@ -7,6 +7,8 @@ import { defineConfig } from "@playwright/test";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 if (new URL(url || "http://missing").hostname !== "127.0.0.1") throw new Error("Registration tests run against a local Supabase stack only.");
 if (process.env.TRADEAXIS_REGISTRATION !== "open") throw new Error("Registration tests need TRADEAXIS_REGISTRATION=open.");
+// P2L-LEGAL-DRAFT-R: the tests treat the draft documents as if they were in force. The app refuses this setting on any other stack.
+process.env.TRADEAXIS_REHEARSE_POLICIES = "1";
 const port = process.env.PORT ?? "3000";
 const botPort = Number(port) + 10;
 

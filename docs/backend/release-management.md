@@ -41,7 +41,7 @@ Not approved. Blocked by credential rotation (P2L.1) and the open gates in `laun
 | --- | --- |
 | Feature changes | The whole application on `main`; phases in `docs/ROADMAP.md`. Owner acceptance is pending for several of them (`implementation-plan.md`, "Exact next task") |
 | Bug fixes | Included in the phases above |
-| Database changes | No migration is waiting. The legal and consent work below may need one, with its own approval |
+| Database changes | `20261231000000_disclaimer_consent` is prepared and rehearsed, and waits for the owner's own approval (`operations.md`) |
 | Environment configuration | Nothing set yet. Exact list: `deployment.md`, "P2L: production deployment", step 3 |
 | Test results | Synthetic results: `launch-readiness.md`. Record the CI run of the release commit here |
 | Security findings | Open gates: `launch-readiness.md`. Never write details of an open weakness here: the repository is public |
@@ -138,7 +138,7 @@ Full drafts, their addresses, the review package and the open decisions: `docs/l
 | Document | State on 2026-12-28 |
 | --- | --- |
 | Terms of Service, Privacy Policy, Acceptable Use Policy, Cookie Policy | Full draft, awaiting review |
-| Trading Risk Disclaimer | Full draft, awaiting review. Its mandatory acknowledgment needs a migration that waits for the owner |
+| Trading Risk Disclaimer | Full draft, awaiting review. Its mandatory acknowledgment is built; the migration behind it waits for the owner |
 | MT5 Connection Agreement and Screenshot Consent | Full draft in one document, MT5 Connector Terms. The two consents stay separate |
 | Data Retention Policy | Full draft. The backup period is undecided |
 | Subscription and refund terms | Future draft without a refund policy. Needed before commercial billing is activated, not before public access |
@@ -146,11 +146,11 @@ Full drafts, their addresses, the review package and the open decisions: `docs/l
 | Requirement | State on 2026-12-28 |
 | --- | --- |
 | Versioned documents | Built: each document and each consent has a version (`src/lib/legal.ts`, `src/lib/consent.ts`) |
-| Registration checkboxes | Built on the registration form, and on the consent page where an answer is missing. Trading Disclaimer missing (migration) |
-| Enforcement on the server | Built for the required consents and MT5 synchronization. Trading Disclaimer missing (migration) |
+| Registration checkboxes | Built on the registration form, and on the consent page where an answer is missing. Includes the Trading Disclaimer |
+| Enforcement on the server | Built for the required consents, including the Trading Disclaimer, and MT5 synchronization: page, registration and every workspace query |
 | Acceptance timestamps | Built |
 | Consent history | Recorded and part of the data export. Settings shows only the latest answer |
-| New acceptance after a material update | Built: a new version is asked again |
+| New acceptance after a material update | Built: a new version in force is asked again; a new draft is not |
 | Documents in Settings | Built: Settings, Privacy and data links every document |
 
 Mandatory consent stays separate from the optional permissions for marketing and screenshots: none is ticked beforehand, and refusing an optional one never blocks the workspace.

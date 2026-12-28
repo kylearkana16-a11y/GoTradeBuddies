@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, inject, test, vi } from "vitest";
 import { CONSENTS } from "@/lib/consent";
@@ -106,7 +107,7 @@ describe("profile and welcome window", () => {
 });
 
 describe("a finished registration", () => {
-  const form = { firstName: "Ana Maria", lastName: "Cruz", consents: { terms: true, privacy: true, processing: true, marketing: false } };
+  const form = { firstName: "Ana Maria", lastName: "Cruz", consents: { terms: true, privacy: true, processing: true, disclaimer: true, marketing: false } };
   async function person() {
     const viewer = { sub: randomUUID(), sessionId: randomUUID(), email: "synthetic@example.com" };
     await admin.query("INSERT INTO auth.users VALUES ($1)", [viewer.sub]);
@@ -122,7 +123,7 @@ describe("a finished registration", () => {
     // The welcome window still opens, and a name that is saved is not replaced.
     expect(opened.profile).toMatchObject({ firstName: "Ana Maria", lastName: "Cruz", name: "Ana Maria Cruz", onboarding: "pending", username: null });
     const { rows } = await admin.query("SELECT document, version, granted FROM app.user_consents WHERE user_id = $1 ORDER BY 1", [viewer.sub]);
-    expect(rows).toEqual((["privacy", "processing", "terms"] as const).map((document) => ({ document, version: CONSENTS[document].version, granted: true })));
+    expect(rows).toEqual((["disclaimer", "privacy", "processing", "terms"] as const).map((document) => ({ document, version: CONSENTS[document].version, granted: true })));
     // The verification itself is no device of the user, and nothing but the empty workspace was made.
     expect(await count("app.trades t JOIN app.workspaces w ON w.id = t.workspace_id WHERE w.owner_id = $1", [viewer.sub])).toBe(0);
   });
@@ -147,6 +148,84 @@ describe("consents", () => {
     const own = (sql: string) => as(app, viewer.sub, () => app.query(sql));
     for (const sql of ["UPDATE app.user_consents SET granted = true", "DELETE FROM app.user_consents",
       `INSERT INTO app.user_consents (user_id, document, version, granted, recorded_at) VALUES ('${viewer.sub}', 'terms', 'x', true, '2020-01-01')`]) await expect(own(sql), sql).rejects.toMatchObject(DENIED);
+  });
+
+  test("the Trading Disclaimer is recorded once with its version, however often and at once it is acknowledged", async () => {
+    const { viewer } = await newUser();
+    await Promise.all([1, 2, 3].map(() => identity.saveConsents(viewer, { disclaimer: true })));
+    await identity.saveConsents(viewer, { disclaimer: true });
+    const { rows } = await admin.query("SELECT document, version, granted FROM app.user_consents WHERE user_id = $1", [viewer.sub]);
+    expect(rows).toEqual([{ document: "disclaimer", version: CONSENTS.disclaimer.version, granted: true }]);
+    await expect(identity.saveConsents(viewer, { disclaimer: false })).rejects.toThrow(/must be accepted/);
+    // An answer to another version stays as it was, and the version in use gets a line of its own.
+    const second = (await newUser()).viewer;
+    await admin.query("INSERT INTO app.user_consents (user_id, document, version, granted) VALUES ($1, 'disclaimer', 'earlier', true)", [second.sub]);
+    await identity.saveConsents(second, { disclaimer: true });
+    expect((await admin.query("SELECT version FROM app.user_consents WHERE user_id = $1 ORDER BY recorded_at", [second.sub])).rows.map((r) => r.version)).toEqual(["earlier", CONSENTS.disclaimer.version]);
+  });
+
+  test("a mandatory document cannot be passed by: without it no record is reached; answering, exporting and leaving stay possible", async () => {
+    const { viewer, workspace } = await newUser();
+    const { listAccountData } = await import("@/server/dal/accounts");
+    // Only drafts exist: nobody is held up.
+    await listAccountData(viewer);
+    vi.stubEnv("TRADEAXIS_REHEARSE_POLICIES", "1");
+    try {
+      await identity.saveConsents(viewer, { terms: true, privacy: true, processing: true });
+      for (const work of [() => listAccountData(viewer), () => connector.createPairing(viewer), () => profiles.saveProfile(viewer, profile)]) await expect(work()).rejects.toThrow(/Trading Disclaimer/);
+      let exported = "";
+      for await (const part of identity.exportData(viewer)) exported += part;
+      expect(JSON.parse(exported).workspace.id).toBe(workspace);
+      await identity.saveConsents(viewer, { disclaimer: true });
+      await listAccountData(viewer);
+      // The optional answers were never needed.
+      expect(await count("app.user_consents WHERE user_id = $1 AND document IN ('marketing', 'screenshots', 'mt5_sync')", [viewer.sub])).toBe(0);
+      const leaving = (await newUser()).viewer;
+      await identity.deleteAccount(leaving);
+      expect(await count("app.user_profiles WHERE id = $1", [leaving.sub])).toBe(0);
+    } finally {
+      vi.stubEnv("TRADEAXIS_REHEARSE_POLICIES", "");
+    }
+  });
+
+  test("the disclaimer migration keeps every answer, accepts one more document only, and is never taken back over an acknowledgment", async () => {
+    const { viewer } = await newUser();
+    const sql = (file: string) => readFileSync(`prisma/${file}/20261231000000_disclaimer_consent${file === "rollback" ? ".sql" : "/migration.sql"}`, "utf8");
+    const add = (document: string) => admin.query("INSERT INTO app.user_consents (user_id, document, version, granted) VALUES ($1, $2, 'v1', true)", [viewer.sub, document]);
+    const attempt = async (work: () => Promise<unknown>) => {
+      await admin.query("SAVEPOINT attempt");
+      const code = await work().then(() => null, (error: { code: string }) => error.code);
+      await admin.query("ROLLBACK TO SAVEPOINT attempt");
+      return code;
+    };
+    const rows = async () => (await admin.query("SELECT count(*)::int AS n, md5(string_agg(c::text, '|' ORDER BY id)) AS digest FROM app.user_consents c")).rows[0];
+    const rest = async () => (await admin.query(`SELECT
+      (SELECT string_agg(conname || pg_get_constraintdef(oid), '|' ORDER BY conname) FROM pg_constraint WHERE conrelid = 'app.user_consents'::regclass AND conname <> 'user_consents_document_check') AS constraints,
+      (SELECT string_agg(policyname || roles::text || cmd || coalesce(qual, '') || coalesce(with_check, ''), '|' ORDER BY policyname) FROM pg_policies WHERE schemaname = 'app' AND tablename = 'user_consents') AS policies,
+      (SELECT string_agg(grantee || privilege_type || column_name, '|' ORDER BY grantee, privilege_type, column_name) FROM information_schema.column_privileges WHERE table_schema = 'app' AND table_name = 'user_consents') AS grants,
+      (SELECT relrowsecurity FROM pg_class WHERE oid = 'app.user_consents'::regclass) AS rls`)).rows[0];
+    // Everything happens inside one transaction that is taken back, so other tests never see it.
+    await admin.query("BEGIN");
+    try {
+      await admin.query("DELETE FROM app.user_consents WHERE document = 'disclaimer'");
+      await admin.query(sql("rollback"));
+      for (const document of ["terms", "privacy", "processing", "mt5_sync", "screenshots", "marketing"]) await add(document);
+      expect(await attempt(() => add("disclaimer"))).toBe("23514");
+      const [before, around] = [await rows(), await rest()];
+      await admin.query(sql("migrations"));
+      expect(await rows()).toEqual(before);
+      expect(await rest()).toEqual(around);
+      for (const wrong of ["Disclaimer", "disclaimer ", "cookies", ""]) expect(await attempt(() => add(wrong)), wrong).toBe("23514");
+      // While no acknowledgment exists it can be taken back; afterwards it stops and deletes nothing.
+      expect(await attempt(() => admin.query(sql("rollback")))).toBeNull();
+      await add("disclaimer");
+      const kept = await rows();
+      expect(kept.n).toBe(before.n + 1);
+      expect(await attempt(() => admin.query(sql("rollback")))).toBe("23514");
+      expect(await rows()).toEqual(kept);
+    } finally {
+      await admin.query("ROLLBACK");
+    }
   });
 
   test("MT5 connects only after its own consent; withdrawing it stops every connector", async () => {
@@ -195,7 +274,7 @@ test("consents and sessions of another user are never visible", async () => {
     expect((await as(app, a.viewer.sub, () => app.query(`SELECT 1 FROM app.${table} WHERE user_id = $1`, [b.viewer.sub]))).rowCount, table).toBe(0);
     expect((await as(app, null, () => app.query(`SELECT 1 FROM app.${table}`))).rowCount, table).toBe(0);
   }
-  await expect(as(app, a.viewer.sub, () => app.query("INSERT INTO app.user_consents (user_id, document, version, granted) VALUES ($1, 'terms', 'x', true)", [b.viewer.sub]))).rejects.toMatchObject(DENIED);
+  for (const document of ["terms", "disclaimer"]) await expect(as(app, a.viewer.sub, () => app.query("INSERT INTO app.user_consents (user_id, document, version, granted) VALUES ($1, $2, 'x', true)", [b.viewer.sub, document]))).rejects.toMatchObject(DENIED);
 });
 
 describe("export", () => {

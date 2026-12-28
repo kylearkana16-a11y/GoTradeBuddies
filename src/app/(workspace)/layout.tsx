@@ -3,13 +3,14 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { ConsentGate } from "@/components/onboarding/consent-gate";
 import { AppShell } from "@/components/layout/app-shell";
-import { isGranted, REQUIRED_CONSENTS } from "@/lib/consent";
+import { isGranted } from "@/lib/consent";
 import { manilaToday } from "@/lib/dates";
 import { deviceLabel } from "@/lib/device";
 import { PERSONAL } from "@/lib/mode";
 import type { Me } from "@/lib/onboarding";
 import { describeFailure } from "@/server/actions/results";
 import { loadWorkspaceRecords } from "@/server/dal/analytics";
+import { requiredNow } from "@/server/dal/consents";
 import { publishCaptures } from "@/server/dal/captures";
 import { refreshRatesForPage } from "@/server/dal/fx-auto";
 import { openWorkspace } from "@/server/dal/workspace";
@@ -31,7 +32,8 @@ export default async function WorkspaceLayout({ children }: { children: ReactNod
   });
   const publicAccount = readServerEnv().registration;
   // P2K.5: nothing is loaded before the required documents were accepted.
-  if (publicAccount && !REQUIRED_CONSENTS.every((d) => isGranted(consents, d))) return <ConsentGate email={viewer.email} />;
+  const required = requiredNow();
+  if (!required.every((d) => isGranted(consents, d))) return <ConsentGate email={viewer.email} required={required} />;
   // A failed read is shown as a failure. It never becomes an empty workspace or falls back to sample records.
   // Accounts, the financial ledger and the trading records are read in one transaction (P2G), so every page computes from one consistent
   // set; any part failing shows the whole workspace as not loaded.

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { emailedLink, isEmail, passwordError } from "@/lib/auth";
-import { CONSENTS, type ConsentRecord, isGranted, LAUNCH_CONSENTS, REQUIRED_CONSENTS } from "@/lib/consent";
+import { CONSENT_DOCUMENTS, CONSENTS, type ConsentRecord, inUse, isGranted, LAUNCH_CONSENTS, mandatoryConsents, REQUIRED_CONSENTS } from "@/lib/consent";
 import { deviceLabel } from "@/lib/device";
 import { guideSteps, isTimeZone, type Me, parseProfile } from "@/lib/onboarding";
 import { readServerEnv } from "@/server/env";
@@ -79,12 +79,45 @@ describe("profile", () => {
 });
 
 test("consents are separate, and only an answer to the current text counts", () => {
-  expect(REQUIRED_CONSENTS).toEqual(["terms", "privacy", "processing"]);
+  expect(REQUIRED_CONSENTS).toEqual(["terms", "privacy", "disclaimer", "processing"]);
   const line = (change: Partial<ConsentRecord>): ConsentRecord => ({ document: "terms", version: CONSENTS.terms.version, granted: true, recordedAt: "2026-12-26T00:00:00Z", ...change });
   expect(isGranted([line({})], "terms")).toBe(true);
   expect(isGranted([line({})], "marketing")).toBe(false);
   expect(isGranted([line({ version: "older" })], "terms")).toBe(false);
   expect(isGranted([line({ granted: false })], "terms")).toBe(false);
+});
+
+describe("draft and active versions", () => {
+  const text = { draft: "2027-02-01-draft", active: "2027-01-01", required: true, title: "", label: "", summary: "" };
+  const answer = (version: string): ConsentRecord => ({ document: "disclaimer", version, granted: true, recordedAt: "2027-01-02T00:00:00Z" });
+  test("today every document is a draft, so nothing is mandatory outside a rehearsal", () => {
+    for (const d of CONSENT_DOCUMENTS) expect([CONSENTS[d].active, CONSENTS[d].approved, CONSENTS[d].version], d).toEqual([null, false, CONSENTS[d].draft]);
+    expect(mandatoryConsents(false)).toEqual([]);
+    expect(mandatoryConsents(true)).toEqual(REQUIRED_CONSENTS);
+  });
+  test("only an active version makes a document mandatory, and an optional one never becomes so", () => {
+    const with_ = (d: "disclaimer" | "marketing" | "screenshots") => mandatoryConsents(false, { ...CONSENTS, [d]: { ...CONSENTS[d], ...inUse({ ...CONSENTS[d], active: "2027-01-01" }) } });
+    expect(with_("disclaimer")).toEqual(["disclaimer"]);
+    expect([with_("marketing"), with_("screenshots")]).toEqual([[], []]);
+  });
+  test("a newer draft changes nothing for an active document; a new active version asks again", () => {
+    const now = inUse(text);
+    expect([now.version, now.approved]).toEqual(["2027-01-01", true]);
+    expect(isGranted([answer("2027-01-01")], "disclaimer", now.version)).toBe(true);
+    expect(isGranted([answer("2027-01-01")], "disclaimer", inUse({ ...text, draft: "2027-03-01-draft" }).version)).toBe(true);
+    expect(isGranted([answer("2027-01-01")], "disclaimer", inUse({ ...text, active: "2027-04-01" }).version)).toBe(false);
+    // An answer to a draft, given in a test, is no answer to the approved text.
+    expect(isGranted([answer(text.draft)], "disclaimer", now.version)).toBe(false);
+  });
+  test("a rehearsal exists only with a local stack, and has to be asked for", () => {
+    env(LOCAL);
+    vi.stubEnv("TRADEAXIS_REGISTRATION", "open");
+    expect(readServerEnv().rehearsal).toBe(false);
+    vi.stubEnv("TRADEAXIS_REHEARSE_POLICIES", "1");
+    expect(readServerEnv().rehearsal).toBe(true);
+    env({ ...OFFICIAL, TRADEAXIS_REGISTRATION: "", TRADEAXIS_REHEARSE_POLICIES: "1" });
+    expect(() => readServerEnv()).toThrow(/never mandatory for anyone/);
+  });
 });
 
 test("the guide ticks what is really saved", () => {

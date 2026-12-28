@@ -2,10 +2,12 @@ import "server-only";
 import type { AccountRecord, AccountSnapshotRecord } from "@/lib/accounts/account-input";
 import type { AccountConnectionState, AccountEnvironment, AccountStage, AccountStatus, AccountType } from "@/lib/domain/types";
 import { accountSync, type DeviceState } from "@/lib/connector/state";
+import { CONSENTS } from "@/lib/consent";
 import { Prisma } from "@/generated/prisma/client";
 import { DESKTOP } from "@/lib/connector/protocol";
 import { type VerifiedClaims, withUser } from "@/server/db";
 import { forgetDevices } from "@/server/live-shared";
+import { missingConsent } from "./consents";
 
 export type Db = Prisma.TransactionClient;
 
@@ -163,9 +165,16 @@ async function ownWorkspace(db: Db, viewer: VerifiedClaims): Promise<string> {
   return workspace.id;
 }
 
-/** Runs `work` for the viewer's own workspace, in one transaction limited by row level security. */
+/**
+ * Runs `work` for the viewer's own workspace, in one transaction limited by row level security. A public account that has not accepted a
+ * mandatory document is refused here too, so a request sent past the consent page reaches no record.
+ */
 export const inWorkspace = <T>(viewer: VerifiedClaims, work: (db: Db, workspaceId: string) => Promise<T>) =>
-  withUser(viewer, async (db) => work(db, await ownWorkspace(db, viewer)));
+  withUser(viewer, async (db) => {
+    const missing = viewer.anyConsent ? undefined : await missingConsent(db, viewer.sub);
+    if (missing) throw new RecordError("invalid", `Accept the document "${CONSENTS[missing].title}" first. Reload the page to read it.`);
+    return work(db, await ownWorkspace(db, viewer));
+  });
 
 /**
  * P2J-R1-R: for work that can end or change a connection (revoke, replace, edit, archive, delete). Afterwards, committed or not, the
