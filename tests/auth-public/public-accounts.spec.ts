@@ -231,10 +231,10 @@ test("the documents behind the sign-in pages are open to visitors and say that t
   }
 });
 
-/** Every control of the page that is on screen, and whether a click at its middle reaches it. */
+/** The controls of the page that a click at their middle does not reach. The hidden trap for bots is left out: nobody should reach it. */
 const blocked = (page: Page) =>
   page.evaluate(() => {
-    const controls = [...document.querySelectorAll<HTMLElement>(".auth-panel :is(a, button, input, label)")].filter((e) => e.getClientRects().length);
+    const controls = [...document.querySelectorAll<HTMLElement>(".auth-panel :is(a, button, input, label)")].filter((e) => e.getClientRects().length && !e.closest("[aria-hidden=true]"));
     return controls.flatMap((e) => {
       e.scrollIntoView({ block: "center", behavior: "instant" });
       const r = e.getClientRects()[0];
@@ -242,6 +242,9 @@ const blocked = (page: Page) =>
       return hit && (e.contains(hit) || hit.contains(e) || hit.closest("label")?.contains(e)) && !hit.closest(".auth-art") ? [] : [e.outerHTML.slice(0, 90)];
     });
   });
+
+/** TAKI's entrance is over. */
+const settled = (page: Page) => page.locator(".auth-art").evaluate(async (e) => { await Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)); });
 
 test("the sign-in layout fits every screen, with TAKI whole on wide ones and never over the form", async ({ browser }) => {
   test.setTimeout(240_000);
@@ -262,6 +265,7 @@ test("the sign-in layout fits every screen, with TAKI whole on wide ones and nev
       await expect(page.getByRole("radio", { name: "Light mode" }), at).toBeInViewport();
       if (wide) {
         await expect.poll(() => taki.evaluate((i: HTMLImageElement) => i.naturalWidth), at).toBe(1134);
+        await settled(page);
         expect(await taki.evaluate((i) => getComputedStyle(i).objectFit), at).toBe("contain");
         // The picture inside its box: anchored to the lower right corner, never cropped, below the headline's text and off the form.
         const { panel, art, copy, form, viewport } = await page.evaluate(() => {
@@ -315,8 +319,7 @@ test("logo, headline and TAKI are separate layers that look the same in both the
     return [alpha(2, 2), alpha(1131, 2), alpha(2, 1021), alpha(1131, 1021), alpha(650, 450), alpha(600, 330), alpha(620, 980)];
   });
   expect(corners).toEqual([0, 0, 0, 0, 255, 255, 255]);
-  const settled = () => panel.evaluate(async (e) => { await Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)); });
-  await settled();
+  await settled(page);
   // Clear of the divider: beyond it TAKI's hand lies on the form's half, whose colour does change.
   const clip = { x: 0, y: 0, width: 640, height: 900 };
   const dark = await page.screenshot({ clip });
