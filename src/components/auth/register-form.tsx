@@ -9,7 +9,6 @@ import { TextField } from "@/components/ui/field";
 import { SuccessCheck } from "@/components/ui/motion";
 import { CODE_LENGTH } from "@/lib/auth";
 import type { ConsentDocument } from "@/lib/consent";
-import { REQUIRED_CONSENTS } from "@/lib/consent";
 import { NAME_MAX } from "@/lib/onboarding";
 import { type AuthState, register, verifyRegistration } from "@/server/actions/auth";
 import { AuthHeading, AuthMessage } from "./auth-card";
@@ -23,7 +22,7 @@ import { SentPanel } from "./sent-panel";
  * Two steps on one page. What was typed stays in this page's memory between them and is saved only together with the emailed code: nothing,
  * least of all the password, is kept for an address that nobody has proved (docs/backend/security.md, "Public accounts").
  */
-export function RegisterForm({ notice, botKey }: { notice?: string; botKey?: string }) {
+export function RegisterForm({ required, notice, botKey }: { required: ConsentDocument[]; notice?: string; botKey?: string }) {
   const [draft, setDraft] = useState<FormData>();
   const [request, requestAction, sending] = useActionState(async (before: AuthState, form: FormData): Promise<AuthState> => {
     // Sending again uses the first step's answers with a new bot check.
@@ -76,8 +75,8 @@ export function RegisterForm({ notice, botKey }: { notice?: string; botKey?: str
       </div>
     );
   }
-  const row = (document: ConsentDocument, required?: boolean) => (
-    <ConsentRow key={document} document={document} given={given[document] ?? false} required={required} onChange={(value) => setGiven({ ...given, [document]: value })} />
+  const row = (document: ConsentDocument, mandatory?: boolean) => (
+    <ConsentRow key={document} document={document} given={given[document] ?? false} required={mandatory} onChange={(value) => setGiven({ ...given, [document]: value })} />
   );
   return (
     <>
@@ -90,10 +89,12 @@ export function RegisterForm({ notice, botKey }: { notice?: string; botKey?: str
         <div className="sr-only" aria-hidden="true">
           <input name="website" type="text" tabIndex={-1} autoComplete="off" aria-label="Leave empty" />
         </div>
-        <fieldset className="consent-list">
-          <legend>Required</legend>
-          {REQUIRED_CONSENTS.map((document) => row(document, true))}
-        </fieldset>
+        {required.length > 0 && (
+          <fieldset className="consent-list">
+            <legend>Required</legend>
+            {required.map((document) => row(document, true))}
+          </fieldset>
+        )}
         <fieldset className="consent-list">
           <legend>Optional</legend>
           {row("marketing")}

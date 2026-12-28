@@ -1501,7 +1501,41 @@ No migration, dependency, app change, credential change or deployment.
 - **Done on `owzfenmgdeymqmgvzcud`:** private bucket, newest encrypted backup uploaded, downloaded, compared and restored (`operations.md`, backup log). 0.06 % of the Free space used.
 - **Not done:** key recovery from an independent copy (none exists), a schedule, deletion, alerts for a failed push, a recovery into a hosted project.
 
+## P2L-LEGAL-DRAFT: legal drafts and consent readiness (2026-12-28)
+
+No migration, dependency, formula, official setting, deployment or approval changed. Registration stays closed. Overview: `docs/legal/README.md`.
+
+- **Owner decision 2026-12-28:** prepare the documents now with provisional operator details (GoTradeBuddies, Philippines, gotradebuddieshelp@gmail.com). The project is not a registered
+  business; the legal operator is pending, and nothing may suggest a corporation or a licence.
+- **Built:** eight draft documents on public pages of their own layout (`/terms`, `/privacy`, `/legal/*`), links from the sign-in, registration, consent, MT5 and Settings pages, and a review package.
+- **Gate:** registration on the official project now also needs approved and dated documents, a confirmed operator and a recorded disclaimer acknowledgment (`legalGaps()`).
+- **Consent versions:** `terms` and `privacy` have a new draft version, because full texts now stand behind them.
+- **Waiting for the owner:** the migration that lets `user_consents` hold `disclaimer`. Without it the third mandatory acknowledgment is not asked.
+- **Results (disposable local stack, longer time limits only in a throwaway copy):** unit 589 of 589; database 446 of 447, the last (`usage.test.ts`, 5 s limit) passed when its file ran alone;
+  registration 28 of 28; dashboard 146 of 146; sign-in 32 of 33. The failure is "an expired session cannot open a page from inside the app", which fails the same way on `b34737b` in two runs of two
+  on this PC: the page is emptied but the sign-in page does not open. It is the deferred expired-session correction, not a random flake here. Corrected in P2L-LEGAL-DRAFT-R below.
+
+## P2L-LEGAL-DRAFT-R: disclaimer consent and sessions that are over (2026-12-28)
+
+Released with the owner's approval of 2026-12-29 (PR #69). Migration `20261231000000_disclaimer_consent` **applied 2026-12-29** (`operations.md`, "Disclaimer consent migration").
+No package, formula, official setting or approval changed.
+
+- **Consent:** the Trading Disclaimer is a required document like the others. `draft` and `active` versions are apart, and only an active one is mandatory (`docs/legal/README.md`). A
+  mandatory document is now also demanded by `inWorkspace`, not only by the page layout.
+- **Session defect, root cause:** the sidebar fetches every page ahead, so a click after the session was over opened a page from the browser's memory without any request. No guard on the
+  server was asked, and a refused background action was ignored. The guards themselves were right. Fix: `src/state/session-guard.ts` and `/api/session` (`security.md`, "Public accounts").
+- **Launcher:** `Downloads\TradeAxis-start-server.cmd` restored; its source is now `scripts/start-server.cmd`.
+- **Results (disposable local stack, longer time limits only in a throwaway copy):** unit 595 of 595; database 450 of 450; dashboard 146 of 146; typecheck and build clean, the build with the
+  database stopped; lint without errors (two older warnings). Registration 28 of 28 in two runs: in the first, a test opened a page while the ended session was already leaving it, and it now
+  starts outside the workspace. Sign-in 131 of 131 in two runs: the first stopped when the local Storage container crashed (its own `FST_ERR_REP_INVALID_PAYLOAD_TYPE`).
+- **Migration rehearsal:** Prisma's own deploy from the state before, with 24 existing answers: checksum of all rows equal before and after, one line of the schema differs, the rollback refuses
+  while an acknowledgment exists and restores the old schema when none does.
+
 ## Exact next task
+
+**P2L-LEGAL-DRAFT-R, owner:** go through the acceptance checklist on localhost and on the hosted application. Phase 3 stays on hold.
+
+**P2L-LEGAL-DRAFT, owner:** read `docs/legal/review-package.html`, decide the open points in it, and give the package to a qualified reviewer.
 
 **P2L.1-R, owner:** store both key files in a protected place away from this computer and have the copies tested. Rotation waits for that.
 

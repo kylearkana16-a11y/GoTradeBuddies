@@ -1,5 +1,5 @@
 import "server-only";
-import { CONSENTS, LAUNCH_CONSENTS } from "@/lib/consent";
+import { legalGaps } from "@/lib/legal";
 import { SUPABASE_CA } from "./supabase-ca";
 
 type Env = Record<string, string | undefined>;
@@ -70,8 +70,11 @@ export function readServerEnv(env: Env = process.env) {
   if (registration && !local) {
     if (LOOPBACK.includes(app.hostname)) throw new Error("TRADEAXIS_REGISTRATION=open needs a public APP_URL. Registration stays closed on the official project until P2L.");
     if (env.VERCEL !== "1" && env.TRADEAXIS_TRUSTED_PROXY !== "1") throw new Error("TRADEAXIS_REGISTRATION=open needs visitors' addresses from a trusted proxy.");
-    if (LAUNCH_CONSENTS.some((d) => !CONSENTS[d].approved)) throw new Error("TRADEAXIS_REGISTRATION=open needs approved legal texts (src/lib/consent.ts).");
+    if (legalGaps().length) throw new Error("TRADEAXIS_REGISTRATION=open needs approved legal texts and a confirmed operator (src/lib/consent.ts, src/lib/legal.ts).");
   }
+  // P2L-LEGAL-DRAFT-R: treats the draft documents as if they were in force, to test the mandatory consents. Never for real people.
+  const rehearsal = env.TRADEAXIS_REHEARSE_POLICIES === "1";
+  if (rehearsal && !local) throw new Error("TRADEAXIS_REHEARSE_POLICIES works only with a local Supabase stack. A draft is never mandatory for anyone.");
   // P2K.6: a preview of a branch must not reach real accounts. `next.config.ts` refuses credentials that do not belong in the hosted app.
   if (!local && env.VERCEL === "1" && env.VERCEL_ENV !== "production") throw new Error("Only the production deployment may use the Supabase project.");
   const turnstile = turnstileOf(env, local);
@@ -88,6 +91,7 @@ export function readServerEnv(env: Env = process.env) {
     ownerId,
     /** P2K.5: anyone with a confirmed address may sign in, each to a workspace of their own. Supabase must allow it as well. */
     registration,
+    rehearsal,
     /** P2K.6: the bot check of the sign-in forms, or null. Off on the Supabase project while registration is closed. */
     turnstile: registration || local ? turnstile : null,
   };

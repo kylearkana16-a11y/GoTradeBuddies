@@ -100,8 +100,11 @@ async function main() {
     to.on("close", () => from.destroy());
   });
   second.on("error", (error) => console.error(`localhost over IPv6 is not available (${error.code}); http://127.0.0.1:${port} works.`));
-  second.listen(port, "::1");
-  server.on("exit", (code) => process.exit(code ?? 1));
+  let ready = false;
+  server.on("exit", (code) => {
+    if (!ready) stop(`TradeAxis did not start; the reason is above. "EADDRINUSE" means that another start was faster: open ${address}.`);
+    process.exit(code ?? 1);
+  });
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(signal, () => server.kill());
 
   for (let i = 0; i < 60; i++) {
@@ -109,6 +112,9 @@ async function main() {
     const html = await signInPage(port);
     if (!html) continue;
     if (verdict({ listening: true, html, buildId }) !== "same") break;
+    // Only now: a start that lost a race against another one must not take the second address from it.
+    ready = true;
+    second.listen(port, "::1");
     console.log(`\nTradeAxis is ready at ${address} (build ${buildId}). Close this window to stop it.`);
     open();
     return;

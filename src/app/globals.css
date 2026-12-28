@@ -6,6 +6,7 @@
 @import "./brand.css" layer(components);
 @import "./motion.css" layer(components);
 @import "./auth.css" layer(components);
+@import "./legal.css" layer(components);
 @import "tailwindcss/utilities.css" layer(utilities);
 
 /* Preflight is omitted on purpose: the V13 stylesheet carries its own base rules. */

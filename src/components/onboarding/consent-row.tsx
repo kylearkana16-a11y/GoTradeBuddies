@@ -1,4 +1,5 @@
 import { Checkbox } from "@/components/ui/input";
+import { LegalLink } from "@/components/legal/legal-link";
 import { CONSENTS, type ConsentDocument } from "@/lib/consent";
 
 /** One document with its own box. Never ticked beforehand. */
@@ -15,5 +16,8 @@ export function ConsentRow({ document, given, onChange, disabled, required }: { 
 }
 
 export const DraftNote = () => (
-  <p className="m-0 text-xs text-muted-foreground">These are short draft summaries. The full texts are awaiting legal review, and you will be asked again when they are ready.</p>
+  <p className="m-0 text-xs text-muted-foreground">
+    These are short draft summaries. Full drafts: <LegalLink id="terms" />, <LegalLink id="privacy" />, <LegalLink id="disclaimer" />. They are awaiting legal review, and you will
+    be asked again when they are final.
+  </p>
 );

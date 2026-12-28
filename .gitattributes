@@ -1,3 +1,6 @@
 docs/design/TradeAxis_UI_Preview_V13.html -text
 
 prisma/migrations/** text eol=lf
+
+# cmd.exe reads labels wrongly without CRLF.
+*.cmd text eol=crlf

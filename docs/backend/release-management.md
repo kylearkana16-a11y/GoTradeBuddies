@@ -41,7 +41,7 @@ Not approved. Blocked by credential rotation (P2L.1) and the open gates in `laun
 | --- | --- |
 | Feature changes | The whole application on `main`; phases in `docs/ROADMAP.md`. Owner acceptance is pending for several of them (`implementation-plan.md`, "Exact next task") |
 | Bug fixes | Included in the phases above |
-| Database changes | No migration is waiting. The legal and consent work below may need one, with its own approval |
+| Database changes | None waiting |
 | Environment configuration | Nothing set yet. Exact list: `deployment.md`, "P2L: production deployment", step 3 |
 | Test results | Synthetic results: `launch-readiness.md`. Record the CI run of the release commit here |
 | Security findings | Open gates: `launch-readiness.md`. Never write details of an open weakness here: the repository is public |
@@ -60,6 +60,19 @@ Deployment authorized by the owner on 2026-12-27, after local validation and CI,
 | Waiting | The email templates in `supabase/templates/` changed and are **not pushed** to the official project. Before registration opens the confirmation email needs its code: push `config.toml` then, after reading the printed differences |
 | Security findings | None open from this change |
 | Rollback instructions | Promote the previous deployment in Vercel. No data or setting depends on this release |
+
+### Batch 3: legal drafts and consent versions (P2L-LEGAL-DRAFT, P2L-LEGAL-DRAFT-R)
+
+Migration, merge and deployment approved by the owner on 2026-12-29 (PR #69), with registration closed and every text a draft. Result: "Release log".
+
+| Item | State on 2026-12-29 |
+| --- | --- |
+| Feature changes | Draft legal pages and links, stricter registration gate, Trading Disclaimer acknowledgment, draft and active versions apart |
+| Bug fixes | A page left open after its session ended now leaves the workspace; local launcher restored |
+| Database changes | `20261231000000_disclaimer_consent`, applied 2026-12-29. The previous version of the app works with it |
+| Environment configuration | None |
+| Drafts on the public address | Visible, marked as drafts and kept out of search engines |
+| Rollback instructions | Promote the previous deployment (`b34737b`). The migration stays: it is compatible |
 
 ### Template for later batches
 
@@ -121,27 +134,25 @@ the hosted verification. A database change still needs its own approval. Record 
 
 It comes before any trader gets public access. Drafts need a review by a qualified person and then the owner's approval. Never mark a text approved without both.
 
-| Document | State on 2026-12-27 |
-| --- | --- |
-| Terms of Service | Short draft summary, no full text |
-| Privacy Policy | Short draft summary, no full text |
-| Trading Risk Disclaimer | Missing |
-| MT5 Connection Agreement | Short draft summary (`mt5_sync`), no full text |
-| Screenshot Consent | Short draft summary (`screenshots`), asked for each account |
-| Acceptable Use Policy | Missing |
-| Cookie Policy | Missing |
-| Data Retention Policy | Internal plan only (`data-retention.md`), no public text |
-| Subscription and refund terms | Missing. Needed before commercial billing is activated, not before public access |
+Full drafts, their addresses, the review package and the open decisions: `docs/legal/README.md`.
 
-| Requirement | State on 2026-12-27 |
+| Document | State on 2026-12-28 |
 | --- | --- |
-| Versioned documents | Each consent has a version (`src/lib/consent.ts`). Full texts with versions are missing |
-| Registration checkboxes | Asked after the first sign-in, before the workspace opens; not on the registration form itself |
-| Enforcement on the server | Built for the required consents and MT5 synchronization. Extend it to the new documents |
+| Terms of Service, Privacy Policy, Acceptable Use Policy, Cookie Policy | Full draft, awaiting review |
+| Trading Risk Disclaimer | Full draft, awaiting review. Its mandatory acknowledgment is built, and the migration behind it is applied. Asked once a version is in force |
+| MT5 Connection Agreement and Screenshot Consent | Full draft in one document, MT5 Connector Terms. The two consents stay separate |
+| Data Retention Policy | Full draft. The backup period is undecided |
+| Subscription and refund terms | Future draft without a refund policy. Needed before commercial billing is activated, not before public access |
+
+| Requirement | State on 2026-12-28 |
+| --- | --- |
+| Versioned documents | Built: each document and each consent has a version (`src/lib/legal.ts`, `src/lib/consent.ts`) |
+| Registration checkboxes | Built on the registration form, and on the consent page where an answer is missing. Includes the Trading Disclaimer |
+| Enforcement on the server | Built for the required consents, including the Trading Disclaimer, and MT5 synchronization: page, registration and every workspace query |
 | Acceptance timestamps | Built |
 | Consent history | Recorded and part of the data export. Settings shows only the latest answer |
-| New acceptance after a material update | Built: a new version is asked again |
-| Documents in Settings | Settings shows titles and dates only. The full texts are missing |
+| New acceptance after a material update | Built: a new version in force is asked again; a new draft is not |
+| Documents in Settings | Built: Settings, Privacy and data links every document |
 
 Mandatory consent stays separate from the optional permissions for marketing and screenshots: none is ticked beforehand, and refusing an optional one never blocks the workspace.
 

@@ -9,6 +9,8 @@ import { reconcileFilesAction } from "@/server/actions/files";
 import { hydratePreferences, isDemoSignedOut, setUi, startClock } from "@/state/ui-store";
 import { NavigationProvider, usePendingHref, usePreparedRoutes } from "@/state/navigation";
 import { hydrateMe } from "@/state/me-store";
+import { callServer } from "@/state/saved-records";
+import { useSessionEnded, useSessionGuard } from "@/state/session-guard";
 import { hydrateWorkspace, type AccountStart } from "@/state/workspace-store";
 import { AccountsUnavailable } from "./accounts-unavailable";
 import { ConversionNotice } from "./conversion-notice";
@@ -52,6 +54,8 @@ export function AppShell({ personal, children }: { personal?: PersonalStart; chi
   useState(() => personal && startClock(personal.today));
   const router = useRouter();
   usePreparedRoutes(DETAIL_ROUTES);
+  useSessionGuard(usePathname());
+  const ended = useSessionEnded();
   useEffect(() => {
     if (!personal && isDemoSignedOut()) router.replace("/signed-out");
   }, [router, personal]);
@@ -62,7 +66,7 @@ export function AppShell({ personal, children }: { personal?: PersonalStart; chi
     if (personal) document.documentElement.dataset.workspace = "true";
     // Once per browser session, after the page settles: expire abandoned upload reservations and retry queued file removals.
     const tidy = personal && !sessionStorage.getItem("tradeaxis-files-tidied")
-      ? window.setTimeout(() => (sessionStorage.setItem("tradeaxis-files-tidied", "1"), void reconcileFilesAction().catch(() => undefined)), 5000)
+      ? window.setTimeout(() => (sessionStorage.setItem("tradeaxis-files-tidied", "1"), void callServer(() => reconcileFilesAction())), 5000)
       : undefined;
     // Effects run once hydration has committed, so the page now responds to input. Browser tests wait for this.
     document.documentElement.dataset.hydrated = "true";
@@ -77,6 +81,8 @@ export function AppShell({ personal, children }: { personal?: PersonalStart; chi
       window.removeEventListener("pageshow", refresh);
     };
   }, [personal]);
+  // The sign-in page is on its way. Nothing private stays in sight until then, nor in a page that the browser keeps for its back button.
+  if (ended) return null;
   return (
     <NavigationProvider>
       {personal && <LiveStream />}

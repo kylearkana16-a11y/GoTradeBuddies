@@ -537,7 +537,7 @@ Built 2026-12-26. Migration `20261228000000_public_onboarding` applied the same 
 
 **Two switches, both closed.** Supabase refuses sign-ups (`enable_signup = false`), and the app needs `TRADEAXIS_REGISTRATION=open`. The app
 refuses to start open on a hosted project unless `APP_URL` is public, visitors' addresses come from a trusted proxy (Vercel or
-`TRADEAXIS_TRUSTED_PROXY=1`), and every legal text in `src/lib/consent.ts` is marked approved. All are drafts now. While closed, only
+`TRADEAXIS_TRUSTED_PROXY=1`), and every legal text in `src/lib/consent.ts` has an approved version in force. All are drafts now. While closed, only
 `TRADEAXIS_OWNER_ID` is accepted, as before.
 
 | Risk | What happens |
@@ -554,11 +554,17 @@ refuses to start open on a hosted project unless `APP_URL` is public, visitors' 
 - **Registration (P2L-AUTH-R):** the server checks name, address, password, repetition and each required consent in both steps
   (`src/lib/registration.ts`). After the code it creates the one workspace, writes the versioned consents and the name
   (`src/server/dal/registration.ts`) and ends the session; the user then signs in. If that saving fails, the consent page asks again before
-  anything opens. `/terms` and `/privacy` show the draft summaries and say that they are drafts.
+  anything opens. The full drafts are public pages that say that they are drafts (`docs/legal/README.md`).
 - **Sessions:** `app.user_sessions` keeps an id, the browser's name ("Chrome on Windows") and two times; no address. `app.session_ended` is asked
   in the same statement that sets the user, before any record is read.
+- **A session that is over (P2L-LEGAL-DRAFT-R):** pages fetched ahead and pages behind the back button open from the browser's memory without a request, so the guards on the
+  server never saw them. An open page now asks `/api/session` whenever another page is shown, when its tab comes back into view, and after a refused action or a broken live stream
+  (`src/state/session-guard.ts`). On a clear "no" it draws nothing and loads `/auth/ended`. A lost connection changes nothing. The guards on the server are unchanged and decide alone.
+  A page that nobody touches notices the end of its session only at the next of these moments; it holds what it already showed and gets nothing new.
 - **Consents:** one line per answer in `app.user_consents` with document, version and the database's time. The app can add lines, never change
-  or delete one. Terms, privacy and data processing are required before anything loads; MT5 synchronization is asked before the first
+  or delete one. Terms, Privacy Policy, Trading Disclaimer and data processing are required once a version is in force (`docs/legal/README.md`, "Draft and active
+  versions"). Then the consent page comes before anything loads, and `inWorkspace` refuses every workspace query of an account that skipped it; answering, the export and the
+  deletion of the account stay possible. MT5 synchronization is asked before the first
   connection, screenshots per account, marketing is optional. Withdrawing the MT5 consent disconnects every connector.
 - **Data collected:** names, username, country, time zone, currency and "how did you hear" are all optional. Date of birth is not asked, because
   nothing needs it. No device location is requested.

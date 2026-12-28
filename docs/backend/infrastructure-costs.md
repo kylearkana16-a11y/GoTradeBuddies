@@ -39,6 +39,9 @@ At 5,000 users and more: about $0.82 per active user and $0.46 per active accoun
 
 ## Future plans: 80 % Free, 14 % Essential, 6 % Pro
 
+**Out of date since roadmap Version 18 (2026-12-28):** a 14-day trial, no Free plan, and Essential $21, Advanced $49, Pro $109 (`docs/ROADMAP.md`). Every figure for plans on this page uses
+the earlier plans and prices. Calculate them again before a commercial decision.
+
 | Registered users | Before | After, with plans | Saved | Income after card fees | Gross margin (infrastructure only) |
 |---|---|---|---|---|---|
 | 100 | $165 | $67 | 59 % | $372 | 82 % |

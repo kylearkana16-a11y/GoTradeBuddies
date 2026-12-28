@@ -1,3 +1,5 @@
+import { isLegalPath } from "./legal";
+
 export const CODE_LENGTH = 6;
 export const MIN_PASSWORD = 12;
 /** Supabase accepts one message per address and minute. */
@@ -49,7 +51,7 @@ export function safeReturn(value: unknown): string | null {
 }
 
 export const isPublicPath = (path: string) =>
-  ["/login", "/login/code", "/forgot-password", "/register", "/terms", "/privacy", "/auth/callback", "/auth/recovery", "/auth/confirm"].includes(path);
+  ["/login", "/login/code", "/forgot-password", "/register", "/auth/callback", "/auth/recovery", "/auth/confirm"].includes(path) || isLegalPath(path);
 
 /** P2K.5: what an emailed link asks for, and the shape of its one-time token. */
 export const LINK_TYPES = ["signup", "recovery", "email"] as const;

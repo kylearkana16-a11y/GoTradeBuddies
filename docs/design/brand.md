@@ -56,8 +56,8 @@ amber, offline neutral, synchronizing blue, always with a word or sign beside th
 
 ## Sign-in layout
 
-One layout (`src/components/auth/auth-card.tsx`, `src/app/auth.css`) for sign-in, registration, verification, emailed codes, recovery, consent and
-the legal summaries.
+One layout (`src/components/auth/auth-card.tsx`, `src/app/auth.css`) for sign-in, registration, verification, emailed codes, recovery and
+consent. The legal documents have a reading layout of their own (`src/components/legal`, `src/app/legal.css`).
 
 - From 1024 px: two halves over the full height. Left the brand panel (`src/components/auth/brand-panel.tsx`), right the form, at most 420 px
   wide, with the theme switch in the upper right corner. The panel stays while forms change or scroll, and looks the same in both themes.

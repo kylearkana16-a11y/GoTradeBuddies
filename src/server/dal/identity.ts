@@ -1,9 +1,10 @@
 import "server-only";
-import { CONSENT_DOCUMENTS, CONSENTS, type ConsentDocument, type ConsentRecord, isGranted } from "@/lib/consent";
+import { CONSENT_DOCUMENTS, CONSENTS, type ConsentDocument, isGranted } from "@/lib/consent";
 import { Prisma } from "@/generated/prisma/client";
 import { type VerifiedClaims, withUser } from "@/server/db";
 import { readServerEnv } from "@/server/env";
 import { forgetDevices } from "@/server/live-shared";
+import { consentsOf } from "./consents";
 import { audit, type Db, inWorkspace, RecordError, sqlState } from "./core";
 import { purgeDeleting, reconcileFiles } from "./files";
 
@@ -30,19 +31,13 @@ export const endSessions = (viewer: VerifiedClaims, target: string | null, keep:
 
 // ---- Consent
 
-export async function consentsOf(db: Db, userId: string): Promise<ConsentRecord[]> {
-  const rows = await db.$queryRaw<{ document: string; version: string; granted: boolean; recorded_at: Date }[]>`
-    SELECT DISTINCT ON (document) document, version, granted, recorded_at FROM app.user_consents WHERE user_id = ${userId}::uuid ORDER BY document, recorded_at DESC, id`;
-  return rows.map((r) => ({ document: r.document as ConsentDocument, version: r.version, granted: r.granted, recordedAt: r.recorded_at.toISOString() }));
-}
-
 /** Adds one line; the database writes its time. Nothing is ever changed or removed. */
 export const recordConsent = (db: Db, userId: string, document: ConsentDocument, granted: boolean) =>
   db.$executeRaw`INSERT INTO app.user_consents (user_id, document, version, granted) VALUES (${userId}::uuid, ${document}, ${CONSENTS[document].version}, ${granted})`;
 
 /** The user's answers to these documents. An answer that did not change adds no line. A required document can only be accepted. */
 export function saveConsents(viewer: VerifiedClaims, answers: Partial<Record<ConsentDocument, boolean>>) {
-  return inWorkspace(viewer, async (db) => {
+  return inWorkspace({ ...viewer, anyConsent: true }, async (db) => {
     await db.$queryRaw`SELECT 1 FROM app.user_profiles WHERE id = ${viewer.sub}::uuid FOR UPDATE`;
     const known = await consentsOf(db, viewer.sub);
     for (const document of CONSENT_DOCUMENTS) {
@@ -82,7 +77,8 @@ const PAGE = 1_000;
  * The user's own records as one JSON document, piece by piece, so a large workspace never has to fit in memory. Amounts are written as the
  * database holds them, exactly. Saved images are listed by name; they open in the app.
  */
-export async function* exportData(viewer: VerifiedClaims & { email: string }): AsyncGenerator<string> {
+export async function* exportData(user: VerifiedClaims & { email: string }): AsyncGenerator<string> {
+  const viewer = { ...user, anyConsent: true };
   const head = await inWorkspace(viewer, async (db, workspaceId) => {
     const rows = await db.$queryRaw<{ profile: string; consents: string; sessions: string; workspace: string }[]>`
       SELECT (SELECT to_jsonb(p)::text FROM app.user_profiles p WHERE p.id = ${viewer.sub}::uuid) AS profile,
@@ -116,7 +112,8 @@ export async function* exportData(viewer: VerifiedClaims & { email: string }): A
  * file is removed through the Storage API; then `app.delete_account` removes the records, the profile and the sign-in account together, or
  * nothing. A file that cannot be removed yet stops the deletion, and it can be repeated.
  */
-export async function deleteAccount(viewer: VerifiedClaims): Promise<void> {
+export async function deleteAccount(user: VerifiedClaims): Promise<void> {
+  const viewer = { ...user, anyConsent: true };
   const workspaceId = await inWorkspace(viewer, async (db, id) => {
     await db.connectorDevice.updateMany({ where: { workspaceId: id, status: { not: "revoked" } }, data: { status: "revoked", tokenHash: null, pairingCodeHash: null, revokedAt: new Date() } });
     await db.accountConnection.updateMany({ where: { workspaceId: id }, data: { captureEnabled: false, captureEntry: false, captureExit: false } });

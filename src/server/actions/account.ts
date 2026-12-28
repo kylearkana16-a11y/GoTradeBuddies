@@ -58,7 +58,7 @@ export async function saveConsentsAction(answers: unknown) {
     const given: Partial<Record<ConsentDocument, boolean>> = {};
     for (const document of CONSENT_DOCUMENTS) if (typeof r[document] === "boolean") given[document] = r[document];
     // Withdrawing the MT5 consent stops every connector first, so nothing arrives after the answer is saved.
-    if (given.mt5_sync === false) await disconnectAll(viewer);
+    if (given.mt5_sync === false) await disconnectAll({ ...viewer, anyConsent: true });
     return identity.saveConsents(viewer, given);
   });
 }
