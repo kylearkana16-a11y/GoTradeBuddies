@@ -1517,7 +1517,7 @@ No migration, dependency, formula, official setting, deployment or approval chan
 
 ## P2L-LEGAL-DRAFT-R: disclaimer consent and sessions that are over (2026-12-28)
 
-Released with the owner's approval of 2026-12-29 (PR #69). Migration `20261231000000_disclaimer_consent` **applied 2026-12-29** (`operations.md`, "Disclaimer consent migration").
+Released with the owner's approval of 2026-12-29 (PR #69, `26e9293`), on localhost and Vercel; owner verification open. Migration `20261231000000_disclaimer_consent` **applied 2026-12-29** (`operations.md`, "Disclaimer consent migration").
 No package, formula, official setting or approval changed.
 
 - **Consent:** the Trading Disclaimer is a required document like the others. `draft` and `active` versions are apart, and only an active one is mandatory (`docs/legal/README.md`). A

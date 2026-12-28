@@ -402,7 +402,7 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
    `node scripts/legal-review.mjs`. A text says only what the app does. Never fill in the operator's legal name, a registration, licence, address or effective date, and never
    set a version `active`, without the owner. The operator is not confirmed and no business is registered.
    Consent versions (P2L-LEGAL-DRAFT-R): `draft` and `active` in `src/lib/consent.ts` are apart. Only `active` makes a document mandatory, and only the owner's approval sets it. The owner approved
-   `20261231000000_disclaimer_consent`; it is applied to the official project since 2026-12-29, so `DISCLAIMER_RECORDED` is true. That puts no text in force. Never delete an acknowledgment to roll it back.
+   `20261231000000_disclaimer_consent`; it is applied to the official project since 2026-12-29 (released with PR #69), so `DISCLAIMER_RECORDED` is true. That puts no text in force. Never delete an acknowledgment to roll it back.
    `TRADEAXIS_REHEARSE_POLICIES` belongs to local tests only.
 6. Safeguards: no automatic production deployment, unapproved paid service, unauthorized database migration, destructive operation, financial formula change without
    review, public registration before the launch gates pass, or commercial feature without the owner's approval. A migration and a deployment are approved separately.
