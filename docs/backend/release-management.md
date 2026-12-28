@@ -76,7 +76,7 @@ Migration, merge and deployment approved by the owner on 2026-12-29 (PR #69), wi
 
 ### Batch 4: legal finalization (P2L-LEGAL-FINALIZATION)
 
-Not approved. Waits for the owner's review on localhost, then pull request and CI.
+Review, merge and deployment of `918225a` approved by the owner on 2026-12-29 (PR #71), with registration closed and every text a draft. Result: "Release log".
 
 | Item | State on 2026-12-29 |
 | --- | --- |
@@ -84,9 +84,26 @@ Not approved. Waits for the owner's review on localhost, then pull request and C
 | Bug fixes | The deletion window no longer says that backups expire on a schedule |
 | Database changes | None |
 | Environment configuration | None |
-| Test results | Local, 2026-12-29: unit tests 598, consent and account database tests 18, registration, consent and legal browser tests 30 (bot check, legal pages and accounts in separate runs; earlier runs failed on time limits of the overloaded PC), build and type check. **Not run locally:** the sign-in suite with registration closed (`tests/auth`) and the other database tests; CI runs them on the pull request |
+| Test results | Local, 2026-12-29: unit tests 598, consent and account database tests 18, registration, consent and legal browser tests 30 (bot check, legal pages and accounts in separate runs; earlier runs failed on time limits of the overloaded PC), build and type check. The sign-in suite with registration closed and the other database tests ran in CI on the pull request: all 10 checks passed |
 | Security findings | None from this change |
 | Rollback instructions | Promote the previous deployment (`26e9293`). No data depends on this release |
+
+| Kind | State on 2026-12-29 |
+| --- | --- |
+| Completed development | Everything under "Feature changes" and "Bug fixes" above, tested and released |
+| Owner acceptance | **Pending.** List below |
+| Outstanding launch gates | All ten items of `launch-readiness.md`, "Consolidated launch checklist". This release closes none of them |
+
+Owner acceptance, signed in on https://gotradebuddies.vercel.app:
+
+1. Sign in and out. After signing out, the Back button shows no record.
+2. Overview, Accounts, Finances, Calendar, Journal and Reports show the same figures as on localhost.
+3. Settings, Privacy and data: every legal document opens and is marked as a draft. "Download my data" gives a file. "Delete my account" opens a window that asks for the password and the text; **close it**.
+4. Light and dark theme, on the computer and on a phone.
+5. The connector goes on synchronizing: the time of the last synchronization moves.
+6. Read the new drafts of the Terms and the Privacy Policy. Accepting this release does not approve them.
+
+The consent page appears only to somebody who has not accepted a version in force. None is in force, so the owner does not see it; CI tests it with synthetic users.
 
 ### Template for later batches
 
@@ -188,4 +205,5 @@ Mandatory consent stays separate from the optional permissions for marketing and
 | 2026-12-27 | `114a139`, then `882dc56` (PR #66) | First real application, registration closed; then GoTradeBuddies emails and clearer answers after a request | Live |
 | 2026-12-28 | `85c50da` (PR #67) | GoTradeBuddies brand, sign-in layout with the TAKI artwork, registration form with emailed code. Deployed before its merge; merged the same day as `46bd93f` with the same files | Live, replaced |
 | 2026-12-28 | Merge commit of P2L-AUTH-R2 | Layered sign-in panel with the transparent TAKI; email templates synchronized. The commit is in the deployment's own data (`vercel list gotradebuddies --prod --format json`, meta `gitCommitSha`) | Live as `b34737b`, replaced |
-| 2026-12-29 | `26e9293` (PR #69) | Draft legal pages, Trading Disclaimer acknowledgment with its migration, draft and active versions apart, ended sessions leave open pages. Registration closed | Live. Visitor-side checks passed on localhost (45) and on the public address (46), connector answers unchanged. Signed-in checks passed in CI only; on the public address they wait for the owner. Rollback target: `b34737b` |
+| 2026-12-29 | `26e9293` (PR #69) | Draft legal pages, Trading Disclaimer acknowledgment with its migration, draft and active versions apart, ended sessions leave open pages. Registration closed | Live. Visitor-side checks passed on localhost (45) and on the public address (46), connector answers unchanged. Signed-in checks passed in CI only; on the public address they wait for the owner. Rollback target: `b34737b`. Replaced by `26f4eaa` |
+| 2026-12-29 | `26f4eaa` (PR #71) | Legal finalization: export and deletion on the consent page, version register, new drafts of Terms and Privacy Policy, brand never accepted as legal operator. No migration. Registration closed | Live. CI: 10 of 10 checks. Visitor-side checks passed on localhost (45 and 15) and on the public address (46 and 15), connector answers unchanged, no user, trading or financial record changed. Signed-in checks passed in CI only; on the public address they wait for the owner. Rollback target: `26e9293` |
