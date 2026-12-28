@@ -160,3 +160,6 @@ Mandatory consent stays separate from the optional permissions for marketing and
 | Date | Commit | Content | Result |
 | --- | --- | --- | --- |
 | 2026-12-27 | `114a139` | Demo with synthetic data, behind the Vercel login. Not a release: no real data, no environment variables | Reachable only with a Vercel login; `gotradebuddies.vercel.app` answers 404 |
+| 2026-12-27 | `114a139`, then `882dc56` (PR #66) | First real application, registration closed; then GoTradeBuddies emails and clearer answers after a request | Live |
+| 2026-12-28 | `85c50da` (PR #67) | GoTradeBuddies brand, sign-in layout with the TAKI artwork, registration form with emailed code. Deployed before its merge; merged the same day as `46bd93f` with the same files | Live, replaced |
+| 2026-12-28 | Merge commit of P2L-AUTH-R2 | Layered sign-in panel with the transparent TAKI; email templates synchronized. The commit is in the deployment's own data (`vercel list gotradebuddies --prod --format json`, meta `gitCommitSha`) | Deployed after the merge |

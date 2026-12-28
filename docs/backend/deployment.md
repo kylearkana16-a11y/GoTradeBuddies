@@ -124,6 +124,16 @@ Full matrix with severity, evidence and the order of work (P2K.10): `launch-read
 10. Verify MT5 synchronization and workspace isolation in production, using two separate users.
 11. Run the production acceptance test, then the owner accepts it.
 
+### What still keeps registration closed (2026-12-28)
+
+Built and tested locally: the form, the emailed code, consents, workspace, bot check. Missing, in this order:
+
+1. Legal texts: qualified review, the owner's approval, the operator's name, email address and country, then `approved` and a new version in
+   `src/lib/consent.ts` for `terms`, `privacy`, `processing`, `mt5_sync` and `screenshots`. The app refuses to start with registration open before that.
+2. Receipt of an email in a real mailbox, confirmed by the person who opens it, and one to an address outside the Supabase organization.
+3. The owner's decision on the Vercel plan (Hobby is for personal, non-commercial use) and on the hourly email limit.
+4. Then the switches: `enable_signup` for the official project, `TRADEAXIS_REGISTRATION=open` in Vercel, a new deployment, and step 9 to 11 above.
+
 ## Open questions for the owner before P2L (no purchase without approval)
 
 - **Vercel plan:** Vercel's Hobby plan is for personal, non-commercial use. A public multi-user app may need Pro. Check the terms that

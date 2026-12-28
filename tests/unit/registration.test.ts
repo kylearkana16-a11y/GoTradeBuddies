@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { describe, expect, test } from "vitest";
 import { readRegistration, splitName } from "@/lib/registration";
@@ -47,7 +48,14 @@ describe("branding", () => {
     }
   });
   test("the tab icon, the touch icon and the prepared images are there", () => {
-    for (const file of ["src/app/icon.png", "src/app/apple-icon.png", ...["icon-light", "icon-dark", "wordmark", "logo-light", "logo-dark", "auth-artwork", "taki-poster"].map((n) => `src/assets/brand/${n}.webp`)]) expect(existsSync(file), file).toBe(true);
+    for (const file of ["src/app/icon.png", "src/app/apple-icon.png", ...["icon-light", "icon-dark", "wordmark", "logo-light", "logo-dark", "logo-clear", "taki-mascot", "taki-poster"].map((n) => `src/assets/brand/${n}.webp`)]) expect(existsSync(file), file).toBe(true);
     expect(existsSync("src/app/icon.svg")).toBe(false);
+  });
+  test("the owner's original of TAKI is unchanged, and the cutout made from it is transparent", () => {
+    const original = readFileSync("public/Images/TAKI, your personal trading buddy.png");
+    expect(createHash("sha256").update(original).digest("hex")).toBe("66b622af7aa8eeb6473faa5e3a2f8e7686ff6e282c0b8356cea1f794b21fa47d");
+    const cutout = readFileSync("src/assets/brand/taki-mascot.webp");
+    // Extended WebP header: the alpha flag, then width and height minus one.
+    expect([cutout.toString("latin1", 12, 16), cutout[20] & 0x10, cutout.readUIntLE(24, 3) + 1, cutout.readUIntLE(27, 3) + 1]).toEqual(["VP8X", 0x10, 1134, 1024]);
   });
 });

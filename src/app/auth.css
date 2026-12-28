@@ -1,4 +1,4 @@
-/* Sign-in pages: the approved TAKI artwork beside the form. Rules: docs/design/brand.md, "Sign-in layout". */
+/* Sign-in pages: the brand panel with TAKI beside the form. Rules: docs/design/brand.md, "Sign-in layout". */
 .auth-layout {
   min-height: 100dvh;
   background: var(--canvas);
@@ -45,24 +45,135 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
-  /* Stays where it is while a long form scrolls. Where the screen is taller than the artwork, the colours at its
-     own upper and lower edge continue. TAKI ends where the artwork ends. */
+  /* Fills its half at any screen ratio and stays where it is while a long form scrolls. Everything inside is sized from the panel itself
+     (cqw, cqh). It lies above the form's half, so TAKI's hand can cross the divider, and takes no pointer, so nothing under it is blocked. */
   .auth-art {
+    --reach: clamp(-10px, (100vw - 1100px) * .17, 64px);
     position: sticky;
     top: 0;
+    z-index: 1;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    flex-direction: column;
     height: 100dvh;
+    min-width: 0;
+    container-type: size;
+    pointer-events: none;
+    user-select: none;
+    color: #08255f;
     background:
-      linear-gradient(to right, #f6fafe, #f8fafd 25%, #f9fbfe 50%, #f0f7fd 76%, #e6f5fe) top / 100% 50% no-repeat,
-      linear-gradient(to right, #ebf5fe, #f1f8fe 25%, #e6f1fd 80%, #dfeefd) bottom / 100% 50% no-repeat;
+      radial-gradient(90% 60% at 100% 78%, #d3e9fd, transparent),
+      radial-gradient(70% 45% at 0% 52%, #dceefe, transparent),
+      linear-gradient(165deg, #fff 12%, #f3f9ff 48%, #e3f1fe);
   }
-  .auth-art img {
+  .auth-art::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(#5aa9ee24 1px, transparent 1px) 0 0 / 100% 32px,
+      linear-gradient(90deg, #5aa9ee24 1px, transparent 1px) 0 0 / 32px 100%;
+    mask: linear-gradient(transparent 18%, #000 42%, transparent 82%);
+  }
+  .auth-chart {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
+    fill: #a9d3f8;
+  }
+  .auth-chart path {
+    fill: none;
+    stroke: #a9d3f8;
+    stroke-width: 2;
+  }
+  .auth-chart circle {
+    fill: #fff;
+    stroke: #8cc4f5;
+    stroke-width: 2.5;
+  }
+  .auth-letters {
+    position: absolute;
+    top: 3.5cqh;
+    right: 2cqw;
+    /* The slant of the last letter leaves its box, and only the box is painted. */
+    padding-right: .14em;
+    font-size: min(24cqw, 21cqh);
+    font-style: italic;
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -.03em;
+    color: transparent;
+    background: linear-gradient(#c4e2fc, #e6f3fe);
+    background-clip: text;
+    opacity: .75;
+  }
+  .auth-copy {
+    position: relative;
+    padding: min(3.6cqh, 40px) 5cqw 0;
+  }
+  .auth-logo {
+    width: clamp(170px, 34cqw, 400px);
+    height: auto;
+  }
+  .auth-headline {
+    margin: min(2.4cqh, 32px) 0 0;
+    font-size: clamp(26px, min(7cqw, 6.6cqh), 100px);
+    font-weight: 800;
+    line-height: 1.06;
+    letter-spacing: -.035em;
+  }
+  .auth-headline span {
+    display: block;
+  }
+  .auth-headline span + span {
+    color: #005bff;
+  }
+  .auth-tagline {
+    margin: min(1.4cqh, 16px) 0 0;
+    font-size: clamp(14px, min(2.9cqw, 2.8cqh), 38px);
+    font-weight: 600;
+    letter-spacing: -.01em;
+    color: #101c2c;
+  }
+  /* What the text leaves. TAKI stands on the lower edge, as large as fits, with the phone hand over the divider. */
+  .auth-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+  .auth-taki {
+    position: absolute;
+    right: calc(var(--reach) * -1);
+    bottom: 0;
+    width: min(100% + var(--reach) - 8px, 1320px);
+    max-width: none;
+    height: 107%;
     object-fit: contain;
-    object-position: center;
+    object-position: right bottom;
+  }
+  /* A tablet held upright gives a very tall half: larger text, and the letters behind TAKI instead of an empty middle. */
+  @container (aspect-ratio < .56) {
+    .auth-copy {
+      padding-top: 8cqh;
+    }
+    .auth-logo {
+      width: 52cqw;
+    }
+    .auth-headline {
+      font-size: 11.5cqw;
+    }
+    .auth-tagline {
+      font-size: 4.6cqw;
+    }
+    .auth-letters {
+      top: auto;
+      bottom: 82cqw;
+      font-size: 37cqw;
+    }
+    .auth-chart {
+      top: 22cqh;
+      height: 60cqh;
+    }
   }
   .auth-panel {
     padding: 24px 32px;

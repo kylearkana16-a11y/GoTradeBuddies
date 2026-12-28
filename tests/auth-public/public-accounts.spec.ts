@@ -231,34 +231,125 @@ test("the documents behind the sign-in pages are open to visitors and say that t
   }
 });
 
-test("the sign-in layout fits every screen, with the artwork whole on wide ones", async ({ browser }) => {
+/** Every control of the page that is on screen, and whether a click at its middle reaches it. */
+const blocked = (page: Page) =>
+  page.evaluate(() => {
+    const controls = [...document.querySelectorAll<HTMLElement>(".auth-panel :is(a, button, input, label)")].filter((e) => e.getClientRects().length);
+    return controls.flatMap((e) => {
+      e.scrollIntoView({ block: "center", behavior: "instant" });
+      const r = e.getClientRects()[0];
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+      return hit && (e.contains(hit) || hit.contains(e) || hit.closest("label")?.contains(e)) && !hit.closest(".auth-art") ? [] : [e.outerHTML.slice(0, 90)];
+    });
+  });
+
+test("the sign-in layout fits every screen, with TAKI whole on wide ones and never over the form", async ({ browser }) => {
+  test.setTimeout(240_000);
   const context = await browser.newContext();
   contexts.push(context);
   const page = await context.newPage();
-  for (const [width, height] of [[1920, 1080], [1440, 900], [1366, 768], [1024, 768], [768, 1024], [390, 844], [360, 800]]) {
+  // The last three are 1920x1080 at 80%, 125% and 150% zoom.
+  for (const [width, height] of [[1920, 1080], [1600, 900], [1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844], [360, 800], [2400, 1350], [1536, 864], [1024, 576]]) {
     await page.setViewportSize({ width, height });
     for (const path of ["/login", "/register", "/forgot-password", "/login/code"]) {
       await open(page, path);
       const at = `${path} ${width}x${height}`;
       expect(await page.evaluate(() => document.documentElement.scrollWidth), at).toBeLessThanOrEqual(width);
-      const art = page.locator(".auth-art img");
+      const taki = page.locator(".auth-taki");
       const wide = width >= 1024;
-      await expect(art, at).toBeVisible({ visible: wide });
+      await expect(taki, at).toBeVisible({ visible: wide });
       await expect(page.locator(".auth-top .brand-wordmark"), at).toBeVisible({ visible: !wide });
       await expect(page.getByRole("radio", { name: "Light mode" }), at).toBeInViewport();
       if (wide) {
-        await expect.poll(() => art.evaluate((i: HTMLImageElement) => i.naturalWidth), at).toBe(1182);
-        expect(await art.evaluate((i) => getComputedStyle(i).objectFit), at).toBe("contain");
-        const box = (await art.boundingBox())!;
-        expect(Math.abs(box.width - width / 2), at).toBeLessThanOrEqual(10);
-        expect(box.height, at).toBeLessThanOrEqual(height);
+        await expect.poll(() => taki.evaluate((i: HTMLImageElement) => i.naturalWidth), at).toBe(1134);
+        expect(await taki.evaluate((i) => getComputedStyle(i).objectFit), at).toBe("contain");
+        // The picture inside its box: anchored to the lower right corner, never cropped, below the headline's text and off the form.
+        const { panel, art, copy, form, viewport } = await page.evaluate(() => {
+          const box = (q: string) => document.querySelector(q)!.getBoundingClientRect().toJSON() as DOMRect;
+          const img = document.querySelector<HTMLImageElement>(".auth-taki")!;
+          const b = img.getBoundingClientRect();
+          const scale = Math.min(b.width / img.naturalWidth, b.height / img.naturalHeight);
+          return {
+            panel: box(".auth-art"), copy: box(".auth-tagline"), form: box(".auth-content"), viewport: document.documentElement.clientWidth,
+            art: { left: b.right - img.naturalWidth * scale, right: b.right, top: b.bottom - img.naturalHeight * scale, bottom: b.bottom, height: img.naturalHeight * scale },
+          };
+        });
+        expect(Math.abs(panel.width - viewport / 2), at).toBeLessThanOrEqual(1);
+        expect(Math.abs(panel.height - height), at).toBeLessThanOrEqual(1);
+        expect(art.left, at).toBeGreaterThanOrEqual(0);
+        expect(Math.abs(art.bottom - height), at).toBeLessThanOrEqual(1);
+        // Only the tip of the right ear (the upper 7% of the picture) may stand beside the tagline.
+        expect(art.top + art.height * 0.07, at).toBeGreaterThanOrEqual(copy.bottom - 1);
+        expect(art.right, at).toBeLessThan(form.left);
+        const reach = art.right - panel.right;
+        if (width >= 1366) expect(reach, at).toBeGreaterThanOrEqual(40);
+        expect(reach, at).toBeLessThanOrEqual(70);
       }
+      expect(await blocked(page), at).toEqual([]);
       const submit = page.locator("button[type=submit]").first();
       await submit.scrollIntoViewIfNeeded();
       // Whole, but for the fraction of a pixel a scroll position may round away.
       await expect(submit, at).toBeInViewport({ ratio: 0.98 });
     }
   }
+});
+
+test("logo, headline and TAKI are separate layers that look the same in both themes and stay while the forms change", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  contexts.push(context);
+  const page = await context.newPage();
+  await open(page, "/login");
+  const panel = page.locator(".auth-art");
+  await expect(panel.getByRole("img", { name: "GoTradeBuddies", exact: true })).toBeVisible();
+  await expect(panel.locator(".auth-headline")).toHaveText("Your personal trading buddy.");
+  await expect(panel.getByText("Track. Understand. Improve.")).toBeVisible();
+  expect(await panel.locator(".auth-headline span").last().evaluate((e) => getComputedStyle(e).color)).toBe("rgb(0, 91, 255)");
+  // The four corners of the mascot picture are clear: no rectangle around it.
+  const corners = await panel.locator(".auth-taki").evaluate(async (img: HTMLImageElement) => {
+    await img.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: img.naturalWidth, height: img.naturalHeight });
+    const paint = canvas.getContext("2d")!;
+    paint.drawImage(img, 0, 0);
+    const alpha = (x: number, y: number) => paint.getImageData(x, y, 1, 1).data[3];
+    // Then the visor, the white forehead and the white belly, which must be solid.
+    return [alpha(2, 2), alpha(1131, 2), alpha(2, 1021), alpha(1131, 1021), alpha(650, 450), alpha(600, 330), alpha(620, 980)];
+  });
+  expect(corners).toEqual([0, 0, 0, 0, 255, 255, 255]);
+  const settled = () => panel.evaluate(async (e) => { await Promise.all(e.getAnimations({ subtree: true }).map((a) => a.finished)); });
+  await settled();
+  // Clear of the divider: beyond it TAKI's hand lies on the form's half, whose colour does change.
+  const clip = { x: 0, y: 0, width: 640, height: 900 };
+  const dark = await page.screenshot({ clip });
+  await panel.evaluate((e) => { (e as HTMLElement).dataset.same = "yes"; });
+  await page.getByLabel("Email address").fill("ana@example.com");
+  await page.getByLabel("Password", { exact: true }).fill("not saved anywhere");
+  await page.getByRole("radio", { name: "Light mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await expect(page.getByLabel("Email address")).toHaveValue("ana@example.com");
+  await expect(page.getByLabel("Password", { exact: true })).toHaveValue("not saved anywhere");
+  await page.waitForTimeout(400);
+  expect((await page.screenshot({ clip })).equals(dark)).toBe(true);
+  // Another page of the group changes only the right half: the same panel, and TAKI does not enter again.
+  await page.getByRole("link", { name: "Forgot password?" }).click();
+  await expect(page).toHaveURL("/forgot-password");
+  await expect(panel).toHaveAttribute("data-same", "yes");
+  expect(await panel.evaluate((e) => e.getAnimations({ subtree: true }).length)).toBe(0);
+});
+
+test("reduced motion shows the sign-in page without any movement, and a phone never fetches TAKI", async ({ browser }) => {
+  const still = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  contexts.push(still, phone);
+  const page = await still.newPage();
+  await page.goto("/login");
+  await expect(page.locator(".auth-taki")).toBeVisible();
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  const small = await phone.newPage();
+  const fetched: string[] = [];
+  small.on("request", (r) => fetched.push(r.url()));
+  await open(small, "/login");
+  await small.waitForLoadState("networkidle");
+  expect(fetched.filter((u) => u.includes("taki-mascot"))).toEqual([]);
 });
 
 test("nothing opens before the required documents are accepted, each on its own", async () => {
