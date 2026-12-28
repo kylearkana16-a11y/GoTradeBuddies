@@ -1,0 +1,68 @@
+{
+  "terms": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "4397ec88c2acf88c5b8370e17b0ac71c7d887e3920a0af59488566ef71a33a8e",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    },
+    {
+      "version": "draft-2026-12-29",
+      "sha256": "d906ee3b24cec83acf5dffea4dd634cb67e9d3824151530b4e2ca92188da60cf",
+      "text": "src/lib/legal-texts.ts in the commit that adds this line"
+    }
+  ],
+  "privacy": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "741345f6cd8ec83f21d35ce04dd1669d4886d98127ff494ee4965eb49251232d",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    },
+    {
+      "version": "draft-2026-12-29",
+      "sha256": "6b8b9bf9f08ce44e6b9bcf982ed5095c065c97c5a8efff4bc675ca6fa4e9c7c3",
+      "text": "src/lib/legal-texts.ts in the commit that adds this line"
+    }
+  ],
+  "disclaimer": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "a9e30807f5936d3c2dbfb3282013b0556d400566e52eefbb542c2f4d556caa73",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    }
+  ],
+  "connector": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "e4a4c0e254be28b3a1beb7f0ac9d624388da798e8c3ed8dddfacf994fdc17d61",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    }
+  ],
+  "acceptable-use": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "e8a69667d42ee108cefca2cb102d09a44aee29095871b3ae4e93c72ba3b6fe95",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    }
+  ],
+  "cookies": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "34de1f30270465b53a7261a17888ccc7a0de602dff1c5408db32d2f54eea80ab",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    }
+  ],
+  "retention": [
+    {
+      "version": "draft-2026-12-28",
+      "sha256": "713b66aa2bf625d6b58b1ded8ac9dec13928450b00833a9c4de90f902ad79ce0",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    }
+  ],
+  "subscription": [
+    {
+      "version": "draft-2026-12-29",
+      "sha256": "b61b6fd9e6401fb68aa6df1c54f9ab3248d4cf4476ba1a2363ea024a22d21144",
+      "text": "src/lib/legal-texts.ts in commit 26e9293"
+    }
+  ]
+}

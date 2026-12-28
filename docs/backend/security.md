@@ -83,6 +83,25 @@ files with LF line endings (`git -c core.autocrlf=false archive`): a Windows che
 
 An accepted message is not a received one. Only somebody who opens the mailbox can confirm receipt.
 
+### Mailbox check (P2L-LEGAL-FINALIZATION, 2026-12-29)
+
+State, read without showing an address: the last reset message was accepted on 2026-12-28 05:08 UTC, was never used and has expired. So SMTP accepts messages, and
+**nothing proves that one arrived**. No further message was sent: a link lasts one hour, and a new one makes the earlier one invalid, so it helps only with somebody at the mailbox.
+
+The owner, with the mailbox open:
+
+1. Supabase, Authentication > SMTP: sender name `GoTradeBuddies`, sender address = the Gmail account whose app password is used. Is it the same Gmail address as the account's own? Then look in
+   "Sent" and "All mail" as well: Gmail may not show a message to oneself in the inbox.
+2. https://gotradebuddies.vercel.app/forgot-password, the account's address, once. Note the time, the folder (inbox, spam, all mail) and the sender shown.
+3. Within the hour: open the newest message, press its button, choose a password, sign in.
+4. Wait a minute. `/login/code`: ask for a code, enter a wrong one first, then the right one.
+5. Nothing after ten minutes: look for a returned message in the sending Gmail account, then the table above.
+
+Only step 3 and step 4 together count as confirmed. Registration email can be tested only after registration opens on a test stack or with approved texts.
+
+Tested on the disposable local stack: codes and links that are wrong, expired, replaced by a newer message or already used are refused, for registration, sign-in and password reset
+(`tests/auth-public/public-accounts.spec.ts`, `tests/auth/auth.spec.ts`).
+
 ### Email capacity and cost
 
 | | Now | Later |

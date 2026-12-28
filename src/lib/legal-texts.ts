@@ -1,5 +1,5 @@
 import type { LegalId } from "./legal";
-import { OPERATOR } from "./legal";
+import { OPERATOR, operatorConfirmed } from "./legal";
 
 /**
  * P2L-LEGAL-DRAFT: the full draft texts. They describe what the code does today; a change to what is collected, kept or shared changes the text and
@@ -8,8 +8,8 @@ import { OPERATOR } from "./legal";
 export type LegalBlock = string | { list: string[] } | { head: string[]; rows: string[][] };
 export interface LegalSection { heading: string; body: LegalBlock[]; review?: string[] }
 
-export const OPERATOR_PENDING = "The legal name of the operator is not confirmed yet. It will be stated here before this document takes effect.";
-const operator = OPERATOR.legalName ? `The operator is ${OPERATOR.legalName}, ${OPERATOR.country}.` : `The platform is operated from the ${OPERATOR.country}. ${OPERATOR_PENDING}`;
+export const OPERATOR_PENDING = `${OPERATOR.platform} is a brand. Its operator uses the provisional name ${OPERATOR.provisionalName}, which is neither a person nor a registered business. A business registration is pending. The legal name of the individual or registered business that operates the platform is not confirmed yet. It will be stated here before this document takes effect.`;
+const operator = operatorConfirmed() ? `The operator is ${OPERATOR.legalName}, ${OPERATOR.country}.` : `The platform is operated from the ${OPERATOR.country}. ${OPERATOR_PENDING}`;
 const { email } = OPERATOR;
 
 export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
@@ -67,6 +67,7 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
       body: [
         "The service is being tested and is free of charge. Usage limits apply. Functions can change, stop working or be removed, and the service can be interrupted for maintenance or for reasons outside our control. We do not promise a certain availability.",
         "Keep your own copies of records you cannot do without. You will not be charged without your separate, explicit agreement.",
+        "Free testing is not a permanent free plan. If paid plans are introduced later, a trial of 14 days is planned and no permanent free plan. The Future Subscription Terms describe these plans, which are not decided.",
       ],
       review: ["Which notice should apply before the test or the service ends?"],
     },
@@ -92,7 +93,7 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
     },
     {
       heading: "Changes to these terms",
-      body: ["Every version has an identifier. If a change matters to your rights or duties, the app shows you the new version and asks for your agreement again before you continue. You may refuse, export your records and delete your account."],
+      body: ["Every version has an identifier. If a change matters to your rights or duties, the app shows you the new version and asks for your agreement again before you continue. If you refuse, your workspace stays closed, and the same page lets you download your records and delete your account."],
       review: ["How long before it applies must a material change be announced?"],
     },
     {
@@ -179,8 +180,8 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
     },
     {
       heading: "Processing in other countries",
-      body: [`Records and files are stored in Ireland, and the application runs there. The providers named above may process data in other countries as well, including the United States. If you live in the ${OPERATOR.country} or elsewhere outside Ireland, your data is therefore transferred abroad. The operator remains responsible for it.`],
-      review: ["Which safeguards are needed for the transfer, and does the GDPR apply because data is stored in the EU or because EU residents may register?", "Where are encrypted backups located, and must that be stated?"],
+      body: [`Records and files are stored in Ireland, and the application runs there. The providers named above may process data in other countries as well, including the United States. If you live in the ${OPERATOR.country} or elsewhere outside Ireland, your data is therefore transferred abroad. The operator remains responsible for it.`, "Encrypted backup copies are kept apart from the main database: in a second storage project at Supabase and on a computer of the operator."],
+      review: ["Which safeguards are needed for the transfer, and does the GDPR apply because data is stored in the EU or because EU residents may register?", "Is the description of the backup locations sufficient?"],
     },
     {
       heading: "How long we keep it",
@@ -214,7 +215,7 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
     },
     {
       heading: "Changes to this policy",
-      body: ["Every version has an identifier. If a change matters, the app shows you the new version before you continue."],
+      body: ["Every version has an identifier. If a change matters, the app shows you the new version before you continue. If you refuse it, the same page lets you download your records and delete your account."],
     },
     { heading: "Contact and complaints", body: [`Write to ${email}. You can also complain to the National Privacy Commission of the Philippines, privacy.gov.ph, or to the authority of the country where you live.`] },
   ],

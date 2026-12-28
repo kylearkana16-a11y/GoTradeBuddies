@@ -74,6 +74,20 @@ Migration, merge and deployment approved by the owner on 2026-12-29 (PR #69), wi
 | Drafts on the public address | Visible, marked as drafts and kept out of search engines |
 | Rollback instructions | Promote the previous deployment (`b34737b`). The migration stays: it is compatible |
 
+### Batch 4: legal finalization (P2L-LEGAL-FINALIZATION)
+
+Not approved. Waits for the owner's review on localhost, then pull request and CI.
+
+| Item | State on 2026-12-29 |
+| --- | --- |
+| Feature changes | Export and account deletion on the consent page, changed documents named there, version of the last answer in Settings, new drafts of Terms and Privacy Policy, version register |
+| Bug fixes | The deletion window no longer says that backups expire on a schedule |
+| Database changes | None |
+| Environment configuration | None |
+| Test results | Local, 2026-12-29: unit tests 598, consent and account database tests 18, registration, consent and legal browser tests 30 (bot check, legal pages and accounts in separate runs; earlier runs failed on time limits of the overloaded PC), build and type check. **Not run locally:** the sign-in suite with registration closed (`tests/auth`) and the other database tests; CI runs them on the pull request |
+| Security findings | None from this change |
+| Rollback instructions | Promote the previous deployment (`26e9293`). No data depends on this release |
+
 ### Template for later batches
 
 | Item | Entry |

@@ -22,26 +22,27 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <tr><td>Current website</td><td><a href="https://gotradebuddies.vercel.app">https://gotradebuddies.vercel.app</a></td></tr>
 <tr><td>Contact</td><td>gotradebuddieshelp@gmail.com</td></tr>
 <tr><td>Country</td><td>Philippines</td></tr>
-<tr><td>Operator details</td><td>Provisional. Given by the owner on 2026-12-28 and not a legal identity</td></tr>
-<tr><td>Legal operator</td><td>NOT CONFIRMED: an individual or a registered business</td></tr>
+<tr><td>Operator name given by the owner</td><td>&quot;Gotradebuddies&quot; (2026-12-29). Provisional: the brand again, not a person and not a registered business</td></tr>
+<tr><td>Legal operator</td><td>NOT CONFIRMED: the name of an individual or of a registered business. The app does not accept the brand as this name</td></tr>
 <tr><td>Business registration</td><td>PENDING. The project is not registered as a business today</td></tr>
 <tr><td>Financial licence</td><td>None, and none is claimed</td></tr>
 <tr><td>Public registration</td><td>Closed</td></tr>
 <tr><td>Billing</td><td>Not built, not active</td></tr>
 <tr><td>Email delivery to real mailboxes</td><td>Not verified</td></tr></tbody></table></div></section>
 <section id="decisions"><h2>Unresolved business information and decisions</h2>
-<div class="wide"><table><thead><tr><th scope="col">Decision</th><th scope="col">Who</th><th scope="col">Why it matters</th></tr></thead><tbody><tr><td>Legal name and form of the operator</td><td>Owner</td><td>No document can take effect without it</td></tr>
+<div class="wide"><table><thead><tr><th scope="col">Decision</th><th scope="col">Who</th><th scope="col">Why it matters</th></tr></thead><tbody><tr><td>Legal name and form of the operator</td><td>Owner</td><td>No document can take effect without it. &quot;Gotradebuddies&quot; is the brand, not a legal name</td></tr>
+<tr><td>Registration of the business (DTI for a sole proprietorship, SEC for a corporation), local permits and tax registration</td><td>Owner, reviewer</td><td>Pending. What is needed before free public testing, and what before the first sale</td></tr>
 <tr><td>Address and telephone number for publication</td><td>Owner, reviewer</td><td>Probably needed before a fee is charged</td></tr>
 <tr><td>Person accountable for data protection</td><td>Owner</td><td>Required to be named on request</td></tr>
 <tr><td>Whether the separate data processing agreement stays mandatory</td><td>Reviewer, owner</td><td>It stays as it is until the review decides whether it is needed beside the Terms and the Privacy Policy</td></tr>
-<tr><td>Export and deletion for someone who refuses a new version</td><td>Owner, reviewer</td><td>The drafts promise both. The server allows both, but the consent page has no button for them yet</td></tr>
 <tr><td>Minimum age and countries served</td><td>Owner, reviewer</td><td>The drafts propose 18 and name no country</td></tr>
 <tr><td>Period for which backups are kept</td><td>Owner, reviewer</td><td>The Privacy Policy has to state it</td></tr>
 <tr><td>Agreements with Supabase, Vercel, Google and Cloudflare</td><td>Owner</td><td>Responsibility for processors</td></tr>
 <tr><td>Hosting plan</td><td>Owner</td><td>The present Vercel plan is for personal, non-commercial use</td></tr>
 <tr><td>Ownership of name, logo and TAKI</td><td>Owner, reviewer</td><td>Basis of the intellectual property section</td></tr>
 <tr><td>Refund policy, prices with taxes, payment provider</td><td>Owner, reviewer</td><td>Before any sale, not before free testing</td></tr>
-<tr><td>Real delivery of account emails</td><td>Owner</td><td>Users could not confirm an address or reset a password otherwise</td></tr></tbody></table></div></section>
+<tr><td>Real delivery of account emails</td><td>Owner</td><td>Users could not confirm an address or reset a password otherwise. No message has been confirmed in a mailbox yet</td></tr>
+<tr><td>Trial of 14 days, no permanent free plan</td><td>Reviewer</td><td>Decided by the owner as a plan (2026-12-28). Whether the wording for free testing and the later trial is clear enough</td></tr></tbody></table></div></section>
 <section id="consents"><h2>Proposed consent requirements</h2>
 <div class="wide"><table><thead><tr><th scope="col">Document</th><th scope="col">Kind</th><th scope="col">State</th></tr></thead><tbody><tr><td>Terms of Service</td><td>Mandatory</td><td>Built. Own box, checked by the server, stored with version and time</td></tr>
 <tr><td>Privacy Policy</td><td>Mandatory (acknowledgment, not consent to everything in it)</td><td>Built, as above</td></tr>
@@ -51,13 +52,22 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <tr><td>Read-only MT5 synchronization</td><td>Asked before the first connection</td><td>Built. Withdrawing it disconnects every connector</td></tr>
 <tr><td>Automatic screenshots</td><td>Optional, for each MT5 account</td><td>Built. Never part of registration</td></tr></tbody></table></div></section>
 <section id="versions"><h2>Draft and active versions</h2>
-<ul><li>Every document that is asked for has the version of its newest draft and, separately, the version in force. Today none is in force.</li><li>A draft is never mandatory for anyone. Changing a draft asks nobody again and leaves every recorded answer valid.</li><li>A document becomes mandatory only when the owner enters an approved version as the one in force. Everybody with a public account is then asked once for that version, and reaches no record before accepting it.</li><li>An answer given to a draft, for example in a test, never counts for the approved version.</li><li>Tests treat the drafts as if they were in force. That setting works only with a disposable local database and is refused everywhere else.</li><li>News by email and automatic screenshots stay optional and separate, whatever happens to the other documents.</li></ul><div class="wide"><table><thead><tr><th scope="col">Document</th><th scope="col">Newest draft</th><th scope="col">Version in force</th></tr></thead><tbody><tr><td>Terms of Service</td><td>draft-2026-12-28</td><td>None</td></tr>
-<tr><td>Privacy Policy</td><td>draft-2026-12-28</td><td>None</td></tr>
+<ul><li>Every document that is asked for has the version of its newest draft and, separately, the version in force. Today none is in force.</li><li>A draft is never mandatory for anyone. Changing a draft asks nobody again and leaves every recorded answer valid.</li><li>Somebody who refuses a version in force reaches no record, but can download the records and delete the account on the same page.</li><li>A text cannot change under the same version: docs/legal/versions.json holds the fingerprint of each one, and a test compares them.</li><li>A document becomes mandatory only when the owner enters an approved version as the one in force. Everybody with a public account is then asked once for that version, and reaches no record before accepting it.</li><li>An answer given to a draft, for example in a test, never counts for the approved version.</li><li>Tests treat the drafts as if they were in force. That setting works only with a disposable local database and is refused everywhere else.</li><li>News by email and automatic screenshots stay optional and separate, whatever happens to the other documents.</li></ul><div class="wide"><table><thead><tr><th scope="col">Document</th><th scope="col">Newest draft</th><th scope="col">Version in force</th></tr></thead><tbody><tr><td>Terms of Service</td><td>draft-2026-12-29</td><td>None</td></tr>
+<tr><td>Privacy Policy</td><td>draft-2026-12-29</td><td>None</td></tr>
 <tr><td>Trading Disclaimer</td><td>draft-2026-12-28</td><td>None</td></tr>
 <tr><td>Data processing</td><td>draft-2026-12-27</td><td>None</td></tr>
 <tr><td>Read-only MT5 synchronization</td><td>draft-2026-12-26</td><td>None</td></tr>
 <tr><td>Automatic screenshots</td><td>capture-2026-12-25</td><td>None</td></tr>
-<tr><td>News by email</td><td>draft-2026-12-26</td><td>None</td></tr></tbody></table></div></section>
+<tr><td>News by email</td><td>draft-2026-12-26</td><td>None</td></tr></tbody></table></div><h3>Versions so far</h3><div class="wide"><table><thead><tr><th scope="col">Document</th><th scope="col">Version</th><th scope="col">SHA-256 of the text</th><th scope="col">Where the text is</th></tr></thead><tbody><tr><td>Terms of Service</td><td>draft-2026-12-28</td><td>4397ec88c2acf88c5b8370e17b0ac71c7d887e3920a0af59488566ef71a33a8e</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>Terms of Service</td><td>draft-2026-12-29</td><td>d906ee3b24cec83acf5dffea4dd634cb67e9d3824151530b4e2ca92188da60cf</td><td>src/lib/legal-texts.ts in the commit that adds this line</td></tr>
+<tr><td>Privacy Policy</td><td>draft-2026-12-28</td><td>741345f6cd8ec83f21d35ce04dd1669d4886d98127ff494ee4965eb49251232d</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>Privacy Policy</td><td>draft-2026-12-29</td><td>6b8b9bf9f08ce44e6b9bcf982ed5095c065c97c5a8efff4bc675ca6fa4e9c7c3</td><td>src/lib/legal-texts.ts in the commit that adds this line</td></tr>
+<tr><td>Trading Disclaimer</td><td>draft-2026-12-28</td><td>a9e30807f5936d3c2dbfb3282013b0556d400566e52eefbb542c2f4d556caa73</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>MT5 Connector Terms</td><td>draft-2026-12-28</td><td>e4a4c0e254be28b3a1beb7f0ac9d624388da798e8c3ed8dddfacf994fdc17d61</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>Acceptable Use Policy</td><td>draft-2026-12-28</td><td>e8a69667d42ee108cefca2cb102d09a44aee29095871b3ae4e93c72ba3b6fe95</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>Cookie Policy</td><td>draft-2026-12-28</td><td>34de1f30270465b53a7261a17888ccc7a0de602dff1c5408db32d2f54eea80ab</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>Data Retention and Deletion Policy</td><td>draft-2026-12-28</td><td>713b66aa2bf625d6b58b1ded8ac9dec13928450b00833a9c4de90f902ad79ce0</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>Future Subscription Terms</td><td>draft-2026-12-29</td><td>b61b6fd9e6401fb68aa6df1c54f9ab3248d4cf4476ba1a2363ea024a22d21144</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr></tbody></table></div></section>
 <section id="migration"><h2>Database change behind the Trading Disclaimer acknowledgment</h2>
 <div class="wide"><table><thead><tr><th scope="col">Point</th><th scope="col">State</th></tr></thead><tbody><tr><td>What it does</td><td>Allows one more document name, &quot;disclaimer&quot;, in the consent records. No row, column, permission or other rule changes</td></tr>
 <tr><td>File</td><td>prisma/migrations/20261231000000_disclaimer_consent/migration.sql</td></tr>
@@ -68,7 +78,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <div class="wide"><table><thead><tr><th scope="col">Subject</th><th scope="col">Today</th><th scope="col">To decide</th></tr></thead><tbody><tr><td>Trading, financial and journal records, files</td><td>Until the user deletes them or the account</td><td>Whether unlimited storage is acceptable</td></tr>
 <tr><td>Detailed snapshots</td><td>All kept. Summaries and deletion are built and switched off (owner, 2026-12-27)</td><td>Whether and when to start, after the policy says so</td></tr>
 <tr><td>Unfinished uploads and objects without a record</td><td>Cleanup job built and switched off</td><td>When to switch it on</td></tr>
-<tr><td>Encrypted backups</td><td>Made by hand, never removed on a schedule</td><td>Proposal: 7 daily, 5 weekly, 12 monthly</td></tr>
+<tr><td>Encrypted backups</td><td>Made by hand, never removed on a schedule. Kept in a second Supabase project and on the operator's computer</td><td>Proposal: 7 daily, 5 weekly, 12 monthly</td></tr>
 <tr><td>Entry after an account deletion</td><td>Scrambled identifier, three counts, time</td><td>Whether it is enough as evidence, and how long it stays</td></tr>
 <tr><td>Consent and activity records</td><td>Deleted with the account</td><td>Whether some must be kept to defend claims</td></tr></tbody></table></div></section>
 <section id="plans"><h2>Future subscriptions: planned figures and exclusions</h2>
@@ -87,7 +97,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <tr><td>National Privacy Commission, Circular 2022-04, registration of processing systems and data protection officers</td><td><a href="https://privacy.gov.ph/wp-content/uploads/2023/05/Circular-2022-04-1.pdf">https://privacy.gov.ph/wp-content/uploads/2023/05/Circular-2022-04-1.pdf</a></td><td>Registration from 250 employees, or sensitive personal information of 1,000 people, or where processing is likely to pose a risk; otherwise a sworn declaration</td><td>Below the numbers today. Whether trading and financial records pose such a risk is open</td><td>Excerpt</td><td>Registration or declaration, and when</td></tr>
 <tr><td>Republic Act 11967, Internet Transactions Act of 2023, sections 3, 4, 23 and 24</td><td><a href="https://lawphil.net/statutes/repacts/ra2023/ra_11967_2023.html">https://lawphil.net/statutes/repacts/ra2023/ra_11967_2023.html</a></td><td>Who sells services online to consumers for a fee publishes name, address, telephone number and email, shows prices, issues receipts, protects data and offers a way to complain</td><td>The definition of an online consumer speaks of a fee, and the service is free today. It becomes relevant with paid plans</td><td>Full text</td><td>Whether free testing is covered already; what the DTI requires before sales</td></tr>
 <tr><td>Republic Act 7394, Consumer Act, articles 50, 52 and 81</td><td><a href="https://lawphil.net/statutes/repacts/ra1992/ra_7394_1992.html">https://lawphil.net/statutes/repacts/ra1992/ra_7394_1992.html</a></td><td>No deceptive or unconscionable sales practice, including a claimed approval or quality that does not exist; prices must be shown</td><td>No licence, registration, approval or guaranteed result is claimed, and planned plans are marked as plans</td><td>Full text (articles 50 and 52); article 81 through RA 11967</td><td>Liability clause, refund rules, wording of plans</td></tr>
-<tr><td>Republic Act 8792, Electronic Commerce Act of 2000, sections 6, 7 and 16</td><td><a href="https://lawphil.net/statutes/repacts/ra2000/ra_8792_2000.html">https://lawphil.net/statutes/repacts/ra2000/ra_8792_2000.html</a></td><td>Electronic documents and contracts are not refused only because they are electronic; they must stay intact and usable for later reference</td><td>Consent records hold document, version, answer and time. Earlier versions of a text are kept in the project's version history only</td><td>Full text (sections 6 and 7); section 16 by title</td><td>Whether users must be able to open the version they accepted</td></tr>
+<tr><td>Republic Act 8792, Electronic Commerce Act of 2000, sections 6, 7 and 16</td><td><a href="https://lawphil.net/statutes/repacts/ra2000/ra_8792_2000.html">https://lawphil.net/statutes/repacts/ra2000/ra_8792_2000.html</a></td><td>Electronic documents and contracts are not refused only because they are electronic; they must stay intact and usable for later reference</td><td>Consent records hold document, version, answer and time. Every version of a text is listed with its fingerprint; earlier texts are kept in the project's version history, not in the app</td><td>Full text (sections 6 and 7); section 16 by title</td><td>Whether users must be able to open the version they accepted</td></tr>
 <tr><td>Republic Act 11765, Financial Products and Services Consumer Protection Act, section 7</td><td><a href="https://lawphil.net/statutes/repacts/ra2022/ra_11765_2022.html">https://lawphil.net/statutes/repacts/ra2022/ra_11765_2022.html</a></td><td>An investment adviser advises others for compensation on the value of investment products or on buying and selling them, or regularly issues analyses of them for compensation</td><td>The service analyzes the user's own past records and recommends nothing</td><td>Full text</td><td>Whether any paid function could fall under this definition</td></tr>
 <tr><td>Department of Trade and Industry, Business Name Registration, frequently asked questions</td><td><a href="https://bnrs.dti.gov.ph/faq">https://bnrs.dti.gov.ph/faq</a></td><td>Who does business under a name other than their own true name registers it; the registration is not a permit to operate</td><td>GoTradeBuddies is not registered, and the drafts say so</td><td>Excerpt</td><td>Form of business, local permits, tax registration</td></tr></tbody></table></div></section>
 <section id="questions"><h2>Unresolved legal questions</h2>
@@ -110,7 +120,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <tr><td>Privacy Policy, 3</td><td>Registration asks for a separate &quot;data processing&quot; agreement as well. Should it stay, or is it unnecessary where the contract is the basis?</td></tr>
 <tr><td>Privacy Policy, 4</td><td>Which data processing agreements have been concluded with these providers (RA 10173, sections 14 and 21)?</td></tr>
 <tr><td>Privacy Policy, 6</td><td>Which safeguards are needed for the transfer, and does the GDPR apply because data is stored in the EU or because EU residents may register?</td></tr>
-<tr><td>Privacy Policy, 6</td><td>Where are encrypted backups located, and must that be stated?</td></tr>
+<tr><td>Privacy Policy, 6</td><td>Is the description of the backup locations sufficient?</td></tr>
 <tr><td>Privacy Policy, 7</td><td>RA 10173, section 16(b)(7), requires the storage period to be stated. A backup period must be decided before approval.</td></tr>
 <tr><td>Privacy Policy, 8</td><td>Time limit for answering requests, and how identity is checked.</td></tr>
 <tr><td>Privacy Policy, 9</td><td>A written breach response procedure is missing (RA 10173, section 20(f), and the Commission's rules on breach management).</td></tr>
@@ -131,9 +141,9 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <ol class="check"><li><span aria-hidden="true">☐</span> The owner has read every draft and corrected what does not match the plans.</li><li><span aria-hidden="true">☐</span> The legal operator is confirmed and entered (src/lib/legal.ts), and the business is registered as the reviewer requires.</li><li><span aria-hidden="true">☐</span> A qualified person has reviewed every document. Name, date and result are recorded.</li><li><span aria-hidden="true">☐</span> Every question in this package is answered or accepted in writing by the owner.</li><li><span aria-hidden="true">☐</span> The original texts of the National Privacy Commission's circulars were opened and compared.</li><li><span aria-hidden="true">☐</span> The backup period is decided and stated in the Privacy Policy and the Data Retention and Deletion Policy.</li><li><span aria-hidden="true">☐</span> The migration for the Trading Disclaimer acknowledgment is approved by the owner, applied to the official database and checked there.</li><li><span aria-hidden="true">☐</span> Final texts have a new version without &quot;draft&quot;, an effective date and the approval of the owner.</li><li><span aria-hidden="true">☐</span> The final texts again match what the app does on the day of approval.</li><li><span aria-hidden="true">☐</span> Email delivery to real mailboxes is confirmed.</li><li><span aria-hidden="true">☐</span> The other launch gates have passed (docs/backend/launch-readiness.md). Only then may public registration open.</li></ol><p>What the app itself still reports as missing before registration can open:</p><ul><li>consent &quot;terms&quot; is a draft</li><li>consent &quot;privacy&quot; is a draft</li><li>consent &quot;disclaimer&quot; is a draft</li><li>consent &quot;processing&quot; is a draft</li><li>consent &quot;mt5_sync&quot; is a draft</li><li>consent &quot;screenshots&quot; is a draft</li><li>Terms of Service is a draft</li><li>Privacy Policy is a draft</li><li>Trading Disclaimer is a draft</li><li>MT5 Connector Terms is a draft</li><li>Acceptable Use Policy is a draft</li><li>Cookie Policy is a draft</li><li>Data Retention and Deletion Policy is a draft</li><li>the legal operator is not confirmed</li></ul></section>
 <section id="terms" class="policy">
 <h2>Terms of Service</h2>
-<p class="draft">DRAFT, not in force. Version draft-2026-12-28. Address in the app: /terms</p>
+<p class="draft">DRAFT, not in force. Version draft-2026-12-29. Address in the app: /terms</p>
 <h3>1. Who we are</h3>
-<p>GoTradeBuddies (&quot;we&quot;, &quot;the service&quot;) is a trading journal, analytics and portfolio management platform. The platform is operated from the Philippines. The legal name of the operator is not confirmed yet. It will be stated here before this document takes effect.</p>
+<p>GoTradeBuddies (&quot;we&quot;, &quot;the service&quot;) is a trading journal, analytics and portfolio management platform. The platform is operated from the Philippines. GoTradeBuddies is a brand. Its operator uses the provisional name Gotradebuddies, which is neither a person nor a registered business. A business registration is pending. The legal name of the individual or registered business that operates the platform is not confirmed yet. It will be stated here before this document takes effect.</p>
 <p>GoTradeBuddies is not presented as a registered corporation. It is not a broker, custodian, investment adviser, fund manager or trade execution service, and it holds no licence as one.</p>
 <aside><strong>For the reviewer</strong><ul><li>Who contracts with the user: an individual, a sole proprietorship with a registered business name, or a corporation?</li><li>Must an address and a telephone number be published before the service charges a fee (RA 11967, section 23(f))?</li></ul></aside>
 <h3>2. What the service does</h3>
@@ -159,6 +169,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <h3>10. Availability and public testing</h3>
 <p>The service is being tested and is free of charge. Usage limits apply. Functions can change, stop working or be removed, and the service can be interrupted for maintenance or for reasons outside our control. We do not promise a certain availability.</p>
 <p>Keep your own copies of records you cannot do without. You will not be charged without your separate, explicit agreement.</p>
+<p>Free testing is not a permanent free plan. If paid plans are introduced later, a trial of 14 days is planned and no permanent free plan. The Future Subscription Terms describe these plans, which are not decided.</p>
 <aside><strong>For the reviewer</strong><ul><li>Which notice should apply before the test or the service ends?</li></ul></aside>
 <h3>11. Export and deletion</h3>
 <p>In Settings you can download your records as one file. Images are listed there by name and are saved one by one from the app. You can also delete your account, which cannot be undone. The Data Retention and Deletion Policy explains what is removed and what remains.</p>
@@ -171,7 +182,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <p>As far as the law allows, we are not responsible for trading losses, lost profit, decisions made on the basis of the figures, or events outside our reasonable control. Nothing in these terms excludes a right or a liability that the law does not allow us to exclude, including consumer rights.</p>
 <aside><strong>For the reviewer</strong><ul><li>Is this limitation enforceable against consumers in the Philippines? Is an amount limit advisable?</li></ul></aside>
 <h3>14. Changes to these terms</h3>
-<p>Every version has an identifier. If a change matters to your rights or duties, the app shows you the new version and asks for your agreement again before you continue. You may refuse, export your records and delete your account.</p>
+<p>Every version has an identifier. If a change matters to your rights or duties, the app shows you the new version and asks for your agreement again before you continue. If you refuse, your workspace stays closed, and the same page lets you download your records and delete your account.</p>
 <aside><strong>For the reviewer</strong><ul><li>How long before it applies must a material change be announced?</li></ul></aside>
 <h3>15. Complaints, law and disputes</h3>
 <p>Please write to gotradebuddieshelp@gmail.com first, and we will try to settle the matter with you.</p>
@@ -182,9 +193,9 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 </section>
 <section id="privacy" class="policy">
 <h2>Privacy Policy</h2>
-<p class="draft">DRAFT, not in force. Version draft-2026-12-28. Address in the app: /privacy</p>
+<p class="draft">DRAFT, not in force. Version draft-2026-12-29. Address in the app: /privacy</p>
 <h3>1. Who is responsible</h3>
-<p>This policy explains how GoTradeBuddies handles personal data. The platform is operated from the Philippines. The legal name of the operator is not confirmed yet. It will be stated here before this document takes effect.</p>
+<p>This policy explains how GoTradeBuddies handles personal data. The platform is operated from the Philippines. GoTradeBuddies is a brand. Its operator uses the provisional name Gotradebuddies, which is neither a person nor a registered business. A business registration is pending. The legal name of the individual or registered business that operates the platform is not confirmed yet. It will be stated here before this document takes effect.</p>
 <p>Privacy questions and requests: gotradebuddieshelp@gmail.com.</p>
 <aside><strong>For the reviewer</strong><ul><li>Name and contact details of the personal information controller (RA 10173, section 16(b)(6)).</li><li>Who is the person accountable for compliance (section 21(b))? None has been named.</li><li>Must the data processing systems be registered with the National Privacy Commission, or is a sworn declaration needed (NPC Circular 2022-04)?</li></ul></aside>
 <h3>2. What we collect</h3>
@@ -225,7 +236,8 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <p>Other users cannot open your workspace, and there are no public profiles or rankings. The people who operate the service can technically reach stored data. They may do so only to run, repair or secure the service, to help you when you ask, or when the law requires it. We disclose data to authorities only when we are legally obliged to. If the service passes to another operator, you will be told beforehand.</p>
 <h3>6. Processing in other countries</h3>
 <p>Records and files are stored in Ireland, and the application runs there. The providers named above may process data in other countries as well, including the United States. If you live in the Philippines or elsewhere outside Ireland, your data is therefore transferred abroad. The operator remains responsible for it.</p>
-<aside><strong>For the reviewer</strong><ul><li>Which safeguards are needed for the transfer, and does the GDPR apply because data is stored in the EU or because EU residents may register?</li><li>Where are encrypted backups located, and must that be stated?</li></ul></aside>
+<p>Encrypted backup copies are kept apart from the main database: in a second storage project at Supabase and on a computer of the operator.</p>
+<aside><strong>For the reviewer</strong><ul><li>Which safeguards are needed for the transfer, and does the GDPR apply because data is stored in the EU or because EU residents may register?</li><li>Is the description of the backup locations sufficient?</li></ul></aside>
 <h3>7. How long we keep it</h3>
 <p>Your records stay until you delete them or your account. There is no automatic deletion of trading records today. Encrypted backups made before a deletion still contain the deleted data until those backups are removed, and there is no fixed date for that yet. Details are in the Data Retention and Deletion Policy.</p>
 <aside><strong>For the reviewer</strong><ul><li>RA 10173, section 16(b)(7), requires the storage period to be stated. A backup period must be decided before approval.</li></ul></aside>
@@ -243,7 +255,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <h3>11. Cookies</h3>
 <p>We use only cookies and browser storage that the service needs. The Cookie Policy lists them. There are no advertising or analytics trackers.</p>
 <h3>12. Changes to this policy</h3>
-<p>Every version has an identifier. If a change matters, the app shows you the new version before you continue.</p>
+<p>Every version has an identifier. If a change matters, the app shows you the new version before you continue. If you refuse it, the same page lets you download your records and delete your account.</p>
 <h3>13. Contact and complaints</h3>
 <p>Write to gotradebuddieshelp@gmail.com. You can also complain to the National Privacy Commission of the Philippines, privacy.gov.ph, or to the authority of the country where you live.</p>
 </section>

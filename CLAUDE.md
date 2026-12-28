@@ -398,6 +398,9 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
 5. That system needs versioned documents, registration checkboxes, enforcement on the server, acceptance timestamps, consent history, new acceptance after a material
    update, and the documents in Settings. Keep mandatory consent separate from optional marketing and screenshot permissions. Drafts need qualified review and the
    owner's approval before public launch.
+6. Operator (P2L-LEGAL-FINALIZATION, 2026-12-29): GoTradeBuddies is the brand and "Gotradebuddies" only the owner's provisional operator name, never a legal name; the business
+   registration is pending. Fill `OPERATOR.legalName` only with a name the owner confirmed. A changed legal text gets a new version (`docs/legal/versions.json`). Whoever refuses a
+   version in force can always export and delete on the consent page. Launch state: `docs/backend/launch-readiness.md`, "Consolidated launch checklist".
    Drafts of every document exist since 2026-12-28 (P2L-LEGAL-DRAFT; `docs/legal/README.md`). Change a text in `src/lib/legal-texts.ts` with its version, then run
    `node scripts/legal-review.mjs`. A text says only what the app does. Never fill in the operator's legal name, a registration, licence, address or effective date, and never
    set a version `active`, without the owner. The operator is not confirmed and no business is registered.

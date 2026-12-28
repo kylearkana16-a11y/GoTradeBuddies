@@ -1,8 +1,10 @@
 /**
  * P2L-LEGAL-DRAFT: writes the review package for the owner and a qualified reviewer (docs/legal/review-package.html) from the texts that the app
  * shows (src/lib/legal-texts.ts), so both always say the same. `--check` only compares.
+ * It also keeps docs/legal/versions.json: the fingerprint of every published version, so a text cannot change under the same version.
  *   node scripts/legal-review.mjs [--check]
  */
+import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -15,11 +17,28 @@ registerHooks({
     return next(existsSync(file) ? file.href : name, context);
   },
 });
-const { LEGAL_DOCUMENTS, legalGaps, OPERATOR } = await import("../src/lib/legal.ts");
+const { LEGAL_DOCUMENTS, legalGaps, OPERATOR, operatorConfirmed } = await import("../src/lib/legal.ts");
 const { LEGAL_TEXTS } = await import("../src/lib/legal-texts.ts");
 const { CONSENTS } = await import("../src/lib/consent.ts");
 const { SOURCES, DECISIONS, RETENTION, PLANS, EXCLUDED, CHECKLIST, VERSIONS, MIGRATION } = await import("./legal-review-data.mjs");
 const { CONSENT_DOCUMENTS } = await import("../src/lib/consent.ts");
+
+const REGISTER = fileURLToPath(new URL("../docs/legal/versions.json", import.meta.url));
+const register = JSON.parse(readFileSync(REGISTER, "utf8"));
+/** Title and text as a reader sees them, without the questions for the reviewer. */
+const fingerprint = (d) => createHash("sha256").update(JSON.stringify([d.title, LEGAL_TEXTS[d.id].map((s) => [s.heading, s.body])])).digest("hex");
+const unregistered = [];
+for (const d of LEGAL_DOCUMENTS) {
+  const known = (register[d.id] ??= []).find((v) => v.version === d.version);
+  const sha256 = fingerprint(d);
+  if (known && known.sha256 !== sha256) {
+    console.error(`${d.title}: the text changed but its version is still ${d.version}. Give it a new version (docs/legal/README.md).`);
+    process.exit(1);
+  }
+  if (known) continue;
+  unregistered.push(d.title);
+  register[d.id].push({ version: d.version, sha256, text: "src/lib/legal-texts.ts in the commit that adds this line" });
+}
 
 const OUT = fileURLToPath(new URL("../docs/legal/review-package.html", import.meta.url));
 const esc = (text) => String(text).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
@@ -47,12 +66,13 @@ const consents = [
 const parts = [
   ["operator", "Platform and operator", table(["Item", "State"], [
     ["Platform", OPERATOR.platform], ["Domain", `${OPERATOR.domain} (not connected yet)`], ["Current website", OPERATOR.website], ["Contact", OPERATOR.email], ["Country", OPERATOR.country],
-    ["Operator details", "Provisional. Given by the owner on 2026-12-28 and not a legal identity"], ["Legal operator", OPERATOR.legalName || "NOT CONFIRMED: an individual or a registered business"], ["Business registration", "PENDING. The project is not registered as a business today"],
+    ["Operator name given by the owner", `"${OPERATOR.provisionalName}" (2026-12-29). Provisional: the brand again, not a person and not a registered business`],
+    ["Legal operator", operatorConfirmed() ? OPERATOR.legalName : "NOT CONFIRMED: the name of an individual or of a registered business. The app does not accept the brand as this name"], ["Business registration", "PENDING. The project is not registered as a business today"],
     ["Financial licence", "None, and none is claimed"], ["Public registration", "Closed"], ["Billing", "Not built, not active"], ["Email delivery to real mailboxes", "Not verified"],
   ])],
   ["decisions", "Unresolved business information and decisions", table(["Decision", "Who", "Why it matters"], DECISIONS)],
   ["consents", "Proposed consent requirements", table(["Document", "Kind", "State"], consents)],
-  ["versions", "Draft and active versions", `${list(VERSIONS)}${table(["Document", "Newest draft", "Version in force"], CONSENT_DOCUMENTS.map((d) => [CONSENTS[d].title, CONSENTS[d].draft, CONSENTS[d].active ?? "None"]))}`],
+  ["versions", "Draft and active versions", `${list(VERSIONS)}${table(["Document", "Newest draft", "Version in force"], CONSENT_DOCUMENTS.map((d) => [CONSENTS[d].title, CONSENTS[d].draft, CONSENTS[d].active ?? "None"]))}<h3>Versions so far</h3>${table(["Document", "Version", "SHA-256 of the text", "Where the text is"], LEGAL_DOCUMENTS.flatMap((d) => register[d.id].map((v) => [d.title, v.version, v.sha256, v.text])))}`],
   ["migration", "Database change behind the Trading Disclaimer acknowledgment", table(["Point", "State"], MIGRATION)],
   ["retention-decisions", "Data retention decisions", table(["Subject", "Today", "To decide"], RETENTION)],
   ["plans", "Future subscriptions: planned figures and exclusions", `<p>Recorded owner strategy (docs/ROADMAP.md). Not built, not offered, not shown on the public page.</p>${table(["", "Trial", "Essential", "Advanced", "Pro"], PLANS)}<p>Not part of these drafts:</p>${list(EXCLUDED)}`],
@@ -83,10 +103,12 @@ ${policies.join("\n")}
 </main></body></html>
 `;
 if (process.argv.includes("--check")) {
-  const same = existsSync(OUT) && readFileSync(OUT, "utf8").replaceAll("\r\n", "\n") === html;
+  if (unregistered.length) console.error(`Not in docs/legal/versions.json: ${unregistered.join(", ")}.`);
+  const same = !unregistered.length && existsSync(OUT) && readFileSync(OUT, "utf8").replaceAll("\r\n", "\n") === html;
   if (!same) console.error("docs/legal/review-package.html is out of date. Run: node scripts/legal-review.mjs");
   process.exitCode = same ? 0 : 1;
 } else {
+  writeFileSync(REGISTER, `${JSON.stringify(register, null, 2)}\n`);
   writeFileSync(OUT, html);
   console.log(`Written: ${OUT}`);
 }

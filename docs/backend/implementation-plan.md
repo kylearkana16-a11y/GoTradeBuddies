@@ -1533,6 +1533,8 @@ No package, formula, official setting or approval changed.
 
 ## Exact next task
 
+**P2L-LEGAL-FINALIZATION, owner:** review the local branch, do the mailbox check (`security.md`), and work through "Consolidated launch checklist" in `launch-readiness.md`. Phase 3 stays on hold.
+
 **P2L-LEGAL-DRAFT-R, owner:** go through the acceptance checklist on localhost and on the hosted application. Phase 3 stays on hold.
 
 **P2L-LEGAL-DRAFT, owner:** read `docs/legal/review-package.html`, decide the open points in it, and give the package to a qualified reviewer.

@@ -1,7 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { Client } from "pg";
+import { CONSENTS } from "../../src/lib/consent";
 import { open } from "../e2e/hydrated";
 import { makePng } from "../auth/png";
 import { fillRegistration } from "./registration";
@@ -364,12 +365,128 @@ test("nothing opens before the required documents are accepted, each on its own"
   await expect(ana.getByRole("heading", { name: "Before you start" })).toBeVisible();
   await expect(ana.locator("#sidebar")).toHaveCount(0);
   await shots(ana, "3-consent");
+  // Whoever does not agree can take the records along. Nothing was accepted by that.
+  const [download] = await Promise.all([ana.waitForEvent("download"), ana.getByRole("link", { name: "Download my data" }).click()]);
+  expect(JSON.parse(readFileSync((await download.path())!, "utf8"))).toMatchObject({ email: ANA.email, consents: [] });
   await accept(ana);
   await expect(ana.locator("#sidebar")).toHaveCount(1);
   ids.user = (await one("SELECT id FROM auth.users WHERE email = $1", [ANA.email]).catch(() => one("SELECT user_id AS id FROM app.user_consents ORDER BY recorded_at DESC LIMIT 1"))).id;
   const { rows } = await sql.query("SELECT document, granted FROM app.user_consents WHERE user_id = $1 ORDER BY 1", [ids.user]);
   expect(rows).toEqual(["disclaimer", "privacy", "processing", "terms"].map((document) => ({ document, granted: true })));
   ids.workspace = (await one("SELECT id FROM app.workspaces WHERE owner_id = $1", [ids.user])).id;
+});
+
+test("a new version asks again, keeps every earlier answer, and whoever refuses can delete the account there", async ({ browser }) => {
+  const LEO = { email: `leo-${RUN}@example.com`, password: "granite orchid 21 bell" };
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  contexts.push(context);
+  const leo = await context.newPage();
+  await open(leo, "/register");
+  await fillRegistration(leo, LEO.email, LEO.password);
+  await leo.getByRole("button", { name: "Create account" }).click();
+  await leo.getByLabel("Verification code").fill((await mailTo(LEO.email)).html.match(/>(\d{6})</)![1]);
+  await leo.getByRole("button", { name: "Verify email" }).click();
+  await expect(leo.getByRole("heading", { name: "Email verified" })).toBeVisible();
+  const { id } = await one("SELECT user_id AS id FROM app.user_consents ORDER BY recorded_at DESC LIMIT 1");
+  // His answer to the Terms becomes one to an earlier version, as after an update.
+  await sql.query("UPDATE app.user_consents SET version = 'earlier' WHERE user_id = $1 AND document = 'terms'", [id]);
+  await signIn(leo, LEO.email, LEO.password);
+  await expect(leo.getByRole("heading", { name: "Our documents have changed" })).toBeVisible();
+  await expect(leo.getByText("New version: Terms of Service.")).toBeVisible();
+  await expect(leo.locator("#sidebar")).toHaveCount(0);
+  await shots(leo, "3b-changed");
+  await accept(leo);
+  await expect(leo.locator("#sidebar")).toHaveCount(1);
+  const { rows } = await sql.query("SELECT version FROM app.user_consents WHERE user_id = $1 AND document = 'terms' ORDER BY recorded_at", [id]);
+  expect(rows.map((r) => r.version)).toEqual(["earlier", CONSENTS.terms.version]);
+  // The next update is refused.
+  await sql.query("UPDATE app.user_consents SET version = 'earlier-2' WHERE user_id = $1 AND document = 'privacy'", [id]);
+  await open(leo, "/");
+  await expect(leo.getByRole("heading", { name: "Our documents have changed" })).toBeVisible();
+  await leo.getByRole("button", { name: "Delete my account" }).click();
+  const dialog = leo.getByRole("alertdialog");
+  await dialog.getByLabel("Your password").fill(LEO.password);
+  await dialog.getByLabel("Enter this text exactly to confirm").fill("DELETE MY ACCOUNT");
+  await dialog.getByRole("button", { name: "Delete my account" }).click();
+  await expect(leo).toHaveURL("/login?notice=deleted", { timeout: 60_000 });
+  expect(Number((await one("SELECT (SELECT count(*) FROM auth.users WHERE id = $1) + (SELECT count(*) FROM app.user_consents WHERE user_id = $1) AS n", [id])).n)).toBe(0);
+});
+
+test("codes and links are refused once they are expired, replaced or used", async ({ browser }) => {
+  test.setTimeout(240_000);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  contexts.push(context);
+  const mia = await context.newPage();
+  const MIA = `mia-${RUN}@example.com`;
+  const codeOf = async (before: number) => (await mailTo(MIA, before)).html.match(/>(\d{6})</)![1];
+  const refused = async (code: string) => {
+    await mia.getByLabel("Verification code").fill(code);
+    await mia.getByRole("button", { name: "Verify email" }).click();
+    await expect(mia.getByRole("alert").filter({ hasText: "incorrect or has expired" })).toBeVisible();
+  };
+  await open(mia, "/register");
+  await fillRegistration(mia, MIA);
+  await mia.getByRole("button", { name: "Create account" }).click();
+  await expect(mia.getByLabel("Verification code")).toBeVisible();
+  const first = await codeOf(0);
+  // Expired: Supabase counts the hour from this time.
+  const shift = (by: string) => sql.query(`UPDATE auth.users SET confirmation_sent_at = confirmation_sent_at ${by} interval '2 hours' WHERE email = $1`, [MIA]);
+  await shift("-");
+  await refused(first);
+  expect((await one("SELECT email_confirmed_at FROM auth.users WHERE email = $1", [MIA])).email_confirmed_at).toBeNull();
+  await shift("+");
+  // Replaced: the newest message counts alone.
+  await mia.waitForTimeout(61_000);
+  await mia.getByRole("button", { name: "Send again", exact: true }).click();
+  const second = await codeOf(1);
+  if (first !== second) await refused(first);
+  await mia.getByLabel("Verification code").fill(second);
+  await mia.getByRole("button", { name: "Verify email" }).click();
+  await expect(mia.getByRole("heading", { name: "Email verified" })).toBeVisible();
+  // Used: the same code opens nothing a second time.
+  const again = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/verify`, {
+    method: "POST", headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, "content-type": "application/json" }, body: JSON.stringify({ type: "signup", email: MIA, token: second }),
+  });
+  expect(again.status).toBeGreaterThanOrEqual(400);
+
+  // The same for a sign-in code and a password link of the finished account. The waiting time between messages is tested elsewhere, so it is skipped here.
+  const rewind = (by: string) => sql.query("UPDATE auth.users SET recovery_sent_at = recovery_sent_at - $2::interval, confirmation_sent_at = confirmation_sent_at - $2::interval WHERE email = $1", [MIA, by]);
+  const skipWait = async () => { await sql.query("DELETE FROM app.rate_limits"); await rewind("2 minutes"); };
+  await skipWait();
+  let before = (await inbox(MIA)).length;
+  await open(mia, "/login/code");
+  await mia.getByLabel("Email address").fill(MIA);
+  await mia.getByRole("button", { name: "Send message" }).click();
+  const signInCode = await codeOf(before);
+  await rewind("2 hours");
+  await mia.getByLabel("Verification code").fill(signInCode);
+  await mia.getByRole("button", { name: "Verify code" }).click();
+  await expect(mia.getByRole("alert").filter({ hasText: "incorrect or has expired" })).toBeVisible();
+
+  const resetLink = async () => {
+    await skipWait();
+    before = (await inbox(MIA)).length;
+    await open(mia, "/forgot-password");
+    await mia.getByLabel("Email address").fill(MIA);
+    await mia.getByRole("button", { name: "Send reset link" }).click();
+    return (await mailTo(MIA, before)).link;
+  };
+  const follow = async (link: string) => {
+    await open(mia, link);
+    await mia.locator("form").getByRole("button").first().click();
+  };
+  const expired = await resetLink();
+  await rewind("2 hours");
+  await follow(expired);
+  await expect(mia).toHaveURL("/forgot-password?notice=link");
+  const replaced = await resetLink();
+  const newest = await resetLink();
+  await follow(replaced);
+  await expect(mia).toHaveURL("/forgot-password?notice=link");
+  await follow(newest);
+  await expect(mia).toHaveURL("/reset-password");
+  await follow(newest);
+  await expect(mia).toHaveURL("/forgot-password?notice=link");
 });
 
 test("the welcome window saves what is given; closing asks again, skipping does not", async () => {

@@ -15,9 +15,15 @@ export function ConsentRow({ document, given, onChange, disabled, required }: { 
   );
 }
 
-export const DraftNote = () => (
-  <p className="m-0 text-xs text-muted-foreground">
-    These are short draft summaries. Full drafts: <LegalLink id="terms" />, <LegalLink id="privacy" />, <LegalLink id="disclaimer" />. They are awaiting legal review, and you will
-    be asked again when they are final.
-  </p>
-);
+const FULL_TEXTS = ["terms", "privacy", "disclaimer"] as const;
+/** Says that the texts are drafts for as long as one of them is. */
+export function DraftNote() {
+  const drafts = FULL_TEXTS.some((d) => !CONSENTS[d].approved);
+  return (
+    <p className="m-0 text-xs text-muted-foreground">
+      {drafts ? "These are short draft summaries. Full drafts: " : "These are short summaries. Full texts: "}
+      <LegalLink id="terms" />, <LegalLink id="privacy" />, <LegalLink id="disclaimer" />.
+      {drafts && " They are awaiting legal review, and you will be asked again when they are final."}
+    </p>
+  );
+}

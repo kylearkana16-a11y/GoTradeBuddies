@@ -1,6 +1,7 @@
-# Infrastructure costs (P2K.7-R, 2026-12-26)
+# Infrastructure costs (P2K.7-R, 2026-12-26; plans of roadmap Version 18 since 2026-12-29)
 
-Planning figures. Nothing here is bought, deployed or billed.
+Planning figures. No paid plan is bought and no customer is billed. **Actual bills so far: none recorded here.** The hosted app runs on Vercel Hobby and Supabase Free;
+invoices are visible to the owner only, in the two dashboards. Every monthly amount on this page is an estimate.
 
 | Kind | What it is |
 |---|---|
@@ -15,15 +16,14 @@ Planning figures. Nothing here is bought, deployed or billed.
 - 22 market days and 8 weekend days a month; compressed uploads only for connector 1.4.0.
 - **Not included:** taxes, support, marketing, email, domain, code-signing certificate, payment disputes, advertising income.
 
-| | Public testing | Free | Essential | Pro |
-|---|---|---|---|---|
-| Share of registered users | 100 % | 80 % | 14 % | 6 % |
-| Active in a month | 60 % | 35 % | 70 % | 80 % |
-| Accounts per active user | 1.8 | 1 | 2 | 4 |
-| Connector running, hours a day | 16 | 8 | 14 | 24 |
-| Page open, hours a day | 1.5 | 0.4 | 1 | 2.5 |
-| Time with open positions, and how many | 50 %, 6 | 40 %, 3 | 50 %, 5 | 60 %, 8 |
-| Synchronization | adaptive | every 10 min | adaptive | adaptive |
+| | Public testing |
+|---|---|
+| Share of registered users active in a month | 60 % |
+| Accounts per active user | 1.8 |
+| Connector running, hours a day | 16 |
+| Page open, hours a day | 1.5 |
+| Time with open positions, and how many | 50 %, 6 |
+| Synchronization | adaptive |
 
 ## Public testing: every tester has the Pro functions, no income
 
@@ -37,42 +37,82 @@ Planning figures. Nothing here is bought, deployed or billed.
 
 At 5,000 users and more: about $0.82 per active user and $0.46 per active account. Small numbers save less because the fixed fees dominate.
 
-## Future plans: 80 % Free, 14 % Essential, 6 % Pro
+## Commercial plans, roadmap Version 18 (P2L-LEGAL-FINALIZATION, 2026-12-29)
 
-**Out of date since roadmap Version 18 (2026-12-28):** a 14-day trial, no Free plan, and Essential $21, Advanced $49, Pro $109 (`docs/ROADMAP.md`). Every figure for plans on this page uses
-the earlier plans and prices. Calculate them again before a commercial decision.
+A 14-day trial and three paid plans, **no permanent free plan**. Commercial planning targets of Phase 3, on hold: nothing is built, offered, billed or enforced, and prices are provisional.
+These figures replace the earlier ones for a Free plan, $14.99 and $29.99 (Git history).
 
-| Registered users | Before | After, with plans | Saved | Income after card fees | Gross margin (infrastructure only) |
-|---|---|---|---|---|---|
-| 100 | $165 | $67 | 59 % | $372 | 82 % |
-| 500 | $487 | $179 | 63 % | $1,862 | 90 % |
-| 1,000 | $911 | $228 | 75 % | $3,725 | 94 % |
-| 5,000 | $4,353 | $1,146 | 74 % | $18,625 | 94 % |
-| 10,000 | $8,689 | $2,290 | 74 % | $37,250 | 94 % |
-
-Card fees: 2.9 % and $0.30 per payment. "With plans" also assumes that detailed snapshots are kept for about a week (planned, not active).
-The paying shares are guesses: at 5,000 users the infrastructure is covered as long as paid income is above about $1,150, or some 60 paying users.
-
-| At 5,000 users | Added cost per active user | Per registered user | Margin on the price after card fees |
-|---|---|---|---|
-| Free | $0.02 | $0.01 | no income |
-| Essential | $0.71 | $0.50 | 97 % |
-| Pro | $2.47 | $1.98 | 93 % |
-
-| Heaviest use by one user, a month | Cost |
+| Kind | Here |
 |---|---|
-| Free, 24 h, every 10 minutes | $0.04 |
-| Free, 24 h, adaptive (as in public testing) | $1.50 |
-| Essential, 3 accounts, 24 h | $3.98 |
-| Pro, 8 accounts, 24 h, page open 8 h | $16.81 (before: $44.71) |
+| **Actual bills** | None. No figure below comes from an invoice |
+| **Published prices** | Vercel Pro $20 with $20 of use included; Supabase Pro $25 with 8 GB of disk and 250 GB of traffic, then $0.09 per GB (looked up again 2026-12-29); smaller unit prices as read 2026-12-26 |
+| **Assumed** | Everything in the next table; the mix of plans; 8 % of paying users leave each month and trials replace them; 1 in 10 trials becomes a paying user; payment fees |
+| **Projected** | Every amount |
 
-## Free plan: what decides whether it pays
+| Assumed for a typical user | Trial, 14 days | Essential | Advanced | Pro |
+|---|---|---|---|---|
+| Price a month | $0 | $21 | $49 | $109 |
+| Synchronization | every 8 hours | every 4 hours | every 15 minutes | adaptive, near real-time |
+| MT5 accounts used (allowed) | 1 (1) | 2 (3) | 3 (5) | 5 (8) |
+| Connector running / page open, hours a day | 8 / 0.7 | 14 / 1 | 16 / 1.5 | 24 / 2.5 |
+| Trades in the history | 300 | 1,000 | 2,000 | 3,000 |
+| Files | 3 MB | 30 MB | 100 MB | 300 MB |
 
-- With synchronization every 5-15 minutes it costs almost nothing; with adaptive synchronization it costs up to about 40 times more. The interval must therefore be enforced
-  by the server, not only by the connector.
-- It earns nothing by itself. No advertising income is assumed; it pays only through users who upgrade.
-- Abuse to design against before Phase 3: several free workspaces per person, one MT5 account in several workspaces, repeated Pro trials, scripts that keep pages open.
-- Today an account counts as offline after 180 s without a message. That limit must follow the plan's interval first, or every Free account looks offline.
+### One user
+
+Added hosting and database cost, on top of the fixed cost below. "Card" is 2.9 % and $0.30 a payment. "Merchant of record" is 5 % and $0.50; such a provider usually also handles sales taxes.
+No provider is chosen, and whether each accepts a seller in the Philippines, and at which rate for foreign cards, must be checked first.
+
+| | Trial, whole 14 days | Essential | Advanced | Pro |
+|---|---|---|---|---|
+| Typical user | $0.01 | $0.05 | $0.11 | $3.57 |
+| Heaviest allowed use | $0.01 | $0.06 | $0.22 | $16.68 |
+| Payment fee, card | none | $0.91 | $1.72 | $3.46 |
+| Payment fee, merchant of record | none | $1.55 | $2.95 | $5.95 |
+| Left after the higher fee and typical use | none | $19.40 | $45.94 | $99.48 |
+| Left after the higher fee and heaviest use | none | $19.39 | $45.83 | $86.37 |
+
+- For Essential and Advanced the payment fee costs far more than the infrastructure. For Pro both matter.
+- **Only a limit on the server makes this true.** Without it, heaviest use would cost $0.26 for a trial, $3.55 for Essential and $7.88 for Advanced. The plan intervals are not built: today every
+  account synchronizes adaptively.
+- With 4 or 8 hours between messages an account looks offline today (180 s without a message). That limit has to follow the plan first. A connector that reports "still here" more often than it
+  synchronizes adds requests that are not counted here.
+
+### Trials
+
+| Trials that become paying users | Trials for one new payer | Their cost |
+|---|---|---|
+| 5 % | 20 | $0.14 |
+| 10 % | 10 | $0.07 |
+| 20 % | 5 | $0.04 |
+
+A thousand trials cost about $7 to $8 in added infrastructure. Emails, support and repeated trials by one person cost more than the hosting. One trial for each person needs protection that is not built.
+
+### All paying users together
+
+Assumed mix: 60 % Essential, 30 % Advanced, 10 % Pro, an average of $38.20. The direct cost includes hosting, database, reading of histories, trials, email, $20 monitoring and $15 signing certificate.
+
+| Paying users | New trials a month | Income | Fees: card / merchant of record | Direct cost | Left: card / merchant of record |
+|---|---|---|---|---|---|
+| 10 | 8 | $382 | $14 / $24 | $80 | $288 / $278 |
+| 50 | 40 | $1,910 | $70 / $120 | $101 | $1,738 / $1,688 |
+| 100 | 80 | $3,820 | $141 / $241 | $107 | $3,572 / $3,472 |
+| 500 | 400 | $19,100 | $704 / $1,205 | $307 | $18,089 / $17,588 |
+| 1,000 | 800 | $38,200 | $1,408 / $2,410 | $681 | $36,112 / $35,109 |
+| 5,000 | 4,000 | $191,000 | $7,039 / $12,050 | $2,505 | $181,456 / $176,445 |
+
+"Left" is income minus fees and direct cost. It is **not profit**: taxes (including VAT or percentage tax), wages, support, marketing, legal work, business registration, domain, refunds, disputed
+payments, currency conversion and a second backup place are missing. With 80 % Essential, 15 % Advanced and 5 % Pro, 100 paying users bring in $2,960 and leave about $2,660 to $2,742.
+
+### Break-even
+
+| To cover | 60 / 30 / 10 | 80 / 15 / 5 | Essential only |
+|---|---|---|---|
+| Fixed direct cost, about $80 a month | 3 paying users | 3 | 4, or 5 with the higher fee |
+| The same and $500 a month of other costs (an example, not a budget) | 17 | 21 | 29 to 30 |
+
+About $80 a month is due before the first customer: Vercel Pro $20, Supabase Pro $25, monitoring $20, certificate $15. Vercel's current plan is for personal, non-commercial use, so
+Vercel Pro is needed for paid plans at the latest. At 1 in 10, three paying users need about 30 trials.
 
 ## What to measure on the real host
 
@@ -123,7 +163,7 @@ Extends the tables above; their assumptions still hold. Billing is not built, pu
 |---|---|
 | **Measured** (synthetic) | 0.66 KB database traffic a trade at every full read of a workspace. Earlier tables left this out |
 | **Published prices** | As above |
-| **Assumed** | 20 full reads a day and active user; 300 / 1,000 / 3,000 trades (Free / Essential / Pro), 1,000 in public testing; 4 emails a user and month; $20 monitoring, $15 signing certificate, $0 to $35 email a month (to be checked before buying) |
+| **Assumed** | 20 full reads a day and active user; 1,000 trades in public testing; 4 emails a user and month; $20 monitoring, $15 signing certificate, $0 to $35 email a month (to be checked before buying) |
 | **Projected** | Every amount below |
 | **Untested** | The real host, real users, real conversion |
 
@@ -139,16 +179,4 @@ Not included: taxes, wages, support, marketing, domain, legal review, a second b
 | 5,000 | $2,472 | $107 | $55 | $2,634 |
 | 10,000 | $4,943 | $214 | $55 | $5,212 |
 
-**With plans:** Free $0, Essential $14.99, Pro $29.99. Of the paying users 70 % Essential and 30 % Pro (as before), $18.62 a paying user after card fees. "Left over" is income after card fees minus the
-costs above: an estimated infrastructure margin, **not** the company's net profit.
-
-| Users | 5 % paid: cost / left over | 10 % paid | 20 % paid |
-|---|---|---|---|
-| 100 | $97 / -$4 | $99 / $87 | $102 / $271 |
-| 500 | $105 / $361 | $193 / $739 | $214 / $1,649 |
-| 1,000 | $214 / $717 | $235 / $1,627 | $292 / $3,433 |
-| 5,000 | $588 / $4,068 | $734 / $8,578 | $1,259 / $17,366 |
-| 10,000 | $769 / $8,544 | $1,325 / $17,300 | $2,461 / $34,789 |
-
-**Break-even of infrastructure:** about 6 paying users at the start, which is about 105 registered users at 5 %, 55 at 10 % and 30 at 20 %. These figures need Free accounts to be held to one synchronization every
-10 minutes by the server, which is not built. Without income, public testing with 1,000 users costs about as much as 36 paying users would bring in.
+With paid plans: "Commercial plans, roadmap Version 18" above. Without income, public testing with 1,000 users costs about as much as 19 paying users of the assumed mix would bring in.
