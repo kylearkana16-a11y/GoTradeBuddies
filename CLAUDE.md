@@ -398,15 +398,16 @@ Runbook, pending deployment checklist and release log: `docs/backend/release-man
 5. That system needs versioned documents, registration checkboxes, enforcement on the server, acceptance timestamps, consent history, new acceptance after a material
    update, and the documents in Settings. Keep mandatory consent separate from optional marketing and screenshot permissions. Drafts need qualified review and the
    owner's approval before public launch.
-6. Operator (P2L-LEGAL-FINALIZATION, 2026-12-29): GoTradeBuddies is the brand and "Gotradebuddies" only the owner's provisional operator name, never a legal name; the business
-   registration is pending. Fill `OPERATOR.legalName` only with a name the owner confirmed. A changed legal text gets a new version (`docs/legal/versions.json`). Whoever refuses a
-   version in force can always export and delete on the consent page. Launch state: `docs/backend/launch-readiness.md`, "Consolidated launch checklist".
    Drafts of every document exist since 2026-12-28 (P2L-LEGAL-DRAFT; `docs/legal/README.md`). Change a text in `src/lib/legal-texts.ts` with its version, then run
    `node scripts/legal-review.mjs`. A text says only what the app does. Never fill in the operator's legal name, a registration, licence, address or effective date, and never
    set a version `active`, without the owner. The operator is not confirmed and no business is registered.
    Consent versions (P2L-LEGAL-DRAFT-R): `draft` and `active` in `src/lib/consent.ts` are apart. Only `active` makes a document mandatory, and only the owner's approval sets it. The owner approved
    `20261231000000_disclaimer_consent`; it is applied to the official project since 2026-12-29 (released with PR #69), so `DISCLAIMER_RECORDED` is true. That puts no text in force. Never delete an acknowledgment to roll it back.
    `TRADEAXIS_REHEARSE_POLICIES` belongs to local tests only.
+   Operator (P2L-LEGAL-FINALIZATION, 2026-12-29): GoTradeBuddies is the brand and "Gotradebuddies" only the owner's provisional operator name, never a legal name; the business
+   registration is pending. Fill `OPERATOR.legalName` only with a name the owner confirmed. A changed legal text gets a new version (`docs/legal/versions.json`). Whoever refuses a
+   version in force can always export and delete on the consent page. Launch state: `docs/backend/launch-readiness.md`, "Consolidated launch checklist".
+   Released 2026-12-29 (PR #71, `26f4eaa`) with every text a draft and registration closed. Owner acceptance is pending, and a release is never an acceptance or a legal approval.
 6. Safeguards: no automatic production deployment, unapproved paid service, unauthorized database migration, destructive operation, financial formula change without
    review, public registration before the launch gates pass, or commercial feature without the owner's approval. A migration and a deployment are approved separately.
 
