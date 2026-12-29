@@ -9,6 +9,16 @@ invoices are visible to the owner only, in the two dashboards. Every monthly amo
 | **Extrapolated** | All monthly amounts below: the synchronization rules multiplied by assumed use and by list prices |
 | **Untested** | Hosted latency and capacity, more than 1,000 connectors, real MT5 terminals in numbers, real user behaviour |
 
+## Email (P2L-AUTH-EMAIL-R, 2026-12-29)
+
+| Item | A month | State |
+|---|---|---|
+| Gmail SMTP | $0 | In use |
+| Resend Free: 100 messages a day, 3,000 a month | $0 | Prepared, not connected; activation deferred by the owner. Over the limit it refuses and charges nothing |
+| Resend Pro: 50,000 messages | $20 | **Not approved.** Only by the owner's decision |
+
+At the assumed 4 messages a user and month, 3,000 serve about 750 users. The tables below assume $0 to $35 a month for email.
+
 ## Assumptions
 
 - Vercel Pro (region iad1) and Supabase Pro list prices, read 2026-12-26. Check them again before a decision.

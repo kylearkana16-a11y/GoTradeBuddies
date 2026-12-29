@@ -86,7 +86,7 @@ Every line must be verified before public registration is enabled. State on 2026
 | Gate | State |
 | --- | --- |
 | Bot and registration spam protection | Limits per address and per email and a hidden field are built. Cloudflare Turnstile is built and off (P2K.6): the owner approves it and creates the free widget. Not tested with Cloudflare or on a public address |
-| Authentication and email delivery limits | Built in the app. The Supabase and SMTP values for launch are not chosen; Gmail SMTP is set to 10 messages an hour; cost and capacity: `security.md`, "Email capacity and cost" |
+| Authentication and email delivery limits | Built in the app. The Supabase and SMTP values for launch are not chosen; Gmail SMTP is set to 10 messages an hour; at most 50 registrations a day for all visitors together (P2L-AUTH-EMAIL-R); cost and capacity: `security.md`, "Email capacity and cost" |
 | Real registration and password recovery email | Supabase hands messages to Gmail without an error (2026-12-27). No receipt is confirmed at all, inside or outside the organization (`security.md`, "Evidence by stage", 2026-12-29), and registration email cannot be tested while registration is closed |
 | Legal and consent system (extended by the owner, 2026-12-27) | Full drafts of every document (P2L-LEGAL-DRAFT, 2026-12-28): `docs/legal/README.md`. Needs the operator, qualified review and the owner's approval |
 | Two-factor authentication | Prepared only: no enrolment, question at sign-in or recovery codes (`security.md`, "Two-factor readiness"). P2K.6 reviewed it and changed nothing. The owner accepts the remaining risk or has it built |
@@ -130,8 +130,8 @@ Built and tested locally: the form, the emailed code, consents, workspace, bot c
 
 1. Legal texts (drafts since 2026-12-28, `docs/legal/README.md`): the operator's legal name, qualified review and the owner's approval (the migration for the disclaimer
    acknowledgment is applied, `operations.md`); then the version in force (`active`) and an effective date in `src/lib/consent.ts` and `src/lib/legal.ts`. The app refuses to start with registration open before that.
-2. Receipt of an email in a real mailbox, confirmed by the person who opens it, and one to an address outside the Supabase organization. Then the owner's choice of email provider
-   and sender domain (`security.md`, "Email capacity and cost").
+2. Receipt of an email in a real mailbox, confirmed by the person who opens it, and one to an address outside the Supabase organization. Then the move to
+   Resend with our own domain, prepared and not connected (`security.md`, "Resend setup"), and the same tests again.
 3. The owner's decision on the Vercel plan (Hobby is for personal, non-commercial use) and on the hourly email limit.
 4. Then the switches: `enable_signup` for the official project, `TRADEAXIS_REGISTRATION=open` in Vercel, a new deployment, and step 9 to 11 above.
 

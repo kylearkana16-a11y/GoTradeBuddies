@@ -191,6 +191,26 @@ describe("shared rate limits", () => {
     expect(rows.every((r) => /^[A-Za-z]+:[0-9a-f]{40}$/.test(r.key))).toBe(true);
   });
 
+  test("registrations of a day: 50 for all servers together, kept over a restart, and sign-in and recovery go on", async () => {
+    const servers = [become(), become(), become(), become()];
+    const running: ReturnType<typeof rates.takeRate>[] = [];
+    for (const server of servers) {
+      become(server);
+      for (let i = 0; i < 30; i++) running.push(rates.takeRate("registerDay", "all"));
+    }
+    expect((await Promise.all(running)).filter((v) => v.ok)).toHaveLength(50);
+    become(); // a new process knows nothing of the refusals before
+    const refused = await rates.takeRate("registerDay", "all");
+    expect(refused).toMatchObject({ ok: false });
+    expect((refused as { retryAfter: number }).retryAfter).toBeGreaterThan(86_000);
+    const email = `${randomUUID()}@example.com`;
+    expect((await rates.takeRates([["messageAddress", "198.51.100.9"], ["messageEmail", email], ["messageCooldown", email]])).ok).toBe(true);
+    expect((await rates.takeRates([["signInAddress", "198.51.100.9"], ["signInEmail", email]])).ok).toBe(true);
+    await admin.query("UPDATE app.rate_limits SET expires_at = now() WHERE key = $1", [rates.rateKey("registerDay", "all")]);
+    become();
+    expect((await rates.takeRate("registerDay", "all")).ok).toBe(true);
+  });
+
   test("without the store the limit holds per process and nobody is locked out", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
     const asked = vi.spyOn(db.rateStore, "take").mockRejectedValue(new Error("down"));

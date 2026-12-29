@@ -489,6 +489,36 @@ test("codes and links are refused once they are expired, replaced or used", asyn
   await expect(mia).toHaveURL("/forgot-password?notice=link");
 });
 
+test("once the day's registrations are used up nobody new gets a message, and a password reset still arrives", async ({ browser }) => {
+  const context = await browser.newContext();
+  contexts.push(context);
+  const page = await context.newPage();
+  const [known, first, late] = ["mia", "zoe", "kim"].map((name) => `${name}-${RUN}@example.com`);
+  await sql.query("DELETE FROM app.rate_limits");
+  await sql.query("UPDATE auth.users SET recovery_sent_at = recovery_sent_at - interval '2 minutes' WHERE email = $1", [known]);
+  await register(page, first);
+  await mailTo(first);
+  // One count for everybody. It is filled up here, in a window that ends soon: the server remembers a refusal until then.
+  const filled = await sql.query("UPDATE app.rate_limits SET used = 50, expires_at = now() + interval '25 seconds' WHERE key LIKE 'registerDay:%' AND used = 1");
+  expect(filled.rowCount).toBe(1);
+  const ends = Date.now() + 26_000;
+  await open(page, "/register");
+  await fillRegistration(page, late);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Too many people registered today" })).toBeVisible();
+  const before = (await inbox(known)).length;
+  await open(page, "/forgot-password");
+  await page.getByLabel("Email address").fill(known);
+  await page.getByRole("button", { name: "Send reset link" }).click();
+  expect((await mailTo(known, before)).subject).toBe("Reset your GoTradeBuddies password");
+  expect(await inbox(late)).toHaveLength(0);
+  expect((await sql.query("SELECT 1 FROM auth.users WHERE email = $1", [late])).rowCount).toBe(0);
+  // The next window takes registrations again.
+  await page.waitForTimeout(Math.max(0, ends - Date.now()));
+  await register(page, first.replace("zoe", "pia"));
+  await mailTo(first.replace("zoe", "pia"));
+});
+
 test("the welcome window saves what is given; closing asks again, skipping does not", async () => {
   await open(ana, "/");
   const welcome = ana.getByTestId("welcome");

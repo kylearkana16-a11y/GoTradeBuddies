@@ -142,7 +142,7 @@ Compared on 2026-12-29. No account was created and the provider was not changed.
 
 **Recommendation.** Keep Gmail for owner testing ($0). Before registration opens, use **Resend's free plan with a domain of our own**: $0 a month for the messages.
 At the assumed 4 emails a user and month, 3,000 messages serve about 750 users; the limit of 100 a day is reached first, by about 100 registrations in one day. Beyond that compare
-Resend Pro ($20 a month) with Amazon SES (50,000 messages for $5 to $8, with more setup). `gotradebuddies.vercel.app` belongs to Vercel and cannot serve as a sender domain. **The owner decides; no change before that.**
+Resend Pro ($20 a month) with Amazon SES (50,000 messages for $5 to $8, with more setup). `gotradebuddies.vercel.app` belongs to Vercel and cannot serve as a sender domain. **The owner approved preparing it on 2026-12-29** ("Resend setup" below); Gmail stays until the replacement is verified.
 
 After approval: add the provider's DNS records to the domain, enter host and key in Supabase's dashboard (never in `config.toml`), set the hourly limit, repeat "Mailbox check" with a Gmail
 and a non-Gmail address, then revoke the Gmail app password.
@@ -150,6 +150,65 @@ and a non-Gmail address, then revoke the Gmail app password.
 Sources: [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [rate limits](https://supabase.com/docs/guides/auth/rate-limits),
 [Google app passwords](https://support.google.com/accounts/answer/185833), [Gmail limits](https://support.google.com/mail/answer/22839), [Resend](https://resend.com/pricing.md),
 [Amazon SES](https://aws.amazon.com/ses/pricing/), [Postmark](https://postmarkapp.com/pricing). Brevo: search results only, check [its help page](https://help.brevo.com/hc/en-us/articles/208580669) first.
+
+### Resend setup (P2L-AUTH-EMAIL-R, 2026-12-29)
+
+The owner approved preparing **Resend, Free plan only**, and on 2026-12-29 **deferred everything below**: the sender domain, the Resend activation and the mailbox tests wait for the owner's further approval.
+Nothing is connected: no account, key or DNS record was made, and Gmail stays the working sender until every step below has passed.
+
+| Setting | Value |
+| --- | --- |
+| Sender | `GoTradeBuddies` <`noreply@gotradebuddies.com`> |
+| Support address | `gotradebuddieshelp@gmail.com` (nobody reads `noreply`) |
+| Host, port, user | `smtp.resend.com`, 465, `resend` |
+| Password | A Resend API key with **Sending access**, limited to `gotradebuddies.com` |
+| Region | Ireland (`eu-west-1`), next to the database. Resend keeps account data in the US: name Resend in the Privacy Policy before the switch |
+| Open and click tracking | Off (the default). It would rewrite the one-time links |
+
+Steps. The owner does 1 to 5, because they need the owner's accounts; a key is typed only into Supabase's page, never into a file, chat or `config.toml`.
+
+1. The owner's approval to go on, and access to the DNS of the sender domain.
+2. Resend: free account with two-factor sign-in, no payment method, pay-as-you-go left off. Add the domain, region Ireland.
+3. DNS: copy the records exactly as Resend shows them, then add DMARC. At Cloudflare all of them "DNS only".
+
+| Type | Name | Value | Purpose |
+| --- | --- | --- | --- |
+| TXT | `resend._domainkey` | `p=…` from Resend | DKIM |
+| MX, priority 10 | `send` | `feedback-smtp.eu-west-1.amazonses.com` (compare with Resend) | Returned messages |
+| TXT | `send` | `v=spf1 include:amazonses.com ~all` (compare with Resend) | SPF |
+| TXT | `_dmarc` | `v=DMARC1; p=none;` | DMARC; `p=quarantine` once every test below passes |
+
+   No report address (`rua`): a gmail.com mailbox cannot receive reports for another domain.
+   Then `node scripts/ops/mail-domain.mjs`: four times `ok`. It reads public DNS only. Resend must also show the domain as **Verified**.
+4. **Way back first:** Supabase keeps one SMTP setting, and saving overwrites Gmail's. Note host, port, user and sender, and have a Gmail app password at hand (Google shows one only once; a new one can be made).
+5. Supabase, Authentication > SMTP: the values above. Then Authentication > Rate Limits: confirm that the hourly limit still says 10. "Minimum interval per user" stays 60 seconds.
+6. Tests below. When one fails, put the Gmail values back.
+7. Only after all have passed: revoke the Gmail app password.
+
+**Tests with the owner,** one row for each message, with a Gmail and a non-Gmail mailbox. SMTP acceptance alone is not a pass.
+
+| Flow | Resend shows "delivered" | Folder, sender name | SPF, DKIM, DMARC "pass" in the message's original | Used, and signed in |
+| --- | --- | --- | --- | --- |
+| Password recovery | Not tested | Not tested | Not tested | Not tested |
+| Sign-in code and passwordless link | Not tested | Not tested | Not tested | Not tested |
+| Send again after the wait: old one refused | Not tested | Not tested | Not tested | Not tested |
+| Email change, both addresses | Not tested | Not tested | Not tested | Not tested |
+| Registration confirmation and code | Waits for registration to open | | | |
+
+Resend's "delivered" means that the other mail server took the message, not that it reached the inbox. The non-Gmail mailbox needs an account: use the email change, or a second user made by the owner. Registration is not opened for a test.
+
+**Free plan.** 100 messages a day (new day at midnight UTC) and 3,000 a month. Over the limit Resend refuses with an error, does not send later and charges nothing; the app then logs `auth: … message not sent`.
+Resend may pause sending above 4 % returned messages or 0.08 % spam complaints.
+
+- Watch: Resend's dashboard, Usage (day and month) and Emails (bounced, complained, suppressed); weekly, and daily in the first two weeks after registration opens. A key for sending only cannot read these numbers.
+- Ask the owner about a plan at 70 a day or 2,100 a month on several days. **Never upgrade without the owner.**
+- Limits in the app (`src/server/rate-limit.ts`): one message a minute to an address once registration is open; 10 an hour to an address and 20 from a sender; registration 3 an hour to an address and 5 from a sender,
+  and **50 a day for all visitors together** (`registerDay`), so that a wave of registrations leaves room for sign-in and recovery. The bot check stands before all of them.
+- No limit of ours holds the total under 100: Supabase's 10 an hour allows 240 a day. Four an hour would hold it, but keeps real people waiting. The owner decides before launch.
+- No marketing, newsletter or summary goes through this sender.
+
+Sources: [Supabase guide](https://resend.com/docs/send-with-supabase-smtp), [limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits), [key permissions](https://resend.com/docs/dashboard/api-keys/permissions.md),
+[events](https://resend.com/docs/webhooks/event-types.md), [DMARC](https://resend.com/docs/dashboard/domains/dmarc), [regions](https://resend.com/docs/dashboard/domains/regions.md), read 2026-12-29.
 
 ## Two authorization layers
 
