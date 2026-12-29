@@ -124,7 +124,7 @@ A search of Vercel's runtime log for the last 24 hours returned no `auth:` line;
 
 ### Email capacity and cost
 
-Compared on 2026-12-29. Nothing was bought, no account was created and the provider was not changed.
+Compared on 2026-12-29. No account was created and the provider was not changed.
 
 | Provider | Free allowance | Daily limit | First paid step | Per 1,000 emails | Domain of our own |
 | --- | --- | --- | --- | --- | --- |
@@ -140,11 +140,11 @@ Compared on 2026-12-29. Nothing was bought, no account was created and the provi
 | Security | An app password that opens the whole mailbox; a changed Google password stops all email | A key that can only send, replaced without touching a mailbox |
 | Growth | A burst of more than 10 people in an hour waits | Raise the plan and Supabase's hourly limit |
 
-**Recommendation.** Keep Gmail for owner testing ($0). Before registration opens, use **Resend's free plan with a domain of our own**: $0 a month plus the domain's yearly price, which has to be checked when
-it is bought. At the assumed 4 emails a user and month, 3,000 messages serve about 750 users; the limit of 100 a day is reached first, by about 100 registrations in one day. Beyond that compare
+**Recommendation.** Keep Gmail for owner testing ($0). Before registration opens, use **Resend's free plan with a domain of our own**: $0 a month for the messages.
+At the assumed 4 emails a user and month, 3,000 messages serve about 750 users; the limit of 100 a day is reached first, by about 100 registrations in one day. Beyond that compare
 Resend Pro ($20 a month) with Amazon SES (50,000 messages for $5 to $8, with more setup). `gotradebuddies.vercel.app` belongs to Vercel and cannot serve as a sender domain. **The owner decides; no change before that.**
 
-After approval: buy the domain, add the provider's DNS records, enter host and key in Supabase's dashboard (never in `config.toml`), set the hourly limit, repeat "Mailbox check" with a Gmail
+After approval: add the provider's DNS records to the domain, enter host and key in Supabase's dashboard (never in `config.toml`), set the hourly limit, repeat "Mailbox check" with a Gmail
 and a non-Gmail address, then revoke the Gmail app password.
 
 Sources: [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [rate limits](https://supabase.com/docs/guides/auth/rate-limits),
