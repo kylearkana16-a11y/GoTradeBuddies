@@ -331,6 +331,7 @@ Flows and reasons: docs/backend/security.md. These rules are permanent.
    GoTradeBuddies templates in `supabase/config.toml`; `[remotes.production]` there holds the hosted addresses. When no email arrives, first follow
    `docs/backend/security.md`, "When an email does not arrive": an address without an account never gets one while registration is closed. Never ask for, print or store the app password; never add `[auth.email.smtp]` to the
    config. Do not send test messages without need.
+   State 2026-12-29 (P2L-AUTH-EMAIL): SMTP accepts, receipt is **not** confirmed. Record each stage apart (`security.md`, "Evidence by stage"); never change the email provider without the owner.
 3. Google OAuth and Resend are deferred. Public registration and onboarding are built (P2K.5) and opened in P2L. No purchase or subscription without the owner.
 4. `NEXT_PUBLIC_APP_MODE=personal` is fixed at build time. Anything else is the demo. Run the browser suite on a demo build.
 5. The app connects only as `tradeaxis_app` with `sslmode=verify-full`. `DIRECT_URL` is for authorized migrations and `npm run db:app-role`.

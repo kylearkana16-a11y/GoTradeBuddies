@@ -102,18 +102,54 @@ Only step 3 and step 4 together count as confirmed. Registration email can be te
 Tested on the disposable local stack: codes and links that are wrong, expired, replaced by a newer message or already used are refused, for registration, sign-in and password reset
 (`tests/auth-public/public-accounts.spec.ts`, `tests/auth/auth.spec.ts`).
 
+### Evidence by stage (P2L-AUTH-EMAIL, 2026-12-29)
+
+Each stage proves only itself. "Hosted" is the official project and the public address; "CI" is the disposable local stack with its own test mailbox
+(commit `52c4538`: 131 sign-in and 30 registration tests passed).
+
+| Stage | Password reset, hosted | Sign-in code, hosted | Registration, CI only | Evidence |
+| --- | --- | --- | --- | --- |
+| Request accepted | Yes | Not shown for the existing account | Yes | An address without an account gets `otp_disabled` for a code, checked again |
+| SMTP accepted | Yes, last 2026-12-28 05:08 UTC | Not shown | Test mailbox, not Gmail | `auth.users.recovery_sent_at` |
+| Received in a real mailbox | **Not confirmed** | **Not confirmed** | **Not tested** | Only the person at the mailbox can say. The owner could not test on 2026-12-29 |
+| Verification completed | **No**, the token was never used | **No** | Yes | `auth.one_time_tokens` |
+| Signed-in session | **None since 2026-12-23** | **None** | Yes | `auth.sessions` |
+
+Checked on the hosted project without sending a message: a wrong reset token and a wrong code are refused (`otp_expired`); sign-up answers `signup_disabled`; anonymous sign-in is off and
+confirmation is required; the two hosted addresses and the localhost reset address are accepted as redirects, and a foreign address falls back to the site; `/register` leads to sign-in.
+Resending after the one-minute wait, and refusal of expired, replaced and used codes and links, are tested in CI only.
+
+Not readable with the tools on this computer, so still open: the SMTP sender name and address, and Supabase's own Auth log. Both are in the dashboard (Authentication > SMTP; Logs > Auth).
+A search of Vercel's runtime log for the last 24 hours returned no `auth:` line; the free plan keeps that log only briefly, so this proves nothing about earlier attempts.
+
 ### Email capacity and cost
 
-| | Now | Later |
-| --- | --- | --- |
-| Provider | Gmail through Supabase custom SMTP, 0 USD a month | A transactional email service with a domain of our own (SPF, DKIM, DMARC) |
-| Limit | 10 an hour (Supabase setting), so at most 240 a day. Google's own daily limit also applies and may change | Set by the plan |
-| Monthly | About 7,200 in theory; a burst of more than 10 people in an hour already waits | Free plans of Resend or Brevo are candidates; check their prices and limits then |
+Compared on 2026-12-29. Nothing was bought, no account was created and the provider was not changed.
 
-A personal Gmail sender has no domain of ours, may land in spam and suits owner testing and a small group only. No provider change or purchase without the owner.
+| Provider | Free allowance | Daily limit | First paid step | Per 1,000 emails | Domain of our own |
+| --- | --- | --- | --- | --- | --- |
+| Gmail (now) | No plan to buy | 500 (Google); our setting of 10 an hour allows at most 240 | None | $0 | Not possible: the sender is a gmail.com address |
+| Resend | 3,000 a month | 100 | $20 a month for 50,000 | $0.40 within Pro when full, $0.90 beyond | Needed; 3 on the free plan |
+| Brevo | 300 a day, about 9,000 a month | 300 | Sources disagree ($9 to $32 a month) | Not established | Recommended; official pages could not be read |
+| Amazon SES | None of its own; new AWS customers can get credits | Set by AWS for each account | Pay by use | $0.10, or $0.16 on the Essentials plan new accounts start with | Recommended |
+| Postmark | 100 a month | None stated | $15 a month for 10,000 | $1.50 within the plan, $1.80 beyond | Needed |
+
+| | Gmail | Transactional provider |
+| --- | --- | --- |
+| Deliverability | No SPF, DKIM or DMARC record of ours, no bounce or delivery log. Suits owner testing | Own domain with SPF, DKIM and DMARC, delivery and bounce log: shows whether a message arrived at the other server |
+| Security | An app password that opens the whole mailbox; a changed Google password stops all email | A key that can only send, replaced without touching a mailbox |
+| Growth | A burst of more than 10 people in an hour waits | Raise the plan and Supabase's hourly limit |
+
+**Recommendation.** Keep Gmail for owner testing ($0). Before registration opens, use **Resend's free plan with a domain of our own**: $0 a month plus the domain's yearly price, which has to be checked when
+it is bought. At the assumed 4 emails a user and month, 3,000 messages serve about 750 users; the limit of 100 a day is reached first, by about 100 registrations in one day. Beyond that compare
+Resend Pro ($20 a month) with Amazon SES (50,000 messages for $5 to $8, with more setup). `gotradebuddies.vercel.app` belongs to Vercel and cannot serve as a sender domain. **The owner decides; no change before that.**
+
+After approval: buy the domain, add the provider's DNS records, enter host and key in Supabase's dashboard (never in `config.toml`), set the hourly limit, repeat "Mailbox check" with a Gmail
+and a non-Gmail address, then revoke the Gmail app password.
 
 Sources: [custom SMTP](https://supabase.com/docs/guides/auth/auth-smtp), [rate limits](https://supabase.com/docs/guides/auth/rate-limits),
-[Google app passwords](https://support.google.com/accounts/answer/185833).
+[Google app passwords](https://support.google.com/accounts/answer/185833), [Gmail limits](https://support.google.com/mail/answer/22839), [Resend](https://resend.com/pricing.md),
+[Amazon SES](https://aws.amazon.com/ses/pricing/), [Postmark](https://postmarkapp.com/pricing). Brevo: search results only, check [its help page](https://help.brevo.com/hc/en-us/articles/208580669) first.
 
 ## Two authorization layers
 
