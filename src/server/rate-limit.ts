@@ -34,6 +34,9 @@ export const RULES = {
   // Registration (P2K.5), each message sent again included. One address gets at most one message a minute, whatever asked for it.
   registerAddress: { limit: 5, seconds: 60 * MINUTE },
   registerEmail: { limit: 3, seconds: 60 * MINUTE },
+  // All visitors together (P2L-AUTH-EMAIL-R): a wave of registrations must not use up the 100 messages a day of the free email plan, which
+  // sign-in codes and password resets need too. Raise it with the plan (TRADEAXIS_RATE_LIMITS).
+  registerDay: { limit: 50, seconds: 24 * 60 * MINUTE },
   messageCooldown: { limit: 1, seconds: MINUTE },
   // Account settings of a signed-in user.
   profile: { limit: 60, seconds: 10 * MINUTE },

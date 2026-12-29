@@ -167,6 +167,8 @@ export async function register(_: AuthState, form: FormData): Promise<AuthState>
   if (limit.refused) return { error: limit.refused };
   // A field people never see. Programs that fill in every field get the usual answer, and nothing is sent.
   if (text(form, "website")) return { sentAt: Date.now() };
+  // Counted for every address, known or not, so the answer tells nothing about an account.
+  if (!(await takeRate("registerDay", "all")).ok) return { error: "Too many people registered today. Please try again tomorrow." };
   return deliver("registration", () =>
     detachedAuthClient().auth.signUp({ email, password: randomBytes(36).toString("base64url"), options: { emailRedirectTo: `${readServerEnv().appUrl}/auth/callback` } }));
 }

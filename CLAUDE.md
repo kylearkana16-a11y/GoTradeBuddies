@@ -332,7 +332,8 @@ Flows and reasons: docs/backend/security.md. These rules are permanent.
    `docs/backend/security.md`, "When an email does not arrive": an address without an account never gets one while registration is closed. Never ask for, print or store the app password; never add `[auth.email.smtp]` to the
    config. Do not send test messages without need.
    State 2026-12-29 (P2L-AUTH-EMAIL): SMTP accepts, receipt is **not** confirmed. Record each stage apart (`security.md`, "Evidence by stage"); never change the email provider without the owner.
-3. Google OAuth and Resend are deferred. Public registration and onboarding are built (P2K.5) and opened in P2L. No purchase or subscription without the owner.
+   P2L-AUTH-EMAIL-R: the owner approved **preparing** Resend, Free plan only (`security.md`, "Resend setup"). Not connected; sender domain, activation and mailbox tests are **deferred by the owner** (2026-12-29): do not start them without a new approval. Gmail stays until every test there has passed. No upgrade, no marketing email, no key outside Supabase's page.
+3. Google OAuth is deferred. Public registration and onboarding are built (P2K.5) and opened in P2L. No purchase or subscription without the owner.
 4. `NEXT_PUBLIC_APP_MODE=personal` is fixed at build time. Anything else is the demo. Run the browser suite on a demo build.
 5. The app connects only as `tradeaxis_app` with `sslmode=verify-full`. `DIRECT_URL` is for authorized migrations and `npm run db:app-role`.
 6. Every page, action and data function takes the user from `requireUser()` or `verifiedViewer()`, never from input and never from

@@ -105,6 +105,18 @@ Owner acceptance, signed in on https://gotradebuddies.vercel.app:
 
 The consent page appears only to somebody who has not accepted a version in force. None is in force, so the owner does not see it; CI tests it with synthetic users.
 
+### Batch 5: email sender preparation (P2L-AUTH-EMAIL-R)
+
+| Item | State on 2026-12-29 |
+| --- | --- |
+| Feature changes | At most 50 registrations a day for all visitors together (`registerDay`); no effect while registration is closed. `scripts/ops/mail-domain.mjs` checks the sender domain's public DNS |
+| Database changes | None |
+| Environment configuration | None. The SMTP values are entered in Supabase by the owner, not here (`security.md`, "Resend setup") |
+| Approvals | Owner, 2026-12-29: pull request, merge after CI, localhost and Vercel |
+| Tests | The cap across four server processes, after a restart and in the next window (`tests/db/usage`); in the browser: refused, no message sent, password reset still delivered to the test mailbox (`tests/auth-public`) |
+| Deferred by the owner | Sender domain, Resend activation, real mailbox verification. Not part of this release |
+| Rollback instructions | Promote the previous deployment. For the sender: put the Gmail values back in Supabase |
+
 ### Template for later batches
 
 | Item | Entry |
