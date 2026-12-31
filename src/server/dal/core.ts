@@ -6,6 +6,7 @@ import { CONSENTS } from "@/lib/consent";
 import { Prisma } from "@/generated/prisma/client";
 import { DESKTOP } from "@/lib/connector/protocol";
 import { type VerifiedClaims, withUser } from "@/server/db";
+import { readServerEnv } from "@/server/env";
 import { forgetDevices } from "@/server/live-shared";
 import { missingConsent } from "./consents";
 
@@ -124,7 +125,7 @@ export function toRecord(row: AccountRow): AccountRecord {
       status: row.connection.status as AccountConnectionState["status"],
       lastSuccessAt: row.connection.lastSuccessAt?.toISOString() ?? null,
       brokerTimezone: row.connection.brokerTimezone,
-      ...(row.devices.length && { sync: accountSync(row.devices.map(deviceState)) }),
+      ...(row.devices.length && { sync: accountSync(row.devices.map(deviceState), Date.now(), readServerEnv().syncInterval) }),
       capture: {
         enabled: row.connection.captureEnabled, entry: row.connection.captureEntry, exit: row.connection.captureExit,
         consentAt: row.connection.captureConsentAt?.toISOString() ?? null, revokedAt: row.connection.captureRevokedAt?.toISOString() ?? null,

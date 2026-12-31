@@ -12,5 +12,10 @@ export default defineConfig({
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   use: { baseURL: "http://localhost:3000", channel: "chrome", viewport: { width: 1440, height: 900 }, screenshot: "only-on-failure" },
-  webServer: { command: "npm run start -- -p 3000", url: "http://localhost:3000/login", reuseExistingServer: false },
+  webServer: [
+    // The adaptive synchronization, whose specs send messages seconds apart. Only a local stack may switch the schedule off.
+    { command: "npm run start -- -p 3000", url: "http://localhost:3000/login", reuseExistingServer: false, env: { TRADEAXIS_SYNC_SECONDS: "0" } },
+    // P2L-PRIVATE-TESTING-R: the same build and database as every real account meets them, every 30 minutes (workspace-zzzzzzzzz-scheduled-sync).
+    { command: "npm run start -- -p 3001", url: "http://localhost:3001/login", reuseExistingServer: false, env: { TRADEAXIS_SYNC_SECONDS: "", APP_URL: "http://localhost:3001" } },
+  ],
 });

@@ -187,9 +187,9 @@ def main() -> int:
     keys = json.dumps({"keys": [{"id": "test", "channel": "local", "public": sign(key)}]})
     for work in (a.new, a.next):
         (work / "dist" / "TradeAxisConnector" / "_internal" / "tradeaxis_connector" / "release_keys.json").write_text(keys)
-    new = again(a.new, "1.5.0", None, a.iscc)
-    good = again(a.next, "1.6.0", None, a.iscc)
-    bad = again(a.next, "1.7.0", "_internal/numpy", a.iscc)
+    new = again(a.new, "1.6.0", None, a.iscc)
+    good = again(a.next, "1.7.0", None, a.iscc)
+    bad = again(a.next, "1.8.0", "_internal/numpy", a.iscc)
 
     others = {p[0] for p in processes()}
     decoys = []
@@ -224,14 +224,14 @@ def main() -> int:
         check("1.4.0 synchronizes", flows(site, 60))
 
         code, took = run_setup(new)
-        check("update to 1.5.0 while synchronizing", code == 0 and version() == "1.5.0", f"{took:.1f} s")
-        check("1.5.0 opened again and synchronizes", flows(site) and apps() == 1)
-        kept("after 1.4.0 to 1.5.0")
+        check("update to 1.6.0 while synchronizing", code == 0 and version() == "1.6.0", f"{took:.1f} s")
+        check("1.6.0 opened again and synchronizes", flows(site) and apps() == 1)
+        kept("after 1.4.0 to 1.6.0")
         subprocess.run([str(EXE)], timeout=30)
         check("a second start opens no second connector", apps() == 1)
 
         code, _ = run_setup(new)
-        check("the same version again repairs", code == 0 and flows(site) and version() == "1.5.0")
+        check("the same version again repairs", code == 0 and flows(site) and version() == "1.6.0")
 
         def press(file: Path, number: str, sequence: int, state: str) -> float:
             site.setup, site.statement = file, json.loads(sign(key, str(file), number, sequence))
@@ -240,22 +240,22 @@ def main() -> int:
             ended = until(lambda: not (HOME / "press-update").exists() and updater()["state"] == state, 150)
             check(f"update {number} from the connector itself ends as: {state}", ended, updater()["detail"])
             return time.time() - before
-        took = press(good, "1.6.0", 1, "updated")
-        check("1.6.0 is installed and synchronizes", version() == "1.6.0" and flows(site) and apps() == 1, f"{took:.1f} s from click to confirmation")
+        took = press(good, "1.7.0", 1, "updated")
+        check("1.7.0 is installed and synchronizes", version() == "1.7.0" and flows(site) and apps() == 1, f"{took:.1f} s from click to confirmation")
         kept("after the update from the connector")
 
-        took = press(bad, "1.7.0", 2, "failed")
+        took = press(bad, "1.8.0", 2, "failed")
         check("the working version is back quickly", took < 90, f"{took:.1f} s from click to message")
-        check("a version that cannot start is replaced by the working one", version() == "1.6.0" and "Version 1.6.0 was kept" in updater()["detail"] and flows(site) and apps() == 1)
+        check("a version that cannot start is replaced by the working one", version() == "1.7.0" and "Version 1.7.0 was kept" in updater()["detail"] and flows(site) and apps() == 1)
         check("nothing is left of the failed update", not (APP / ".previous").exists() and registry(ONCE, f"{NAME} Setup") is None)
         kept("after a failed update")
 
         code, _ = run_setup(new)
-        check("an older Setup is refused", code != 0 and version() == "1.6.0" and apps() == 1)
+        check("an older Setup is refused", code != 0 and version() == "1.7.0" and apps() == 1)
 
         holder = open(next((APP / "_internal").glob("python31*.dll")), "rb")
         code, took = run_setup(good)
-        check("a file in use: nothing changed and the connector is open again", code != 0 and version() == "1.6.0" and until(lambda: apps() == 1), f"exit code {code}, {took:.1f} s")
+        check("a file in use: nothing changed and the connector is open again", code != 0 and version() == "1.7.0" and until(lambda: apps() == 1), f"exit code {code}, {took:.1f} s")
         holder.close()
         check("synchronization goes on after the locked file", flows(site))
 
@@ -267,7 +267,7 @@ def main() -> int:
         check("Setup ended half way: Windows finishes it at the next sign-in", cut and command and "/REOPEN=1" in command)
         if command:
             subprocess.run(command, timeout=240)
-        check("the interrupted update is completed", version() == "1.6.0" and not (APP / ".previous").exists() and registry(ONCE, f"{NAME} Setup") is None and flows(site) and apps() == 1)
+        check("the interrupted update is completed", version() == "1.7.0" and not (APP / ".previous").exists() and registry(ONCE, f"{NAME} Setup") is None and flows(site) and apps() == 1)
         kept("after an interrupted update")
 
         ahead = sum(t > time.time() for t in site.deals)

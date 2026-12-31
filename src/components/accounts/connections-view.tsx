@@ -17,6 +17,7 @@ import { Mt5ConnectDialog } from "./connect-mt5";
 import { ConnectionForm } from "./connection-form";
 import { canConnect, ConnectorActions, maskedLogin, refreshFromServer, syncTone } from "./mt5-connect";
 import { syncTime } from "@/lib/connector/state";
+import { scheduleText, StaleBadge } from "./sync-schedule";
 
 export function ConnectionsView() {
   const { accounts } = useWorkspace();
@@ -24,14 +25,16 @@ export function ConnectionsView() {
   const [adding, setAdding] = useState(false);
   // false = closed; true = opened from the header; an account id = opened for that saved account.
   const [connecting, setConnecting] = useState<boolean | string>(false);
+  const scheduled = accounts.some((a) => a.connection?.sync?.intervalMs);
   // The rows show what the server knows: read again every minute while the page is in view, so no Refresh button is needed.
   useEffect(() => {
-    if (!PERSONAL) return;
+    // On a schedule LiveStream knows when there is something new to read.
+    if (!PERSONAL || scheduled) return;
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void refreshFromServer().catch(() => undefined);
     }, 60_000);
     return () => clearInterval(timer);
-  }, []);
+  }, [scheduled]);
   const [message, setMessage] = useState("");
   const onSaved = (text: string) => {
     setMessage(text);
@@ -77,7 +80,7 @@ export function ConnectionsView() {
           <ConnectionCard key={a.id} account={a} onMessage={setMessage} onConnect={() => setConnecting(a.id)} />
         ))}
       </Card>
-      <PageFooter>GoTradeBuddies · Manual records and synthetic sample data; no live sync.</PageFooter>
+      <PageFooter>{PERSONAL ? "GoTradeBuddies · MT5 is read only. Figures are as of the last synchronization." : "GoTradeBuddies · Manual records and synthetic sample data; no live sync."}</PageFooter>
     </>
   );
 }
@@ -102,6 +105,7 @@ function ConnectionCard({ account, onMessage, onConnect }: { account: Account; o
       </div>
       <div className="account-row-status">
         <Badge label={connection.label} tone={syncTone(sync?.state)} />
+        <StaleBadge sync={sync} />
         <span className="conn-detail">{`Last sync: ${last}`}</span>
       </div>
       <div className="financial-actions account-row-actions">
@@ -120,6 +124,7 @@ function ConnectionCard({ account, onMessage, onConnect }: { account: Account; o
           Overview <Glyph char="›" />
         </Button>
       </div>
+      {sync?.intervalMs && <p className="conn-detail account-row-note" data-testid="sync-schedule">{scheduleText(sync)}</p>}
       {sync?.detail && <p className="conn-detail account-row-note">{sync.detail}</p>}
     </div>
   );

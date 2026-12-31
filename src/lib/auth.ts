@@ -50,8 +50,11 @@ export function safeReturn(value: unknown): string | null {
   return /^\/connector\/authorize\?[A-Za-z0-9_\-=&%.]*$/.test(value) ? value : null;
 }
 
+/** P2L-PRIVATE-TESTING-R: shown to visitors at "/" while registration is closed. */
+export const COMING_SOON = "/coming-soon";
+
 export const isPublicPath = (path: string) =>
-  ["/login", "/login/code", "/forgot-password", "/register", "/auth/callback", "/auth/recovery", "/auth/confirm"].includes(path) || isLegalPath(path);
+  [COMING_SOON, "/login", "/login/code", "/forgot-password", "/register", "/auth/callback", "/auth/recovery", "/auth/confirm"].includes(path) || isLegalPath(path);
 
 /** P2K.5: what an emailed link asks for, and the shape of its one-time token. */
 export const LINK_TYPES = ["signup", "recovery", "email"] as const;

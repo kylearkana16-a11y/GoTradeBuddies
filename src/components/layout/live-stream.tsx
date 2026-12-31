@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import type { WireEvent } from "@/lib/connector/live-wire";
+import { nextLook } from "@/lib/connector/schedule";
 import { loadSyncedRecordsAction } from "@/server/actions/live";
 import { callServer } from "@/state/saved-records";
 import { checkSession } from "@/state/session-guard";
@@ -22,8 +23,71 @@ const spread = (ms: number) => ms * (0.75 + Math.random() / 2);
  * P2J-R1-R: one live connection per visible tab, for every synchronized account and every page. Live pictures go to the live store. When
  * the server announces new broker deals, accounts and trades are loaded once, so a closed trade appears in Journal, calendars and
  * analytics by itself. Nothing is open while the tab is hidden or no account has a connector. Renders nothing.
+ *
+ * P2L-PRIVATE-TESTING-R: while the server synchronizes on a schedule there is nothing to stream (`ScheduledRefresh`).
  */
 export function LiveStream() {
+  const { accounts } = useWorkspace();
+  return accounts.some((a) => a.connection?.sync?.intervalMs) ? <ScheduledRefresh /> : <Stream />;
+}
+
+/** Asks for the saved accounts shortly after a turn, and every 5 minutes for the state of the connectors; for trades only after a new synchronization. */
+function ScheduledRefresh() {
+  const { accounts } = useWorkspace();
+  const syncs = accounts.flatMap((a) => (a.connection?.sync?.intervalMs ? [a.connection.sync] : []));
+  const latest = useRef(syncs);
+  useEffect(() => {
+    latest.current = syncs;
+  });
+  useEffect(() => {
+    let timer: number | undefined;
+    let ended = false;
+    let busy = false;
+    /** A synchronization was seen whose trades are not here yet: a failed answer is asked for again. */
+    let owed = false;
+    let askedAt = Date.now();
+    const seen = (list: readonly { lastSuccessAt: string | null }[]) => list.map((s) => s.lastSuccessAt).join();
+    const plan = () => {
+      window.clearTimeout(timer);
+      if (!ended && document.visibilityState === "visible") timer = window.setTimeout(ask, spread(nextLook(latest.current, Date.now())));
+    };
+    async function ask() {
+      if (busy) return;
+      busy = true;
+      askedAt = Date.now();
+      const before = seen(latest.current);
+      const load = async (trades: boolean) => {
+        const result = await callServer(() => loadSyncedRecordsAction(trades));
+        if (ended || !result.ok) return null;
+        putSaved(result.data.accounts);
+        if (result.data.trades) putSavedTrades(result.data.trades);
+        return seen(result.data.accounts.accounts.flatMap((a) => (a.connection?.sync?.intervalMs ? [a.connection.sync] : [])));
+      };
+      const after = await load(owed);
+      if (after !== null) {
+        if (after === before) owed = false;
+        else owed = (await load(true)) === null;
+      }
+      busy = false;
+      plan();
+    }
+    const visibility = () => {
+      if (document.visibilityState !== "visible") return window.clearTimeout(timer);
+      if (Date.now() - askedAt > 60_000) void ask();
+      else plan();
+    };
+    plan();
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      ended = true;
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }, []);
+  return null;
+}
+
+function Stream() {
   const { accounts } = useWorkspace();
   const ids = accounts.filter((a) => a.connection?.sync && !["not_connected", "disconnected"].includes(a.connection.sync.state)).map((a) => a.id).sort().join(",");
 

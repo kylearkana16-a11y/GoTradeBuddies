@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Empty, money, OrdersTable, PositionsTable, STATE_TONE, useLiveView } from "@/components/accounts/live-tables";
+import { StaleBadge, syncedText } from "@/components/accounts/sync-schedule";
 import { Notice, PanelHead, Tabs } from "@/components/common/primitives";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { isDemo } from "@/lib/accounts/environment";
 import { syncSecond } from "@/lib/connector/live-format";
 import { liveChoice, liveChoices } from "@/lib/connector/live-choice";
 import type { Account } from "@/lib/domain/types";
+import { PERSONAL } from "@/lib/mode";
 import { toneOf } from "@/lib/format";
 import { setUi, useUi } from "@/state/ui-store";
 import { useOpen } from "@/state/use-open";
@@ -32,7 +34,7 @@ export function LiveOverview({ accounts }: { accounts: readonly Account[] }) {
   if (!account) {
     return (
       <Card className="panel live-broker mt-4" data-testid="live-overview">
-        <PanelHead title="Live MT5 Data" />
+        <PanelHead title={PERSONAL ? "MT5 Data" : "Live MT5 Data"} />
         <div className="live-body">
           <Empty>
             <span className="live-empty-text">
@@ -63,8 +65,9 @@ function LiveOverviewCard({ account, choices }: { account: Account; choices: rea
   ] as const;
   return (
     <Card className="panel live-broker live-overview mt-4" data-testid="live-overview" aria-busy={!live && !error ? true : undefined}>
-      <PanelHead title="Live MT5 Data" description={at ? `Last synchronized ${syncSecond(at)}` : "Nothing synchronized yet"}>
+      <PanelHead title={sync.intervalMs ? "MT5 Data" : "Live MT5 Data"} description={syncedText(sync, at)}>
         <div className="live-overview-tools">
+          <StaleBadge sync={sync} />
           <StatusBadge tone={STATE_TONE[sync.state]} className="live-state" data-testid="live-overview-state">
             <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
             {sync.label}

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { NativeSelect } from "@/components/ui/native-select";
 import type { BadgeTone } from "@/components/ui/badge";
+import { intervalText } from "@/lib/connector/schedule";
 import { syncTime, type SyncState } from "@/lib/connector/state";
 import { isActive, type Account } from "@/lib/domain/types";
 import { NY_CLOSE_ZONE } from "@/lib/mt5-import";
@@ -230,10 +231,12 @@ export function ConnectorActions({ account, onMessage, compact = false }: { acco
           size="small"
           onClick={async () => {
             const result = await requestSyncAction(account.id);
-            onMessage(result.ok ? "Sync requested. The connector resends at its next message, within a minute." : result.error);
+            onMessage(!result.ok ? result.error : sync.intervalMs
+              ? `Requested. The next synchronization, ${sync.nextSyncAt ? syncTime(sync.nextSyncAt) : "when the connector reports again"}, sends the last 7 days once more. The interval of ${intervalText(sync.intervalMs)} stays.`
+              : "Sync requested. The connector resends at its next message, within a minute.");
           }}
         >
-          Sync now
+          {sync.intervalMs ? "Resend at next sync" : "Sync now"}
         </Button>
       )}
       {!compact && <Button size="small" onClick={async () => onMessage((await refreshFromServer()) ? "Updated from the server." : "Could not reach the server.")}>Refresh</Button>}
