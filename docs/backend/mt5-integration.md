@@ -443,3 +443,32 @@ real successful sync. The page shows the actual last synchronization time and th
 
 Sources: [WebRequest](https://www.mql5.com/en/docs/network/webrequest), [Python integration](https://www.mql5.com/en/docs/python_metatrader5),
 [investor password](https://www.metatrader5.com/en/terminal/help/startworking/authorization).
+
+### P2L-PRIVATE-TESTING-R: synchronization every 30 minutes (2026-12-31)
+
+No migration, no formula change, still read-only. While this schedule is on, it replaces the adaptive synchronization of P2K.7-R for every account.
+Rules: `src/lib/connector/schedule.ts`. Enforcement: `ingestBatch` and `receiveLive` in `src/server/dal/connector.ts`.
+
+| Message | Answer |
+|---|---|
+| First synchronization, or the first after a new authorization | Taken at once. A long history comes in pages of up to 1,000 deals, each saved before the next; an interrupted import goes on from the last saved page |
+| Complete synchronization, 30 minutes or more after the last one | 200 with `interval` and `nextIn` (seconds). The next turn counts from here |
+| Anything with records before that | 429, `code: "interval"`, `Retry-After` of at most 300 s. Nothing is stored and nothing is acknowledged |
+| No records (a sign of life) | 200 with `interval` and `nextIn`. Only the time of the last contact changes |
+| Live figures (`/live`) | 429 without database work |
+
+- **The turn belongs to the account**, not to the connector: it is the time of the last complete synchronization the server saved. A new pairing, a restart, Sync now or a
+  changed connector does not shorten it. Two messages at the same moment: one is taken.
+- **Older connectors** (up to 1.5.0) treat the 429 as "later" and send the same records again, so nothing is lost. They keep asking about every 5 minutes. They do
+  not know the schedule, so their own window can call the account late. Connector 1.6.0 asks once per turn.
+- **Pages of an unfinished history** carry deals only. They change no balance, equity or position, do not move the turn, and at most 200 are taken per interval.
+- **Connector 1.6.0** reads MT5 locally as before, sends a sign of life every 5 minutes and one synchronization per turn, with new or changed deals only. It looks 7 days back
+  each time on the PC and leaves out what was confirmed. After an outage it sends the missed deals once. It sends nothing while MT5 itself has no broker connection.
+- **Connection and freshness are two things.** Offline: no contact for 12 minutes. Stale data: no complete synchronization for 40 minutes, connected or not. Pages show the last and next
+  synchronization and the interval, and never call the figures live.
+- **Open pages** hold no stream. They read the saved accounts shortly after a turn, otherwise every 5 minutes, and trades only when a synchronization arrived. Overview, Journal,
+  Calendar and Analytics calculate from the same records as before, so nothing is calculated without new records.
+- **Revoke, disconnect and pause** work as before: a revoked connector gets 401 at its next message, which is at most 5 minutes away.
+- `TRADEAXIS_SYNC_SECONDS` sets another interval **on a local Supabase stack only**, for tests (0 = the adaptive synchronization). Anywhere else the app refuses to start with it.
+- **Limits:** a trade closed right after a turn appears up to 30 minutes later, and positions between two turns are not recorded. Screenshots keep their own path.
+  Tested with synthetic terminals and moved clocks; a real MT5 account on a real market is still to be checked with the owner.

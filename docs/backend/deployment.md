@@ -183,3 +183,12 @@ Vercel's figures as read for P2K.1 and P2K.4 on 2026-12-26; verify on the real h
 - Point an uptime check at `/api/health`.
 - Backups and stored-file cleanup need a computer that is on every day, or an approved service. Decide where, and where the second copy lives.
 - Still missing: a message to a person when an alert opens, a rehearsed recovery into a Supabase project, and an approved retention policy.
+
+## Owner-only private testing (P2L-PRIVATE-TESTING-R)
+
+- **Settings:** none to add. `TRADEAXIS_REGISTRATION` stays unset, and that also shows the Coming Soon page. `TRADEAXIS_OWNER_ID` must be the ID of the owner's account in the official
+  project. `TRADEAXIS_SYNC_SECONDS` must not be set: the app refuses to start with it on a real project.
+- **Order:** deploy the web app first, then install connector 1.6.0. An older connector works with the new server in the meantime.
+- **After deploying, without signing in:** `/` answers 200 with "Coming Soon."; `/register`, `/accounts`, `/journal`, `/settings`, `/api/live` and `/api/session` lead to `/login`; `/api/connector/v1/sync`
+  without a token answers 401; `/api/health` answers as before.
+- **Rollback:** the previous deployment. There is no migration, and connector 1.6.0 works with the previous server.

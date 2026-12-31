@@ -117,7 +117,18 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2L-LEGAL-FINALIZATION | Legal drafts compared with the code, brand and legal operator apart, version register, export and deletion on the consent page, tests of expired and used codes, costs of the Version 18 plans, one launch checklist | **Released 2026-12-29, awaiting owner verification** (PR #71, `26f4eaa`, on localhost and Vercel; `docs/backend/release-management.md`, "Release log"). No migration, no package, no formula change, no text approved, registration closed. Open: `docs/backend/launch-readiness.md`, "Consolidated launch checklist" |
 | P2L-AUTH-EMAIL | Real email delivery: evidence for each stage from request to signed-in session, hosted checks without sending, comparison of email providers | **Blocked 2026-12-29 on the owner's mailbox check.** SMTP accepts messages; no receipt, no completed reset and no sign-in since 2026-12-23. Documentation only: no code, migration, provider change or purchase. Details: `docs/backend/security.md`, "Evidence by stage" |
 | P2L-AUTH-EMAIL-R | Resend (Free plan) prepared: sender, DNS records, SMTP values, way back to Gmail, delivery tests, usage limits; a DNS check without credentials; at most 50 registrations a day for all visitors together | **Preparation complete 2026-12-29; sender domain, Resend activation and real mailbox verification deferred by the owner.** No migration, no package. Gmail SMTP stays, Resend is not connected, no delivery is confirmed, registration closed. Details: `docs/backend/security.md`, "Resend setup" |
+| **P2L-PRIVATE-TESTING-R** | **Active phase.** Owner-only private testing: Coming Soon page for visitors, sign-in for the owner's account alone, every implemented function at the Pro level, MT5 synchronization every 30 minutes enforced by the server, connector 1.6.0 | **Implemented 2026-12-31, awaiting deployment and owner verification.** No migration, no package, no formula change. State and open items: `docs/backend/release-management.md`, "Batch 6" |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
+
+## Owner-only private testing (active, since 2026-12-31)
+
+Owner decision, 2026-12-31. GoTradeBuddies is in private testing with one tester, the owner. This pauses public testing; it does not cancel the public
+deployment policy below.
+
+- A visitor sees the Coming Soon page. Only the owner's account can sign in; registration stays closed.
+- The owner has every implemented function at the Pro level, without subscription, trial or payment. The 8-account, 100 MB, upload, import and isolation limits stay.
+- Every MT5 account synchronizes every 30 minutes. The server enforces it (`docs/backend/mt5-integration.md`, "P2L-PRIVATE-TESTING-R").
+- **Deferred:** commercial billing, the marketing website, additional testers, public registration and Phase 3.
 
 ## Temporary public repository
 
@@ -168,17 +179,18 @@ Permanent owner decision, 2026-12-26.
 
 ### Subscription plans (commercial planning targets, Phase 3, on hold)
 
-Owner decision, roadmap Version 18, 2026-12-28; confirmed 2026-12-29. It replaces the plans of 2026-12-26 with a lifetime Free plan, $14.99 and $29.99. Documentation only: nothing
+Owner decision, roadmap Version 18, 2026-12-28; confirmed 2026-12-29. **Synchronization targets revised by the owner on 2026-12-31** (before: Essential every 4 hours, Advanced
+every 15 minutes, Pro adaptive). They stay subject to the owner's review and to a check of the real costs. It replaces the plans of 2026-12-26 with a lifetime Free plan, $14.99 and $29.99. Documentation only: nothing
 here is built, billed or enforced, and the code has no plan, price or lock. Prices and quotas are proposals.
 
-| | Trial | Essential | Advanced | Pro |
-| --- | --- | --- | --- | --- |
-| Proposed price a month | $0, 14 days | $21 | $49 | $109 |
-| MT5 accounts | 1 | 3 | 5 | 8 |
-| Routine synchronization | Every 8 hours | Every 4 hours | Every 15 minutes | Adaptive, near real-time |
-| Analytics | Preview | Standard | Advanced | Full |
-| Portfolio folders | 1 | 5 | 15 | 50 |
-| Storage | 10 MB | 100 MB | 500 MB | 2 GB |
+| | Trial | Essential | Advanced | Pro | Owner private testing |
+| --- | --- | --- | --- | --- | --- |
+| Proposed price a month | $0, 14 days | $21 | $49 | $109 | $0 |
+| MT5 accounts | 1 | 3 | 5 | 8 | 8, the existing limit |
+| Routine synchronization | Every 8 hours | Every 5 hours | Every 3 hours | Every 30 minutes | Every 30 minutes (built) |
+| Analytics | Preview | Standard | Advanced | Full | Full |
+| Portfolio folders | 1 | 5 | 15 | 50 | As built today |
+| Storage | 10 MB | 100 MB | 500 MB | 2 GB | 100 MB, the existing limit |
 
 - **14-day free trial only, no lifetime Free plan.** No payment to start it, and protection against repeated trials.
 - After the trial, synchronization and dashboard tools pause until a plan is chosen. Sign-in, privacy settings, data export and account deletion stay available.

@@ -266,3 +266,14 @@ looks the same. New in the files: nothing; an account file of 1.3.0 is read as i
   opens no image file with Pillow; it only draws its tray icon.
 - **Address:** a token is sent only to the TradeAxis that issued it; a new https address asks for confirmation.
 - Inventory: `connector-sbom.cdx.json`.
+
+## Connector 1.6.0 (P2L-PRIVATE-TESTING-R)
+
+Follows the schedule TradeAxis sets (`mt5-integration.md`, "P2L-PRIVATE-TESTING-R"). Install it over 1.5.0; authorizations, settings, message numbers and history cursors stay.
+
+- One synchronization per turn, now every 30 minutes, with new or changed deals only, and a sign of life every 5 minutes. The first synchronization is immediate.
+- The window shows the next synchronization. **Sync now** is off while the account is connected on a schedule, because the server decides.
+- After sleep, a lost connection or a restart it sends what was missed, once. An interrupted first import goes on where it stopped.
+- With an older TradeAxis that names no interval it works as 1.5.0 did.
+- Version 1.5.0 and older go on working with the new schedule: `mt5-integration.md`.
+- Read-only as before. Not signed with a code-signing certificate, and there is no production update channel: install it by hand.

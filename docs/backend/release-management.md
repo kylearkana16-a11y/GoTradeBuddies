@@ -132,6 +132,29 @@ The consent page appears only to somebody who has not accepted a version in forc
 | Rollback instructions | Previous deployment, and what cannot be undone |
 | Approvals | Migration and deployment, each with its date |
 
+### Batch 6: owner-only private testing (P2L-PRIVATE-TESTING-R)
+
+Implementation, merge and deployment authorized by the owner on 2026-12-31. Not deployed yet.
+
+| Item | State on 2026-12-31 |
+| --- | --- |
+| Feature changes | Coming Soon page, MT5 synchronization every 30 minutes, connection and freshness shown apart, connector 1.6.0 |
+| Database changes | None |
+| Environment configuration | None to add. Check that `TRADEAXIS_REGISTRATION` and `TRADEAXIS_SYNC_SECONDS` are absent and that `TRADEAXIS_OWNER_ID` is the owner's account |
+| Test results | The CI run of the release commit |
+| Blocked by | Sign-in of the Vercel CLI to the team that holds the project; `.env.local` for localhost, which is missing on the development PC |
+| Rollback | The previous deployment; nothing in the database to undo |
+
+**Owner acceptance**
+
+1. Open the address without signing in: Coming Soon, in both themes, on a computer and a phone. Private Tester Access opens the sign-in page.
+2. Ask for a password reset. The email arrives and its link works; then sign in. Another address gets no access.
+3. Install connector 1.6.0 over the running one. The accounts are still there and synchronize.
+4. An account shows Connected, the last and the next synchronization and "every 30 minutes".
+5. With the market open, close a small trade: it is in Journal and Calendar after the next synchronization, once, with the figures of MT5.
+6. Switch the internet off for an hour: the account becomes Offline, then Stale data. Back on, the missed trades arrive once.
+7. Real and Demo accounts stay apart.
+
 ## Deploying
 
 1. Check that the batch, the commit and the approval match, and that CI passed on that commit.

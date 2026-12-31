@@ -1531,7 +1531,18 @@ No package, formula, official setting or approval changed.
 - **Migration rehearsal:** Prisma's own deploy from the state before, with 24 existing answers: checksum of all rows equal before and after, one line of the schema differs, the rollback refuses
   while an acknowledgment exists and restores the old schema when none does.
 
+## P2L-PRIVATE-TESTING-R: owner-only testing and scheduled synchronization (2026-12-31)
+
+Coming Soon page for visitors, synchronization every 30 minutes enforced by the server, connection and freshness shown apart, connector 1.6.0. No migration, no package, no formula change.
+Design: `mt5-integration.md`. Security and access: `security.md`. Requests and costs: `infrastructure-costs.md`. Release: `release-management.md`, "Batch 6".
+
+Tests: `tests/db/scheduled-sync` (server rules with a moved clock, and the same trades as the adaptive path), `tests/unit/scheduled-sync`, `connector-desktop/tests/test_schedule.py`,
+`tests/auth/workspace-zzzzzzzzz-scheduled-sync.spec.ts` (pages, on a second server with the real 30 minutes) and the Coming Soon test in `tests/auth/auth.spec.ts`. The older adaptive
+tests run with `TRADEAXIS_SYNC_SECONDS=0`.
+
 ## Exact next task
+
+**P2L-PRIVATE-TESTING-R, owner:** "Batch 6" in `release-management.md`: Vercel access, local settings, then the acceptance list. Phase 3 stays on hold.
 
 **P2L-LEGAL-FINALIZATION, owner:** released 2026-12-29 (PR #71). Go through "Owner acceptance" of batch 4 in `release-management.md`, do the mailbox check (`security.md`), and work through "Consolidated launch checklist" in `launch-readiness.md`. Phase 3 stays on hold.
 

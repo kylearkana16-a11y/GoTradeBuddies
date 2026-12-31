@@ -299,7 +299,10 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
 12. Live figures on several servers (P2K.7; `docs/backend/mt5-integration.md`): one overwritten, unlogged row per account, reached only through
    `app.live_*` and `src/server/live-shared.ts`. Never store a price movement as history, never keep live state in one process only, and never
    give the browser a Supabase key or channel for it.
-13. Adaptive synchronization (P2K.7-R; `docs/backend/mt5-integration.md`): the connector reads MT5 every second on the PC and decides there what is
+13. Scheduled synchronization (P2L-PRIVATE-TESTING-R, in force; `docs/backend/mt5-integration.md`): the server takes an account's records once in 30 minutes, from every
+   connector version. Only the server decides the interval, from the last complete synchronization it saved; never trust the connector for it. An early message stores and acknowledges
+   nothing. Never call scheduled figures live, and keep connection and freshness apart. `TRADEAXIS_SYNC_SECONDS` is for local test stacks only.
+   Adaptive synchronization (P2K.7-R), kept for a local stack and later plans: the connector reads MT5 every second on the PC and decides there what is
    worth a request. Prices wait for the cadence (2 s with a page open, 15 s without, 60 s with nothing open); a new, changed or closed position,
    order or deal never waits. A refusal never makes a connector ask more often: it backs off with jitter and keeps `Retry-After`. Connector work on
    the server goes through `inPlace` (`src/server/connector-load.ts`), so a start with many devices cannot fill the connection pool. Figures nobody
@@ -355,6 +358,9 @@ Flows and reasons: docs/backend/security.md. These rules are permanent.
 
 Full plan: `docs/backend/deployment.md`.
 
+0. **Active since 2026-12-31 (P2L-PRIVATE-TESTING-R): owner-only private testing.** Visitors see the Coming Soon page, only the owner's account signs in, registration stays closed, and the
+   owner has every implemented function without subscription. Public registration, additional testers, billing, the marketing website and Phase 3 wait for the owner's word.
+   This pauses rules 1 and 6 below; it does not cancel them. Never write the owner's email address into the repository.
 1. TradeAxis launches as a public multi-user application on Vercel. No separate private beta, no invitation-only registration and no email
    allowlist. Public registration never requires the owner to approve each user. Every new user gets their own workspace automatically.
 2. During development, keep the existing phase sequence, the personal authentication settings below, the official Supabase project and the

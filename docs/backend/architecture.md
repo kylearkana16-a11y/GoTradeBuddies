@@ -114,6 +114,12 @@ Before: the connector sent every look at the prices, and the server decided what
 
 The server stays authoritative for identity, authorization, workspace, limits and every stored figure. See `mt5-integration.md`, "P2K.7-R".
 
+## Scheduled synchronization (P2L-PRIVATE-TESTING-R, in force)
+
+During owner-only testing the server takes the records of one account once in 30 minutes. It decides from the saved time of the last complete synchronization, inside the
+transaction that holds the device row, so several server processes and connectors cannot take two turns. In between, a connector sends a sign of life every 5 minutes. Pages
+open no live stream. The adaptive path above stays in the code for a local stack and for later plans. See `mt5-integration.md`, "P2L-PRIVATE-TESTING-R".
+
 ## Operations (P2K.8)
 
 1. **Jobs.** A scheduler calls `/api/ops/run` with a secret. PostgreSQL holds schedule, lock, attempts and history (`app.ops_jobs`, `app.ops_runs`), so many callers start one run. A lock is a
