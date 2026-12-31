@@ -47,9 +47,9 @@ if (command === "keygen") {
   const key = readKey(readFileSync(keyPath(), "utf8"), passphrase);
   const known = json(KEYS).keys;
   if (!known.some((k) => k.id === o.id && k.channel === o.channel && k.public === publicHex(key))) throw new Error("release_keys.json does not trust this key for this channel.");
-  const installer = readFileSync(join(folder, "TradeAxisConnectorSetup.exe"));
-  const build = json(join(folder, "TradeAxisConnectorSetup.json"));
-  if (build.sha256 !== sha256(installer)) throw new Error("TradeAxisConnectorSetup.json describes another file. Build again.");
+  const installer = readFileSync(join(folder, "GoTradeBuddiesConnectorSetup.exe"));
+  const build = json(join(folder, "GoTradeBuddiesConnectorSetup.json"));
+  if (build.sha256 !== sha256(installer)) throw new Error("GoTradeBuddiesConnectorSetup.json describes another file. Build again.");
   if (build.channel !== o.channel) throw new Error(`This installer was built for the ${build.channel} channel.`);
   if (o.channel === "production" && !build.authenticode) throw new Error("A production release needs an Authenticode-signed installer.");
   const before = existsSync(RELEASE) ? verifyEnvelope(json(RELEASE), known) : null;
@@ -70,6 +70,6 @@ if (command === "keygen") {
   const value = verifyEnvelope(json(RELEASE), json(KEYS).keys);
   if (!value) throw new Error("The signature does not verify.");
   if (value.expiresAt * 1000 < Date.now()) throw new Error("The statement has expired. Sign again.");
-  if (value.release.installer.sha256 !== sha256(readFileSync(join(folder, "TradeAxisConnectorSetup.exe")))) throw new Error("The installer is not the signed one.");
+  if (value.release.installer.sha256 !== sha256(readFileSync(join(folder, "GoTradeBuddiesConnectorSetup.exe")))) throw new Error("The installer is not the signed one.");
   console.log(`Valid: ${value.release.version}, ${value.channel}, sequence ${value.sequence}, until ${new Date(value.expiresAt * 1000).toISOString().slice(0, 10)}`);
 } else throw new Error("Use keygen, sign or verify.");

@@ -16,7 +16,7 @@ const MODE = { demo: "Demo", contest: "Contest", real: "Real" } as const;
 const MARGIN = { hedging: "Hedging", netting: "Netting", exchange: "Exchange" } as const;
 
 /**
- * P2J-R: the owner reviews what a TradeAxis Connector asks for and approves the accounts to connect. Only accounts that match exactly one
+ * P2J-R: the owner reviews what a GoTradeBuddies Connector asks for and approves the accounts to connect. Only accounts that match exactly one
  * saved account can be ticked; nothing here creates, renames or reclassifies an account.
  */
 export function DesktopAuthorize({ challenge, encoded, code, device, items }: { challenge: string; encoded: string; code: string; device: string; items: DesktopReviewItem[] }) {
@@ -52,16 +52,16 @@ export function DesktopAuthorize({ challenge, encoded, code, device, items }: { 
 
   if (state.kind !== "review") {
     return (
-      <Card className="panel" role="region" aria-label="Authorize TradeAxis Connector" data-testid="desktop-authorize">
+      <Card className="panel" role="region" aria-label="Authorize GoTradeBuddies Connector" data-testid="desktop-authorize">
         <PanelHead title={state.kind === "done" ? "Connector authorized" : "Request denied"} />
         <div role="status">
           {state.kind === "done" ? (
             <Notice>
-              Authorized {state.labels!.join(", ")}. Return to TradeAxis Connector: it finishes connecting within a few seconds and starts
+              Authorized {state.labels!.join(", ")}. Return to GoTradeBuddies Connector: it finishes connecting within a few seconds and starts
               synchronizing. This approval works once and expires in 10 minutes if the connector does not use it. You can close this tab.
             </Notice>
           ) : (
-            <Notice>Nothing was connected. You can close this tab; TradeAxis Connector stops waiting after 10 minutes.</Notice>
+            <Notice>Nothing was connected. You can close this tab; GoTradeBuddies Connector stops waiting after 10 minutes.</Notice>
           )}
         </div>
         <p className="conn-detail"><Link href="/accounts/connections">Go to Connections</Link></p>
@@ -70,13 +70,13 @@ export function DesktopAuthorize({ challenge, encoded, code, device, items }: { 
   }
 
   return (
-    <Card className="panel authorize-card" role="region" aria-label="Authorize TradeAxis Connector" data-testid="desktop-authorize">
+    <Card className="panel authorize-card" role="region" aria-label="Authorize GoTradeBuddies Connector" data-testid="desktop-authorize">
       <PanelHead
         title="Review the request"
-        description={`TradeAxis Connector${device ? ` on ${device}` : ""} asks to report these MT5 accounts to your workspace.`}
+        description={`GoTradeBuddies Connector${device ? ` on ${device}` : ""} asks to report these MT5 accounts to your workspace.`}
       />
       <Notice>
-        Check that TradeAxis Connector shows the code <b className="pairing-code" data-testid="match-code">{code}</b>. If it does not, or you did not
+        Check that GoTradeBuddies Connector shows the code <b className="pairing-code" data-testid="match-code">{code}</b>. If it does not, or you did not
         start this, choose Deny.
       </Notice>
       <div className="conn-detail desktop-permissions">

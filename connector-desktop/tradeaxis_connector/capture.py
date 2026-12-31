@@ -315,7 +315,7 @@ class CaptureLink:
                 continue
             if q.size() >= MAX_REPORTS:
                 # The hard bound (MAX_REPORTS waiting records): only reachable if TradeAxis is unreachable for a very long burst. Logged.
-                self._discard(txt, m.image, f"{MAX_REPORTS} records already wait for TradeAxis")
+                self._discard(txt, m.image, f"{MAX_REPORTS} records already wait for GoTradeBuddies")
                 continue
             item = Item(m.deal, m.side, m.order, m.position, m.symbol, m.timeframe, m.captured, m.reason, first_seen=now)
             if m.image is not None and q.images() >= MAX_QUEUE:
@@ -373,7 +373,7 @@ class CaptureLink:
         code = str(answer.body.get("code", ""))
         if answer.ok and answer.body.get("done"):
             q.drop(item)
-            return ("saved", "Screenshot saved in TradeAxis.") if answer.body.get("status") != "unavailable" else ("unavailable", "MT5 could not capture a chart.")
+            return ("saved", "Screenshot saved in GoTradeBuddies.") if answer.body.get("status") != "unavailable" else ("unavailable", "MT5 could not capture a chart.")
         if answer.ok and answer.body.get("captureId") and item.sha256:
             data = q.image(item).read_bytes() if q.image(item).exists() else b""
             if hashlib.sha256(data).hexdigest() != item.sha256:
@@ -382,7 +382,7 @@ class CaptureLink:
             sent = self.client.capture_upload(token, str(answer.body["captureId"]), str(answer.body["uploadTicket"]), data)
             if sent.ok:
                 q.drop(item)
-                return ("saved", "Screenshot saved in TradeAxis.")
+                return ("saved", "Screenshot saved in GoTradeBuddies.")
             return self._later(q, item, now, sent.status, str(sent.body.get("code", "")), sent.error)
         return self._later(q, item, now, answer.status, code, answer.error)
 
@@ -399,11 +399,11 @@ class CaptureLink:
             item.sha256, item.size, item.reason, item.attempts = None, None, "queue_full", 0
             item.next_try = now
             q.save(item)
-            return ("uploading", "TradeAxis is full of waiting screenshots; this one is recorded as unavailable.")
+            return ("uploading", "GoTradeBuddies is full of waiting screenshots; this one is recorded as unavailable.")
         wait = 30 if code == "not_synced" else min(600, 15 * 2 ** min(item.attempts, 6))
         item.next_try = now + wait
         q.save(item)
-        return ("uploading", error if status else "TradeAxis is unreachable. The screenshot waits on this PC.")
+        return ("uploading", error if status else "GoTradeBuddies is unreachable. The screenshot waits on this PC.")
 
     def drop_all(self, key: str) -> None:
         """Consent revoked: nothing waiting is uploaded."""

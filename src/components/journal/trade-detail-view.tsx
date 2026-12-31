@@ -337,7 +337,7 @@ function AutomaticScreenshots({ account }: { account: Account }) {
           ? `On for ${on}. A captured chart appears under Trade screenshots; when MT5 could not capture it, the reason is written there.`
           : account.connection?.method === "agent"
             ? "Off for this account. Trades made while it is off get no automatic chart."
-            : "Only for accounts synchronized by TradeAxis Connector. Upload charts by hand under Trade screenshots."}
+            : "Only for accounts synchronized by GoTradeBuddies Connector. Upload charts by hand under Trade screenshots."}
       </p>
       {account.connection?.method === "agent" && <ButtonLink size="small" href={`/accounts/${account.id}?tab=connection`}>Screenshot settings <Glyph char="›" /></ButtonLink>}
     </Card>

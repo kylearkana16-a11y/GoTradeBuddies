@@ -22,7 +22,7 @@ async function handle(request: NextRequest) {
     return await deviceAnswer(gate, await authorizeCapture(gate.hash, parsed));
   } catch (error) {
     console.error("capture authorization failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not authorize this screenshot. The connector tries again.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not authorize this screenshot. The connector tries again.");
   } finally {
     gate.done();
   }

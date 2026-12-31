@@ -12,8 +12,8 @@ test("the installer's size and hash come from the file; a description of another
   expect(await installerInfo(folder)).toBeNull();
   const body = Buffer.from("synthetic installer");
   const sha256 = createHash("sha256").update(body).digest("hex");
-  const about = (value: unknown) => writeFileSync(join(folder, "TradeAxisConnectorSetup.json"), typeof value === "string" ? value : JSON.stringify(value));
-  writeFileSync(join(folder, "TradeAxisConnectorSetup.exe"), body);
+  const about = (value: unknown) => writeFileSync(join(folder, "GoTradeBuddiesConnectorSetup.json"), typeof value === "string" ? value : JSON.stringify(value));
+  writeFileSync(join(folder, "GoTradeBuddiesConnectorSetup.exe"), body);
   about({ version: "1.1.1", bytes: 5, sha256 });
   expect(await installerInfo(folder)).toEqual({ version: "1.1.1", bytes: body.length, sha256 });
   about("not json at all");

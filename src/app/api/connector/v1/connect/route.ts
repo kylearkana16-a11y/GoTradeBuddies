@@ -9,7 +9,7 @@ import { redeemConnectCode } from "@/server/dal/connector";
 import { measured } from "@/server/ops/metrics";
 
 /**
- * P2J-R2: TradeAxis Connector exchanges the connection code shown in the dashboard for one device token per selected account. No session:
+ * P2J-R2: GoTradeBuddies Connector exchanges the connection code shown in the dashboard for one device token per selected account. No session:
  * the code is the authorization, valid 10 minutes, used once. A wrong, expired, replaced or used code gets the same answer, so the
  * answers tell a guesser nothing. The code is never logged.
  */
@@ -34,7 +34,7 @@ async function handle(request: NextRequest) {
   if ("error" in parsed) return refuse(422, "invalid", parsed.error);
   // Codes are looked up a few at a time, so a flood of them leaves the database to everyone else.
   const leave = await enterInTurn("connect", 2, 50, 10_000);
-  if (!leave) return refuse(503, "unavailable", "TradeAxis is busy. Try the same code again in a moment.");
+  if (!leave) return refuse(503, "unavailable", "GoTradeBuddies is busy. Try the same code again in a moment.");
   try {
     const result = await redeemConnectCode(parsed.code);
     if (result) {
@@ -42,10 +42,10 @@ async function handle(request: NextRequest) {
       return answer(200, { ok: true, ...result });
     }
     if (!within) return refuse(429, "rate", TOO_MANY, wait);
-    return refuse(410, "code", "This code does not work. It may be mistyped, expired, already used or replaced by a newer one. Generate a new code in TradeAxis.");
+    return refuse(410, "code", "This code does not work. It may be mistyped, expired, already used or replaced by a newer one. Generate a new code in GoTradeBuddies.");
   } catch (error) {
     console.error("connector code failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not complete the connection right now. Try the same code again.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not complete the connection right now. Try the same code again.");
   } finally {
     leave();
   }

@@ -40,7 +40,7 @@ const knownZone = (account: Account) => (account.connection?.lastSuccessAt || ac
 interface Issued { code: string; expiresAt: string; targets: ConnectTarget[] }
 
 /**
- * P2J-R2 Connect MT5: choose saved accounts, make one connection code, enter it in TradeAxis Connector, synchronize. It never creates an
+ * P2J-R2 Connect MT5: choose saved accounts, make one connection code, enter it in GoTradeBuddies Connector, synchronize. It never creates an
  * account and never asks for an MT5 password. Progress is read from the server's record of each account (connect-flow.ts); success is shown
  * only after the server accepted the account's complete synchronization.
  */
@@ -177,7 +177,7 @@ export function Mt5ConnectDialog({ onClose, account }: { onClose: () => void; ac
           ))}
         </ol>
         <h3 ref={heading} tabIndex={-1} className="mt5-stage-title">
-          {busy && stage === "select" ? "Generating connection code" : { select: "Which accounts do you want to connect?", waiting: "Enter this code in TradeAxis Connector", authorized: "Synchronizing your accounts", finished: "Successfully synchronized", stopped: "This code is no longer active" }[stage]}
+          {busy && stage === "select" ? "Generating connection code" : { select: "Which accounts do you want to connect?", waiting: "Enter this code in GoTradeBuddies Connector", authorized: "Synchronizing your accounts", finished: "Successfully synchronized", stopped: "This code is no longer active" }[stage]}
         </h3>
 
         {stage === "select" && (
@@ -241,14 +241,14 @@ export function Mt5ConnectDialog({ onClose, account }: { onClose: () => void; ac
 
         {(stage === "select" || stage === "waiting") && (
           <div className="mt5-install" data-testid="desktop-connector">
-            <span className="conn-detail">{installed ? "TradeAxis Connector on this PC:" : "First time on this PC? Install the Windows app."}</span>
+            <span className="conn-detail">{installed ? "GoTradeBuddies Connector on this PC:" : "First time on this PC? Install the Windows app."}</span>
             <div className="financial-actions">{installed ? [openApp, download] : [download, openApp]}</div>
             {installer && <span className="mt5-version" data-testid="installer-info">{`Version ${installer.version} · ${(installer.bytes / 1_048_576).toFixed(1)} MB · Windows 64-bit`}</span>}
           </div>
         )}
         <div role="status">
           {tried === "download" && !redeemed && (
-            <Notice className="mt5-hint"><span>Run <b>TradeAxisConnectorSetup.exe</b> from your downloads. It also updates a connector that is already running. Then choose Open Connector.</span></Notice>
+            <Notice className="mt5-hint"><span>Run <b>GoTradeBuddiesConnectorSetup.exe</b> from your downloads. It also updates a connector that is already running. Then choose Open Connector.</span></Notice>
           )}
           {tried === "open" && !redeemed && (
             <Notice className="mt5-hint">

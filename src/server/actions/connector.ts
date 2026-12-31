@@ -84,7 +84,7 @@ export async function resolveCandidateAction(accountId: string, position: string
   });
 }
 
-/** P2J-R: the owner approves accounts a TradeAxis Connector detected. The link's accounts are parsed again; matches are found on the server. */
+/** P2J-R: the owner approves accounts a GoTradeBuddies Connector detected. The link's accounts are parsed again; matches are found on the server. */
 export async function authorizeDesktopAction(challenge: string, encoded: string, picks: unknown) {
   return run("authorize connector", async (viewer) => {
     await limitUser(viewer, "authorize");

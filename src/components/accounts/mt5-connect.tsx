@@ -23,7 +23,7 @@ import { putSaved, putSavedTrades } from "@/state/workspace-store";
 /** Remembered in this browser after an authorization (never after a mere download), so Connect MT5 leads with Open Connector. */
 export const INSTALLED_KEY = "tradeaxis.connector.installed";
 /** The Windows installer (built from connector-desktop/, see docs/backend/desktop-connector.md) and the link it registers to open the app. */
-export const INSTALLER_URL = "/connector/TradeAxisConnectorSetup.exe";
+export const INSTALLER_URL = "/connector/GoTradeBuddiesConnectorSetup.exe";
 export const OPEN_URL = "tradeaxis-connector://open";
 export const ZONES = [
   { value: "", label: "Select the broker server time zone" },
@@ -99,7 +99,7 @@ export function ConnectMore({ data, installer, help, onHelp, onData, onMessage }
               <li><b>An update failed.</b> The version you had is kept and goes on working. Choose Retry in the connector, or download Setup here.</li>
               <li><b>The code is refused.</b> It works once and for 10 minutes, and a newer code replaces it. Generate a new one.</li>
               <li><b>Waiting for MT5.</b> Open MetaTrader 5 on that PC and sign in to the account; the connector notices it, then click Sync This Account.</li>
-              <li><b>Open Connector does nothing.</b> Start TradeAxis Connector from the Windows Start menu, or run Setup again.</li>
+              <li><b>Open Connector does nothing.</b> Start GoTradeBuddies Connector from the Windows Start menu, or run Setup again.</li>
             </ul>
             {installer && (
               <div className="mt5-hash">
@@ -110,7 +110,7 @@ export function ConnectMore({ data, installer, help, onHelp, onData, onMessage }
           </Disclosure>
           <Disclosure title="Advanced connection options">
             <p>
-              <b>MT5 Expert Advisor (manual pairing).</b> Only if you cannot use TradeAxis Connector. Brokers and prop firms may restrict or forbid
+              <b>MT5 Expert Advisor (manual pairing).</b> Only if you cannot use GoTradeBuddies Connector. Brokers and prop firms may restrict or forbid
               Expert Advisors: use it only where yours permits it.
             </p>
             <ol>

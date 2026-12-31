@@ -20,5 +20,5 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const params = await searchParams;
   const next = safeReturn(params.next);
   if (!PERSONAL || (await currentViewer())) redirect(next ?? "/");
-  return <LoginForm notice={NOTICES[params.notice ?? ""] ?? (next ? "Sign in to authorize TradeAxis Connector." : undefined)} done={DONE.includes(params.notice ?? "")} next={next} registration={readServerEnv().registration} botKey={botSiteKey()} />;
+  return <LoginForm notice={NOTICES[params.notice ?? ""] ?? (next ? "Sign in to authorize GoTradeBuddies Connector." : undefined)} done={DONE.includes(params.notice ?? "")} next={next} registration={readServerEnv().registration} botKey={botSiteKey()} />;
 }

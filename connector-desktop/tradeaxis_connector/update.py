@@ -129,7 +129,7 @@ def open_statement(envelope: Any, now: float, keys: dict[str, bytes] | None = No
     except (KeyError, TypeError, ValueError):
         genuine = False
     if not genuine:
-        raise UpdateError("The update is not signed by TradeAxis. It was refused and nothing was changed.")
+        raise UpdateError("The update is not signed by GoTradeBuddies. It was refused and nothing was changed.")
     try:
         value = json.loads(text)
         release, installer = value["release"], value["release"]["installer"]
@@ -150,7 +150,7 @@ def open_statement(envelope: Any, now: float, keys: dict[str, bytes] | None = No
     if issued > now + CLOCK:
         raise UpdateError("The update information is dated in the future. Check the date and time of this PC.")
     if now > expires:
-        raise UpdateError("The update information has expired. TradeAxis has to publish it again; your version keeps working.")
+        raise UpdateError("The update information has expired. GoTradeBuddies has to publish it again; your version keeps working.")
     _need(out.version not in out.revoked and number(out.version) >= number(out.minimum))
     return out
 
@@ -306,7 +306,7 @@ class Updater:
         if pending.get("to") == __version__:
             log.info("updated from %s", pending.get("from"))
             shutil.rmtree(home() / "updates", ignore_errors=True)
-            self.state, self.detail = "updated", f"TradeAxis Connector {__version__} is installed. Your accounts and settings were kept."
+            self.state, self.detail = "updated", f"GoTradeBuddies Connector {__version__} is installed. Your accounts and settings were kept."
             return
         log.warning("update to %s did not finish: %s", pending.get("to"), result or "no result")
         if result == "locked":
@@ -330,7 +330,7 @@ class Updater:
         release = open_statement(envelope, self.clock())
         seen, digest = int(self.memory.get("sequence") or 0), self.memory.get("digest")
         if release.sequence < seen or (release.sequence == seen and digest != release.digest):
-            raise UpdateError("TradeAxis sent older update information than before. It was refused and nothing was changed.")
+            raise UpdateError("GoTradeBuddies sent older update information than before. It was refused and nothing was changed.")
         if fresh:
             self.remember(sequence=release.sequence, digest=release.digest, envelope=envelope)
         if number(release.version) <= number(__version__):
@@ -404,7 +404,7 @@ class Updater:
         try:
             answer = self.client.get(STATEMENT_PATH)
             if answer.status == 404:
-                self.offer, self.state, self.detail = None, "current", "TradeAxis offers no update."
+                self.offer, self.state, self.detail = None, "current", "GoTradeBuddies offers no update."
             elif answer.status != 200:
                 raise UpdateError(f"Updates could not be checked ({answer.error})")
             else:

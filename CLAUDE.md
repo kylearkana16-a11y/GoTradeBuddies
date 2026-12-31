@@ -327,7 +327,7 @@ docs/backend/mt5-connector-guide.md). Contract: docs/backend/mt5-integration.md 
 Flows and reasons: docs/backend/security.md. These rules are permanent.
 
 1. Personal use only until P2L (see Public Deployment Policy): one owner account on the one official project. Registration and anonymous sign-in stay off in Supabase itself
-   (`supabase/config.toml`), and the server accepts only `TRADEAXIS_OWNER_ID`. Never use `shouldCreateUser: true`.
+   (`supabase/config.toml`), and the server accepts only `TRADEAXIS_OWNER_ID` and the approved `TRADEAXIS_TESTER_IDS`. Never use `shouldCreateUser: true`.
    P2K.5 built public registration behind `TRADEAXIS_REGISTRATION=open`. Never set it, or `enable_signup`, for the official project before P2L, and
    never mark a legal text approved (`src/lib/consent.ts`) without the owner. Rules: security.md, "Public accounts".
 2. Email goes out through the owner's Gmail (custom SMTP set by the owner in the dashboard 2026-12-23, 10 messages an hour), with the
@@ -358,9 +358,10 @@ Flows and reasons: docs/backend/security.md. These rules are permanent.
 
 Full plan: `docs/backend/deployment.md`.
 
-0. **Active since 2026-12-31 (P2L-PRIVATE-TESTING-R): owner-only private testing.** Visitors see the Coming Soon page, only the owner's account signs in, registration stays closed, and the
-   owner has every implemented function without subscription. Public registration, additional testers, billing, the marketing website and Phase 3 wait for the owner's word.
-   This pauses rules 1 and 6 below; it does not cancel them. Never write the owner's email address into the repository.
+0. **Active (P2L-PRIVATE-TESTING-R, extended by the owner 2027-01-01 in R2): invitation-only private testing.** Visitors see the Coming Soon page; only the owner and testers the owner approved
+   by name sign in, each to a workspace of their own, with every implemented function and no subscription. Public registration, billing, the marketing website and Phase 3 wait for the owner's word.
+   This pauses rules 1 and 6 below; it does not cancel them. A tester is a Supabase user ID in `TRADEAXIS_TESTER_IDS` at the hosting provider (`docs/backend/deployment.md`, "Approved testers").
+   Never mark an address as proved by hand, and never write the address or ID of the owner or a tester into the repository, a pull request or a CI log.
 1. TradeAxis launches as a public multi-user application on Vercel. No separate private beta, no invitation-only registration and no email
    allowlist. Public registration never requires the owner to approve each user. Every new user gets their own workspace automatically.
 2. During development, keep the existing phase sequence, the personal authentication settings below, the official Supabase project and the

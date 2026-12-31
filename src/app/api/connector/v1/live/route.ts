@@ -12,7 +12,7 @@ import { measured } from "@/server/ops/metrics";
 export const dynamic = "force-dynamic";
 
 async function handle(request: NextRequest) {
-  const gate = await deviceGate(request, { rate: "live", atOnce: 4, unpaired: "This connector is not paired. Pair it in TradeAxis." });
+  const gate = await deviceGate(request, { rate: "live", atOnce: 4, unpaired: "This connector is not paired. Pair it in GoTradeBuddies." });
   if ("refusal" in gate) return gate.refusal;
   try {
     const body = await readJson(request, BODY.sync);
@@ -21,7 +21,7 @@ async function handle(request: NextRequest) {
     if ("error" in batch) return refuse(422, "invalid", batch.error);
     return await deviceAnswer(gate, await receiveLive(gate.hash, batch));
   } catch (error) {
-    return deviceFailure("live", error, "TradeAxis could not check this connector. It tries again.");
+    return deviceFailure("live", error, "GoTradeBuddies could not check this connector. It tries again.");
   } finally {
     gate.done();
   }

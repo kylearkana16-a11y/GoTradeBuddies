@@ -342,7 +342,7 @@ export function parsePairRequest(body: unknown): PairRequest | Fail {
 /* ---------------- P2J-R: the desktop connector's browser authorization ---------------- */
 
 /**
- * The TradeAxis Connector (Windows app) authorizes through the browser, like a device sign-in: it keeps a random verifier, opens TradeAxis
+ * The GoTradeBuddies Connector (Windows app) authorizes through the browser, like a device sign-in: it keeps a random verifier, opens TradeAxis
  * with the verifier's SHA-256 (the challenge) and the MT5 accounts it detected, and the signed-in owner approves them there. The connector
  * then claims a device token per approved account with the verifier. Nothing is copied by hand, and the challenge alone claims nothing.
  */
@@ -388,12 +388,12 @@ function base64UrlText(value: string): string | null {
 /** The accounts in an authorization link (`a` = base64url JSON), validated like a sync message, or the first problem. */
 export function parseDetected(encoded: string): DetectedAccount[] | Fail {
   try {
-    const json = need(base64UrlText(encoded), "The link from the connector is damaged. Start again in TradeAxis Connector.");
+    const json = need(base64UrlText(encoded), "The link from the connector is damaged. Start again in GoTradeBuddies Connector.");
     let raw: unknown;
     try {
       raw = JSON.parse(json);
     } catch {
-      throw new Invalid("The link from the connector is damaged. Start again in TradeAxis Connector.");
+      throw new Invalid("The link from the connector is damaged. Start again in GoTradeBuddies Connector.");
     }
     const items = list(raw, DESKTOP.maxAccounts, "accounts", (item, i) => {
       if (!isObject(item)) throw new Invalid(`Account ${i + 1} is invalid.`);
@@ -418,7 +418,7 @@ export function parseDetected(encoded: string): DetectedAccount[] | Fail {
 export function parseDesktopClaim(body: unknown): DesktopClaim | Fail {
   try {
     if (!isObject(body) || body.v !== PROTOCOL_VERSION) return { error: "Unsupported connector version. Update the TradeAxis connector." };
-    const verifier = pattern(body.verifier, VERIFIER, "The authorization request is invalid. Start again in TradeAxis Connector.");
+    const verifier = pattern(body.verifier, VERIFIER, "The authorization request is invalid. Start again in GoTradeBuddies Connector.");
     const terminals = list(body.terminals, DESKTOP.maxAccounts, "terminals", (item, i) => {
       if (!isObject(item)) throw new Invalid(`Terminal ${i + 1} is invalid.`);
       return { identity: identity(item.identity), terminal: terminal(item.terminal) };
@@ -473,7 +473,7 @@ export function toTradeDealRow(d: SyncDeal, zone: string, line: number): TradeDe
 /* ---------------- P2J-R2: the dashboard's connection code ---------------- */
 
 /**
- * The owner selects saved MT5 accounts in TradeAxis and gets one connection code for TradeAxis Connector. 12 characters of the 31-letter
+ * The owner selects saved MT5 accounts in TradeAxis and gets one connection code for GoTradeBuddies Connector. 12 characters of the 31-letter
  * alphabet (about 59 bits), valid 10 minutes, shown once, redeemed once for all of its accounts. It authorizes reporting for exactly those
  * accounts and nothing else; it is a pairing secret, not a second sign-in factor.
  */
@@ -484,7 +484,7 @@ export const groupedCode = (code: string) => code.match(new RegExp(`.{1,${CONNEC
 
 /** The code of a connector's request, with the spaces, dashes and letter case a person may type; or why it cannot be one. */
 export function parseConnectRequest(body: unknown): { code: string } | Fail {
-  if (!isObject(body) || body.v !== PROTOCOL_VERSION) return { error: "Unsupported connector version. Update TradeAxis Connector." };
+  if (!isObject(body) || body.v !== PROTOCOL_VERSION) return { error: "Unsupported connector version. Update GoTradeBuddies Connector." };
   const code = typeof body.code === "string" && body.code.length <= 40 ? body.code.replace(/[\s-]/g, "").toUpperCase() : "";
   if (code.length !== CONNECT_CODE.length || [...code].some((c) => !PAIRING.alphabet.includes(c))) {
     return { error: `A connection code has ${CONNECT_CODE.length} letters and digits. Check it in TradeAxis.` };

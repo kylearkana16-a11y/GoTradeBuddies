@@ -131,7 +131,7 @@ def create(source_exe: str, name: str, progress: Callable[[int, int], None] = la
 def launch(exe: str, popen: Callable[..., object] = subprocess.Popen) -> None:
     """Starts a managed terminal in portable mode. Only managed terminals are started; a terminal the owner installed is never started."""
     if not is_managed(exe):
-        raise SetupError("Only a terminal created here is started by TradeAxis Connector. Open your other terminals yourself.")
+        raise SetupError("Only a terminal created here is started by GoTradeBuddies Connector. Open your other terminals yourself.")
     popen([exe, "/portable"], cwd=str(Path(exe).parent), close_fds=True)
 
 
@@ -139,7 +139,7 @@ def shortcut_targets(name: str) -> list[Path]:
     places = [os.environ.get("APPDATA", ""), os.path.join("Microsoft", "Windows", "Start Menu", "Programs")]
     start = Path(places[0]) / places[1] if places[0] else None
     desktop = Path(os.environ.get("USERPROFILE", "")) / "Desktop" if os.environ.get("USERPROFILE") else None
-    label = f"MetaTrader 5 - {check_name(name)} (TradeAxis).lnk"
+    label = f"MetaTrader 5 - {check_name(name)} (GoTradeBuddies).lnk"
     return [p / label for p in (start, desktop) if p is not None and p.is_dir()]
 
 
@@ -152,7 +152,7 @@ def create_shortcuts(exe: str, name: str, run: Callable[..., object] = subproces
         if link.exists():
             continue
         script = ("$s = (New-Object -ComObject WScript.Shell).CreateShortcut($env:TA_LINK); $s.TargetPath = $env:TA_EXE; $s.Arguments = '/portable'; "
-                  "$s.WorkingDirectory = $env:TA_DIR; $s.Description = 'Isolated MT5 terminal created by TradeAxis Connector'; $s.Save()")
+                  "$s.WorkingDirectory = $env:TA_DIR; $s.Description = 'Isolated MT5 terminal created by GoTradeBuddies Connector'; $s.Save()")
         env = {**os.environ, "TA_LINK": str(link), "TA_EXE": exe, "TA_DIR": str(Path(exe).parent)}
         result = run(["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script], env=env, capture_output=True, timeout=30,
                      creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

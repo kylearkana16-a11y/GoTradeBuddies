@@ -134,7 +134,7 @@ The consent page appears only to somebody who has not accepted a version in forc
 
 ### Batch 6: owner-only private testing (P2L-PRIVATE-TESTING-R)
 
-Implementation, merge and deployment authorized by the owner on 2026-12-31. Not deployed yet.
+Implementation, merge and deployment authorized by the owner on 2026-12-31. Deployed 2027-01-01; result: "Release log".
 
 | Item | State on 2026-12-31 |
 | --- | --- |
@@ -142,7 +142,7 @@ Implementation, merge and deployment authorized by the owner on 2026-12-31. Not 
 | Database changes | None |
 | Environment configuration | None to add. Check that `TRADEAXIS_REGISTRATION` and `TRADEAXIS_SYNC_SECONDS` are absent and that `TRADEAXIS_OWNER_ID` is the owner's account |
 | Test results | The CI run of the release commit |
-| Blocked by | Sign-in of the Vercel CLI to the team that holds the project; `.env.local` for localhost, which is missing on the development PC |
+| Still open | `DATABASE_URL` and `TRADEAXIS_OWNER_ID` in `.env.local`, without which localhost does not start on the development PC |
 | Rollback | The previous deployment; nothing in the database to undo |
 
 **Owner acceptance**
@@ -154,6 +154,28 @@ Implementation, merge and deployment authorized by the owner on 2026-12-31. Not 
 5. With the market open, close a small trade: it is in Journal and Calendar after the next synchronization, once, with the figures of MT5.
 6. Switch the internet off for an hour: the account becomes Offline, then Stale data. Back on, the missed trades arrive once.
 7. Real and Demo accounts stay apart.
+
+### Batch 7: invited testers and GoTradeBuddies Connector 1.6.1 (P2L-PRIVATE-TESTING-R2)
+
+Implementation, merge and deployment authorized by the owner on 2027-01-01, after CI, with registration closed.
+
+| Item | State on 2027-01-01 |
+| --- | --- |
+| Feature changes | Approved testers beside the owner, `npm run tester:create`, the connector's visible name and installer name |
+| Database changes | None |
+| Environment configuration | `TRADEAXIS_TESTER_IDS` (new, secret, Production). `TRADEAXIS_REGISTRATION` and `TRADEAXIS_SYNC_SECONDS` stay absent |
+| Legal texts | New draft versions of the texts that name the connector. None is in force |
+| Test results | The CI run of the release commit |
+| Release notes | GoTradeBuddies Connector is the new name of TradeAxis Connector. Your connected accounts and settings stay. The installer is not signed: Windows shows "Unknown publisher" |
+| Rollback | The previous deployment, which lets the owner in alone. Nothing in the database to undo. An installed connector 1.6.1 works with it |
+
+**Owner acceptance**
+
+1. The owner signs in: accounts, trades and finances are as before.
+2. The tester opens "Forgot password", receives the email, chooses a password and signs in to an empty workspace. The owner's records are nowhere in it, and the other way round.
+3. An address that was not invited gets no access.
+4. Connector 1.6.1 over the installed one: one shortcut with the new name, the same accounts, the next synchronization on schedule.
+5. The points of batch 6 that are still open, above all a real trade after its 30 minutes and the offline test.
 
 ## Deploying
 
@@ -242,3 +264,4 @@ Mandatory consent stays separate from the optional permissions for marketing and
 | 2026-12-28 | Merge commit of P2L-AUTH-R2 | Layered sign-in panel with the transparent TAKI; email templates synchronized. The commit is in the deployment's own data (`vercel list gotradebuddies --prod --format json`, meta `gitCommitSha`) | Live as `b34737b`, replaced |
 | 2026-12-29 | `26e9293` (PR #69) | Draft legal pages, Trading Disclaimer acknowledgment with its migration, draft and active versions apart, ended sessions leave open pages. Registration closed | Live. Visitor-side checks passed on localhost (45) and on the public address (46), connector answers unchanged. Signed-in checks passed in CI only; on the public address they wait for the owner. Rollback target: `b34737b`. Replaced by `26f4eaa` |
 | 2026-12-29 | `26f4eaa` (PR #71) | Legal finalization: export and deletion on the consent page, version register, new drafts of Terms and Privacy Policy, brand never accepted as legal operator. No migration. Registration closed | Live. CI: 10 of 10 checks. Visitor-side checks passed on localhost (45 and 15) and on the public address (46 and 15), connector answers unchanged, no user, trading or financial record changed. Signed-in checks passed in CI only; on the public address they wait for the owner. Rollback target: `26e9293` |
+| 2027-01-01 | `c0630bd` (PR #77) | Private testing: Coming Soon page, synchronization every 30 minutes, connector 1.6.0. Registration closed. No migration | Live. Visitor-side checks passed on the public address; signed-in checks passed in CI only. No fresh database backup was made before it: the development PC has no database credentials. Rollback target: `eb4244d` |

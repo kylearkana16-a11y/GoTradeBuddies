@@ -6,7 +6,7 @@ import { Client } from "pg";
 import { open } from "../e2e/hydrated";
 
 /**
- * P2J-R signed-in acceptance on the disposable local stack (CI only): TradeAxis Connector's browser authorization. The page is opened the
+ * P2J-R signed-in acceptance on the disposable local stack (CI only): GoTradeBuddies Connector's browser authorization. The page is opened the
  * way the connector opens it (challenge + detected accounts in the link), sign-in returns to it, the owner approves, and a simulated connector
  * (plain HTTP, no cookies, exactly what connector-desktop sends) claims with its verifier, synchronizes and disconnects itself. Synthetic
  * values only; the account and firm are deleted through the app at the end, so CI's count check is unchanged.
@@ -61,13 +61,13 @@ test.afterAll(async () => {
 test("C: the connector's link asks for sign-in and returns to the authorization page", async () => {
   await page.goto(link);
   await expect(page).toHaveURL(/\/login\?next=%2Fconnector%2Fauthorize/);
-  await expect(page.getByText("Sign in to authorize TradeAxis Connector.")).toBeVisible();
+  await expect(page.getByText("Sign in to authorize GoTradeBuddies Connector.")).toBeVisible();
   await page.getByLabel("Email address").fill(EMAIL);
   await page.getByLabel("Password", { exact: true }).fill(PASSWORD);
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`/connector/authorize\\?c=${challenge}`));
   const card = page.getByTestId("desktop-authorize");
-  await expect(card).toContainText("TradeAxis Connector on CI-PC asks to report these MT5 accounts");
+  await expect(card).toContainText("GoTradeBuddies Connector on CI-PC asks to report these MT5 accounts");
   await expect(page.getByTestId("match-code")).toHaveText(code);
   // Neither account is saved yet: nothing can be ticked, and nothing is created.
   await expect(page.getByTestId("desktop-account")).toHaveCount(2);
@@ -93,11 +93,11 @@ test("setup: the owner adds the account in Accounts (Real/Demo and type chosen t
   await page.getByLabel("Environment", { exact: true }).selectOption("demo");
   await page.getByRole("button", { name: "Save account" }).click();
   await expect(page.getByRole("status").filter({ hasText: "manual / not connected" })).toBeVisible();
-  // Connect MT5 now leads with TradeAxis Connector; the Expert Advisor is the fallback.
+  // Connect MT5 now leads with GoTradeBuddies Connector; the Expert Advisor is the fallback.
   const card = page.locator(".connection-card").filter({ hasText: LABEL });
   await card.getByRole("button", { name: `Connect MT5: ${LABEL}` }).click();
   const panel = page.getByTestId("mt5-connect-panel");
-  await expect(panel.getByRole("link", { name: "Download Connector" })).toHaveAttribute("href", "/connector/TradeAxisConnectorSetup.exe");
+  await expect(panel.getByRole("link", { name: "Download Connector" })).toHaveAttribute("href", "/connector/GoTradeBuddiesConnectorSetup.exe");
   await expect(panel.getByRole("button", { name: "Create pairing code" })).toBeHidden();
   await panel.getByText("Advanced connection options").click();
   await expect(panel.getByRole("button", { name: "Create pairing code" })).toBeVisible();
@@ -107,8 +107,8 @@ test("setup: the owner adds the account in Accounts (Real/Demo and type chosen t
 
 test("P2J-R1-FIX: the panel states only what is true, helps when nothing opens, and fits every width in both themes", async () => {
   // CI has no installer: a synthetic file stands in for it, and the page reads its real size and hash.
-  const exe = "public/connector/TradeAxisConnectorSetup.exe";
-  const about = "public/connector/TradeAxisConnectorSetup.json";
+  const exe = "public/connector/GoTradeBuddiesConnectorSetup.exe";
+  const about = "public/connector/GoTradeBuddiesConnectorSetup.json";
   if (existsSync(exe)) throw new Error("This test writes its own installer file and never replaces a real one.");
   const body = Buffer.alloc(3 * 1_048_576, 7);
   const sha256 = createHash("sha256").update(body).digest("hex");
@@ -204,7 +204,7 @@ test("C, D, K: approve in the browser; the connector claims once with its verifi
   await expect(page.getByLabel(`MT5 ${unknown.login} · ${unknown.server}`)).toBeDisabled();
   await shot("2-authorize-review");
   await page.getByRole("button", { name: "Authorize 1 account" }).click();
-  await expect(page.getByRole("status")).toContainText(`Authorized ${LABEL}. Return to TradeAxis Connector`);
+  await expect(page.getByRole("status")).toContainText(`Authorized ${LABEL}. Return to GoTradeBuddies Connector`);
   await shot("3-authorized");
 
   // A wrong verifier finds nothing; the right one activates exactly the approved account.

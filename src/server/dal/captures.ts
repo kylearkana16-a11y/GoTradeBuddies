@@ -228,7 +228,7 @@ export async function receiveCapture(tokenHash: string, captureId: string, ticke
   return result ?? refuse(401, "revoked", "This connector is not authorized or was revoked. Authorize it again in TradeAxis.");
 }
 
-/** Pause/resume and the screenshot component's status, as the owner set them in TradeAxis Connector. */
+/** Pause/resume and the screenshot component's status, as the owner set them in GoTradeBuddies Connector. */
 export async function reportState(tokenHash: string, report: StateReport): Promise<CaptureAnswer> {
   let after = async () => {};
   const result = await withConnector("device", tokenHash, async (db, owner) => {
@@ -438,7 +438,7 @@ export interface CaptureSettings {
 export function setCaptureSettings(viewer: VerifiedClaims, accountId: string, settings: CaptureSettings) {
   return inWorkspace(viewer, async (db, workspaceId) => {
     const connection = await db.accountConnection.findUnique({ where: { workspaceId_accountId: { workspaceId, accountId } } });
-    if (!connection || connection.method !== "agent") throw new RecordError("missing", "Connect this account with TradeAxis Connector first.");
+    if (!connection || connection.method !== "agent") throw new RecordError("missing", "Connect this account with GoTradeBuddies Connector first.");
     const on = settings.enabled && (settings.entry || settings.exit);
     if (on) {
       const eligible = await eligibilityOf(db, workspaceId, accountId);

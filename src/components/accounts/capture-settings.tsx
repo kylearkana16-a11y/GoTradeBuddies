@@ -145,7 +145,7 @@ export function CaptureSettings({ account }: { account: Account }) {
               <b>Which account:</b> {account.label} (login {masked(account.login)}, {account.server}) only. Images from any other MT5 account are refused.
             </li>
             <li>
-              <b>When:</b> only while TradeAxis Connector runs, this account is not paused and the TradeAxis Capture component is attached in MT5. A trade
+              <b>When:</b> only while GoTradeBuddies Connector runs, this account is not paused and the TradeAxis Capture component is attached in MT5. A trade
               made while capture was off gets no screenshot; none is ever made up later. If MT5 cannot capture the chart, the journal says
               &quot;Screenshot unavailable&quot;.
             </li>
@@ -154,7 +154,7 @@ export function CaptureSettings({ account }: { account: Account }) {
               MB each and 8 images per trade. Only you can open them, through links valid for 5 minutes.
             </li>
             <li>
-              <b>How to stop:</b> switch it off or revoke consent here, or Pause the account in TradeAxis Connector. Saved screenshots stay until you
+              <b>How to stop:</b> switch it off or revoke consent here, or Pause the account in GoTradeBuddies Connector. Saved screenshots stay until you
               delete them in the journal.
             </li>
             <li>

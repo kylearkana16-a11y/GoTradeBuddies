@@ -53,5 +53,5 @@ def test_the_colors_are_the_dashboards():
 def test_screenshots_have_no_settings_in_the_connector():
     source = (Path(__file__).resolve().parents[1] / "tradeaxis_connector/app.py").read_text(encoding="utf-8")
     settings = next(ast.get_source_segment(source, n) for n in ast.parse(source).body if isinstance(n, ast.ClassDef) and n.name == "SettingsDialog")
-    assert "Automatic screenshots are set in TradeAxis only" in settings and "screenshots=" not in settings
+    assert "Automatic screenshots are set in GoTradeBuddies only" in settings and "screenshots=" not in settings
     assert Settings(screenshots=True, theme="x").bounded().screenshots is False

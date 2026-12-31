@@ -42,7 +42,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
   { ...DRAFT, id: "terms", path: "/terms", title: "Terms of Service", summary: "The rules for using GoTradeBuddies.", version: CONSENTS.terms.version, approved: CONSENTS.terms.approved },
   { ...DRAFT, id: "privacy", path: "/privacy", title: "Privacy Policy", summary: "What is collected, why, who handles it, and your rights.", version: CONSENTS.privacy.version, approved: CONSENTS.privacy.approved },
   { ...DRAFT, id: "disclaimer", path: "/legal/trading-disclaimer", title: "Trading Disclaimer", summary: "What the figures are, and what they are not.", version: CONSENTS.disclaimer.version, approved: CONSENTS.disclaimer.approved },
-  { ...DRAFT, id: "connector", path: "/legal/mt5-connector", title: "MT5 Connector Terms", summary: "Read-only synchronization and automatic screenshots." },
+  { ...DRAFT, version: "draft-2027-01-01", id: "connector", path: "/legal/mt5-connector", title: "MT5 Connector Terms", summary: "Read-only synchronization and automatic screenshots." },
   { ...DRAFT, id: "acceptable-use", path: "/legal/acceptable-use", title: "Acceptable Use Policy", summary: "What is not allowed, and what happens then." },
   { ...DRAFT, id: "cookies", path: "/legal/cookies", title: "Cookie Policy", summary: "Every cookie and browser setting in use." },
   { ...DRAFT, id: "retention", path: "/legal/data-retention", title: "Data Retention and Deletion Policy", summary: "How long records stay, and how to remove them." },

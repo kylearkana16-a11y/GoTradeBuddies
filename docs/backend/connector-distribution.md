@@ -60,7 +60,7 @@ Proposed for the final domain, **not decided**: the app on one https name under 
 2. `powershell -ExecutionPolicy Bypass -File connector-desktop\build\build.ps1`: pinned Python, tests, app, content check and SBOM, Setup.
 3. `node scripts/release/connector.mjs sign --channel local --id local-2026a --key C:\Users\<user>\TradeAxis-keys\connector-release-local.pem`
 4. `node scripts/release/connector.mjs verify`
-5. Copy `TradeAxisConnectorSetup.*` and `release.json` from `public/connector` to the release folder, then restart TradeAxis (it lists public files at start).
+5. Copy `GoTradeBuddiesConnectorSetup.*` and `release.json` from `public/connector` to the release folder, then restart TradeAxis (it lists public files at start).
 
 **Before the statement expires (90 days):** repeat steps 3 to 5 with the same installer. An expired statement stops updates, never synchronization.
 

@@ -26,6 +26,16 @@ describe("accepted sessions", () => {
     ]) expect(viewerFrom({ ...claims, ...wrong }, NOW), JSON.stringify(wrong)).toBeNull();
   });
 
+  test("an approved tester's as well, and no other account's", () => {
+    const [first, second, stranger] = ["0d6b3f0c-7f0a-4a55-9b57-6d1f3c1e1a11", "1d6b3f0c-7f0a-4a55-9b57-6d1f3c1e1a11", "2d6b3f0c-7f0a-4a55-9b57-6d1f3c1e1a11"];
+    vi.stubEnv("TRADEAXIS_TESTER_IDS", `${first}, ${second},`);
+    for (const sub of [OWNER, first, second]) expect(viewerFrom({ ...claims, sub }, NOW)?.sub).toBe(sub);
+    expect(viewerFrom({ ...claims, sub: stranger }, NOW)).toBeNull();
+    for (const wrong of [{ role: "anon" }, { is_anonymous: true }, { iss: "https://other.supabase.co/auth/v1" }]) expect(viewerFrom({ ...claims, sub: first, ...wrong }, NOW)).toBeNull();
+    vi.stubEnv("TRADEAXIS_TESTER_IDS", "");
+    expect(viewerFrom({ ...claims, sub: first }, NOW)).toBeNull();
+  });
+
   test("only a recent emailed message allows a new password", () => {
     const proved = (method: string, age: number) => viewerFrom({ ...claims, amr: [{ method, timestamp: NOW - age }] }, NOW)!.provedMailbox;
     expect(proved("recovery", 60)).toBe(true);

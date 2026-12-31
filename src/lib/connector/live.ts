@@ -67,7 +67,7 @@ export function liveSync(sync: AccountSync, picture: LivePicture | undefined, he
   if (["failed", "synchronizing", "connecting", "disconnected", "not_connected"].includes(sync.state)) return sync;
   const out = (state: AccountSync["state"], label: string, detail: string | null = null): AccountSync =>
     ({ state, label, lastSuccessAt: picture.receivedAt, current: state === "connected", detail });
-  if (picture.paused) return out("paused", SYNC_LABEL.paused, "Paused in TradeAxis Connector. Figures are from the last synchronization.");
+  if (picture.paused) return out("paused", SYNC_LABEL.paused, "Paused in GoTradeBuddies Connector. Figures are from the last synchronization.");
   if (health === "offline") return out("offline", SYNC_LABEL.offline, "The connector has not reported recently. MT5 or the PC may be closed.");
   if (health === "stale") return out("stale", SYNC_LABEL.stale, "No new message from the connector for more than 20 seconds.");
   if (!picture.terminalConnected) return out("stale", SYNC_LABEL.stale, "MT5 reports no connection to the broker.");

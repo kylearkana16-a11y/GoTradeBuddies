@@ -48,6 +48,13 @@ function syncIntervalOf(env: Env, local: boolean): number {
   return Number(text) * 1000;
 }
 
+/** Further accounts that may sign in while registration is closed, each to a workspace of its own. IDs, not addresses: an address can change hands. */
+function testersOf(env: Env): string[] {
+  const ids = (env.TRADEAXIS_TESTER_IDS ?? "").split(",").map((id) => id.trim()).filter(Boolean);
+  if (!ids.every((id) => UUID.test(id))) throw new Error("TRADEAXIS_TESTER_IDS must be user IDs of the Supabase project, separated by commas.");
+  return ids;
+}
+
 /** Validates the server's settings. Called on first use, so the demo needs none of them. */
 export function readServerEnv(env: Env = process.env) {
   const supabase = urlOf(env, "NEXT_PUBLIC_SUPABASE_URL");
@@ -100,8 +107,10 @@ export function readServerEnv(env: Env = process.env) {
     databaseTls: local ? undefined : { ca: SUPABASE_CA, rejectUnauthorized: true },
     /** Address used in emailed links. Never taken from a request, whose host a visitor can choose. */
     appUrl: app.origin,
-    /** The one account that may sign in while registration is closed. */
+    /** The owner's account. It may always sign in. */
     ownerId,
+    /** Approved private testers, for as long as registration is closed. */
+    testerIds: testersOf(env),
     /** P2K.5: anyone with a confirmed address may sign in, each to a workspace of their own. Supabase must allow it as well. */
     registration,
     rehearsal,

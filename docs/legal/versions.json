@@ -21,6 +21,11 @@
       "version": "draft-2026-12-29",
       "sha256": "6b8b9bf9f08ce44e6b9bcf982ed5095c065c97c5a8efff4bc675ca6fa4e9c7c3",
       "text": "src/lib/legal-texts.ts in the commit that adds this line"
+    },
+    {
+      "version": "draft-2027-01-01",
+      "sha256": "360aca50d398b93e9514c26956d04e1140e151c2b3ad43091874fbcdda7b9301",
+      "text": "src/lib/legal-texts.ts in the commit that adds this line"
     }
   ],
   "disclaimer": [
@@ -35,6 +40,11 @@
       "version": "draft-2026-12-28",
       "sha256": "e4a4c0e254be28b3a1beb7f0ac9d624388da798e8c3ed8dddfacf994fdc17d61",
       "text": "src/lib/legal-texts.ts in commit 26e9293"
+    },
+    {
+      "version": "draft-2027-01-01",
+      "sha256": "e5a87e1982a18212d0bc594e6f1da6feebb5d883ee9af7fcf515daec01d4edc6",
+      "text": "src/lib/legal-texts.ts in the commit that adds this line"
     }
   ],
   "acceptable-use": [

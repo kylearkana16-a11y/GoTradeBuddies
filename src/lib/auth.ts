@@ -42,7 +42,7 @@ export const isConnectorPath = (path: string) => path.startsWith("/api/connector
 export const isMachinePath = (path: string) => isConnectorPath(path) || path === "/api/ops/run" || path === "/api/health";
 
 /**
- * P2J-R: the only page sign-in returns to: TradeAxis Connector's authorization page on this site, with its own query. Any other value is
+ * P2J-R: the only page sign-in returns to: GoTradeBuddies Connector's authorization page on this site, with its own query. Any other value is
  * ignored (no open redirect): sign-in then goes to the Overview as before.
  */
 export function safeReturn(value: unknown): string | null {

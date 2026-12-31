@@ -1,4 +1,4 @@
-﻿; TradeAxis Connector installer (Inno Setup 6). Per-user: no administrator rights, nothing outside the user's own folders and registry.
+﻿; GoTradeBuddies Connector installer (Inno Setup 6). Per-user: no administrator rights, nothing outside the user's own folders and registry.
 ; Build: connector-desktop\build\build.ps1
 #ifndef AppVersion
   #error Build with build.ps1: it passes the version of tradeaxis_connector/__init__.py
@@ -7,15 +7,17 @@
 
 [Setup]
 AppId={{#AppGuid}
-AppName=TradeAxis Connector
+AppName=GoTradeBuddies Connector
 AppVersion={#AppVersion}
-AppPublisher=TradeAxis
+AppPublisher=GoTradeBuddies
 DefaultDirName={localappdata}\Programs\TradeAxis Connector
-DefaultGroupName=TradeAxis Connector
+DefaultGroupName=GoTradeBuddies Connector
+; The program folder, the data folder, the program file and the startup entry keep the name of earlier versions (docs/design/brand.md).
+UsePreviousGroup=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\dist
-OutputBaseFilename=TradeAxisConnectorSetup
+OutputBaseFilename=GoTradeBuddiesConnectorSetup
 SetupIconFile=..\assets\icon.ico
 UninstallDisplayIcon={app}\TradeAxisConnector.exe
 Compression=lzma2/max
@@ -41,18 +43,18 @@ UninstallLogMode=overwrite
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: checkedonce; Check: IsFirstInstall
-Name: "startup"; Description: "Start TradeAxis Connector with Windows (runs in the tray)"; Flags: unchecked; Check: IsFirstInstall
+Name: "startup"; Description: "Start GoTradeBuddies Connector with Windows (runs in the tray)"; Flags: unchecked; Check: IsFirstInstall
 
 [Files]
 Source: "..\dist\TradeAxisConnector\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\TradeAxis Connector"; Filename: "{app}\TradeAxisConnector.exe"
-Name: "{userdesktop}\TradeAxis Connector"; Filename: "{app}\TradeAxisConnector.exe"; Tasks: desktopicon
+Name: "{group}\GoTradeBuddies Connector"; Filename: "{app}\TradeAxisConnector.exe"
+Name: "{userdesktop}\GoTradeBuddies Connector"; Filename: "{app}\TradeAxisConnector.exe"; Tasks: desktopicon
 
 [Registry]
-; tradeaxis-connector://open, so the "Open TradeAxis Connector" button in TradeAxis starts or shows the app. Per-user, removed on uninstall.
-Root: HKCU; Subkey: "Software\Classes\tradeaxis-connector"; ValueType: string; ValueName: ""; ValueData: "URL:TradeAxis Connector"; Flags: uninsdeletekey
+; tradeaxis-connector://open, so the "Open GoTradeBuddies Connector" button in GoTradeBuddies starts or shows the app. Per-user, removed on uninstall.
+Root: HKCU; Subkey: "Software\Classes\tradeaxis-connector"; ValueType: string; ValueName: ""; ValueData: "URL:GoTradeBuddies Connector"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Classes\tradeaxis-connector"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\tradeaxis-connector\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\TradeAxisConnector.exe"" ""%1"""
 ; Start with Windows only when the user ticked it (also switchable later in the app's Settings).
@@ -61,10 +63,11 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: 
 
 [Run]
 ; After an update [Code] opens the connector again, once its self-test has passed; after a first installation the user chooses.
-Filename: "{app}\TradeAxisConnector.exe"; Description: "Open TradeAxis Connector"; Flags: nowait postinstall skipifsilent; Check: OpenAfterwards
+Filename: "{app}\TradeAxisConnector.exe"; Description: "Open GoTradeBuddies Connector"; Flags: nowait postinstall skipifsilent; Check: OpenAfterwards
 
 [UninstallDelete]
 Type: files; Name: "{userdesktop}\TradeAxis Connector.lnk"
+Type: files; Name: "{userdesktop}\GoTradeBuddies Connector.lnk"
 
 [Code]
 // Closing, replacing and restoring the connector. Only processes whose program file is {app}\TradeAxisConnector.exe are ever closed: never
@@ -106,7 +109,7 @@ begin
     if StrToVersion(OldVersion, Now) and StrToVersion('{#AppVersion}', Mine) then
       if ComparePackedVersion(Now, Mine) > 0 then begin
         Log('Refused: version ' + OldVersion + ' is newer');
-        SuppressibleMsgBox('TradeAxis Connector ' + OldVersion + ' is installed, which is newer than {#AppVersion}. Nothing was changed.', mbInformation, MB_OK, IDOK);
+        SuppressibleMsgBox('GoTradeBuddies Connector ' + OldVersion + ' is installed, which is newer than {#AppVersion}. Nothing was changed.', mbInformation, MB_OK, IDOK);
         Result := False;
       end;
 end;
@@ -200,12 +203,12 @@ begin
   Running := True;
   Event := OpenEvent(2, False, QuitEvent);
   if Event <> 0 then begin
-    Log('Asking TradeAxis Connector to exit');
+    Log('Asking GoTradeBuddies Connector to exit');
     SetEvent(Event);
     CloseHandle(Event);
     Result := WaitForExit(AskSeconds);
     if Result then begin
-      Log('TradeAxis Connector exited by itself');
+      Log('GoTradeBuddies Connector exited by itself');
       Exit;
     end;
   end;
@@ -307,7 +310,7 @@ end;
 
 procedure InitializeWizard;
 begin
-  Progress := CreateOutputProgressPage('Closing TradeAxis Connector', 'MetaTrader 5 stays open.');
+  Progress := CreateOutputProgressPage('Closing GoTradeBuddies Connector', 'MetaTrader 5 stays open.');
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -329,14 +332,28 @@ begin
       Progress.Hide;
     end;
     if not Ready then
-      if SuppressibleMsgBox('TradeAxis Connector is still open or one of its files is in use, so it was not updated.' + #13#10#13#10 +
+      if SuppressibleMsgBox('GoTradeBuddies Connector is still open or one of its files is in use, so it was not updated.' + #13#10#13#10 +
           'Right-click its icon near the clock, choose Exit, then click Retry. MetaTrader 5 can stay open.', mbError, MB_RETRYCANCEL, IDCANCEL) = IDCANCEL then begin
         Tell('locked');
         Result := 'Nothing was changed: the previous version is still installed and your connected accounts are kept. ' +
-          'Exit TradeAxis Connector from its icon near the clock, then run this Setup again.';
+          'Exit GoTradeBuddies Connector from its icon near the clock, then run this Setup again.';
         Exit;
       end;
   until Ready;
+end;
+
+// The shortcuts of versions before 1.6.1 carry the former name. Only these two are touched, and only once the new version works.
+procedure RenameShortcuts;
+var
+  Former, Desktop: String;
+begin
+  Former := ExpandConstant('{userprograms}\TradeAxis Connector');
+  DeleteFile(Former + '\TradeAxis Connector.lnk');
+  RemoveDir(Former);
+  Former := ExpandConstant('{userdesktop}\TradeAxis Connector.lnk');
+  Desktop := ExpandConstant('{userdesktop}\GoTradeBuddies Connector.lnk');
+  if FileExists(Former) then
+    if FileExists(Desktop) then DeleteFile(Former) else RenameFile(Former, Desktop);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -354,12 +371,13 @@ begin
         SuppressibleMsgBox('Version {#AppVersion} could not start on this PC, so version ' + OldVersion + ' was put back. Your accounts and settings are kept.', mbError, MB_OK, IDOK);
       end else begin
         FinishLater(False);
-        SuppressibleMsgBox('TradeAxis Connector could not start on this PC. Restart Windows and run this Setup again.', mbError, MB_OK, IDOK);
+        SuppressibleMsgBox('GoTradeBuddies Connector could not start on this PC. Restart Windows and run this Setup again.', mbError, MB_OK, IDOK);
       end;
       Exit;
     end;
     Installed := True;
     FinishLater(False);
+    RenameShortcuts;
     Tell('ok');
     App := ExpandConstant('{app}\');
     if SetAside then
@@ -396,7 +414,7 @@ begin
   if Copy(Old, Length(Old) - 1, 2) = '.0' then Old := Copy(Old, 1, Length(Old) - 2);
   Result := 'Update from ' + Old + ' to {#AppVersion}' + NewLine + NewLine;
   if Connector(0) > 0 then
-    Result := Result + 'TradeAxis Connector is running. Setup closes it, updates it and opens it again.' + NewLine + NewLine;
+    Result := Result + 'GoTradeBuddies Connector is running. Setup closes it, updates it and opens it again.' + NewLine + NewLine;
   Result := Result + 'MetaTrader 5 stays open.' + NewLine + 'Your connected accounts, synchronization position and settings are kept.';
 end;
 
@@ -409,7 +427,7 @@ begin
   if (CurPageID = wpFinished) and Broken then
     WizardForm.FinishedLabel.Caption := 'Version {#AppVersion} was not installed. Your accounts and settings are kept.';
   if (CurPageID = wpFinished) and Running then
-    WizardForm.FinishedLabel.Caption := 'TradeAxis Connector {#AppVersion} is installed and open again.';
+    WizardForm.FinishedLabel.Caption := 'GoTradeBuddies Connector {#AppVersion} is installed and open again.';
 end;
 
 // ---------- uninstall ----------
@@ -432,7 +450,7 @@ procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usUninstall then
     while not StopConnector do
-      if SuppressibleMsgBox('TradeAxis Connector is still open. Right-click its icon near the clock, choose Exit, then click Retry.',
+      if SuppressibleMsgBox('GoTradeBuddies Connector is still open. Right-click its icon near the clock, choose Exit, then click Retry.',
           mbError, MB_RETRYCANCEL, IDCANCEL) = IDCANCEL then Abort;
   if CurUninstallStep = usPostUninstall then begin
     RegDeleteValue(HKCU, RunOnceKey, RunOnceName);
@@ -447,7 +465,7 @@ begin
     RemoveDir(ExpandConstant('{app}'));
     if not UninstallSilent then
       if SuppressibleMsgBox('Also remove this PC''s saved connections and settings?' + #13#10#13#10 +
-          'Choose No if you plan to install TradeAxis Connector again: your accounts then stay authorized.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
+          'Choose No if you plan to install GoTradeBuddies Connector again: your accounts then stay authorized.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES then
         RemoveUserData;
   end;
 end;

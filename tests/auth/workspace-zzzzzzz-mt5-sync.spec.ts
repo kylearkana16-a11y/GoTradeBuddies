@@ -106,7 +106,7 @@ test("an existing account offers Connect MT5 on its card and its own page, namin
   await shot("2-connections-card-connect");
   await card.getByRole("button", { name: `Connect MT5: ${LABEL}` }).click();
   await expect(page.getByTestId("connect-target")).toContainText(`For ${LABEL}${SERVER} · MT5 ••••${LOGIN.slice(-4)}`);
-  // P2J-R: TradeAxis Connector leads; the Expert Advisor pairing is the fallback, one click away.
+  // P2J-R: GoTradeBuddies Connector leads; the Expert Advisor pairing is the fallback, one click away.
   await page.getByText("Advanced connection options").click();
   await expect(page.getByRole("button", { name: "Create pairing code" })).toBeVisible();
   await page.getByTestId("mt5-connect-panel").scrollIntoViewIfNeeded();
@@ -419,7 +419,7 @@ test("P2J-R live MT5 data: empty, loading, stale and offline states", async () =
 });
 
 /*
- * P2J-R1-R: live messages, as TradeAxis Connector sends them every second while a page is open. Shown on the open page, never stored.
+ * P2J-R1-R: live messages, as GoTradeBuddies Connector sends them every second while a page is open. Shown on the open page, never stored.
  */
 const liveMessage = (profit: number, over: Record<string, unknown> = {}, auth = token) => {
   const money = (v: number) => v.toFixed(2);

@@ -23,7 +23,7 @@ interface TrustedKey { id: string; channel: string; public: string }
 /** Signed together with the statement (scripts/release/statement.mjs, tradeaxis_connector/update.py). */
 const CONTEXT = Buffer.from("TradeAxis Connector release v1\n");
 const FOLDER = join(/* turbopackIgnore: true */ process.cwd(), "public", "connector");
-export const INSTALLER = "TradeAxisConnectorSetup.exe";
+export const INSTALLER = "GoTradeBuddiesConnectorSetup.exe";
 
 /** The statement, or null. TradeAxis passes on only what the release key signed; every connector checks it again by itself. */
 export function readStatement(text: string, now = Date.now(), keys: TrustedKey[] = trusted.keys): { envelope: Envelope; value: Statement } | null {
@@ -63,7 +63,7 @@ let known: { key: string; info: InstallerInfo | null } | null = null;
 export async function installerInfo(folder = FOLDER): Promise<InstallerInfo | null> {
   try {
     const exe = join(folder, INSTALLER);
-    const about = join(folder, "TradeAxisConnectorSetup.json");
+    const about = join(folder, "GoTradeBuddiesConnectorSetup.json");
     const [file, note, offered] = await Promise.all([stat(exe), stat(about), offeredStatement(folder)]);
     const key = [exe, file.size, file.mtimeMs, note.mtimeMs].join("|");
     if (known?.key !== key) {

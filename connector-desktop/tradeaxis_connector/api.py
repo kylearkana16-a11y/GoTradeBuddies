@@ -38,7 +38,7 @@ class Answer:
 
     @property
     def error(self) -> str:
-        return str(self.body.get("error") or ("TradeAxis is unreachable." if self.status == 0 else f"HTTP {self.status}"))
+        return str(self.body.get("error") or ("GoTradeBuddies is unreachable." if self.status == 0 else f"HTTP {self.status}"))
 
 
 class Client:
@@ -70,7 +70,7 @@ class Client:
                 return Answer(response.status, _json(response.read(MAX_ANSWER)))
         except urllib.error.HTTPError as error:
             if 300 <= error.code < 400:
-                return Answer(error.code, {"error": "This address sends the connector somewhere else. Enter the exact TradeAxis address in Settings."})
+                return Answer(error.code, {"error": "This address sends the connector somewhere else. Enter the exact GoTradeBuddies address in Settings."})
             return Answer(error.code, _json(error.read(MAX_ANSWER)), _seconds(error.headers.get("Retry-After")))
         except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
             return Answer(0, {})

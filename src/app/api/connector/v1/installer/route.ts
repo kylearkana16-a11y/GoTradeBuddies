@@ -18,7 +18,7 @@ let running = 0;
 
 async function handle(request: NextRequest) {
   const info = PERSONAL ? await installerInfo() : null;
-  if (!info?.release) return refuse(404, "none", "TradeAxis offers no connector update.");
+  if (!info?.release) return refuse(404, "none", "GoTradeBuddies offers no connector update.");
   if (running >= AT_ONCE) return refuse(503, "busy", "Other downloads are running. Try again in a moment.", 30);
   const path = join(/* turbopackIgnore: true */ process.cwd(), "public", "connector", INSTALLER);
   const size = (await stat(path)).size;

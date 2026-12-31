@@ -10,12 +10,12 @@ export interface ConnectTarget { accountId: string; deviceId: string }
 export interface TargetState extends ConnectTarget { phase: ConnectPhase; detail: string }
 
 const PHASE_TEXT: Record<Exclude<ConnectPhase, "failed">, string> = {
-  waiting: "Waiting for the code in TradeAxis Connector.",
+  waiting: "Waiting for the code in GoTradeBuddies Connector.",
   detecting: "Authorized. Open this account in MT5, then click Sync This Account in the connector.",
   connecting: "MT5 account found. Connecting.",
   synchronizing: "Loading the account history from MT5.",
   synchronized: "Synchronized. GoTradeBuddies received this account from MT5.",
-  paused: "Paused in TradeAxis Connector. Resume it there to continue.",
+  paused: "Paused in GoTradeBuddies Connector. Resume it there to continue.",
   expired: "The code expired before it was used.",
   ended: "The code was cancelled or replaced, or the connector was disconnected.",
 };

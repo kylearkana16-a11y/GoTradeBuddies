@@ -170,9 +170,9 @@ connector-desktop/dist/
 connector-desktop/build/work/
 connector-desktop/**/__pycache__/
 connector-desktop/.pytest_cache/
-public/connector/TradeAxisConnectorSetup.exe
-public/connector/TradeAxisConnectorSetup.exe.sha256
-public/connector/TradeAxisConnectorSetup.json
+public/connector/GoTradeBuddiesConnectorSetup.exe
+public/connector/GoTradeBuddiesConnectorSetup.exe.sha256
+public/connector/GoTradeBuddiesConnectorSetup.json
 connector-desktop/mql5/*.ex5
 connector-desktop/mql5/*.log
 public/connector/release.json

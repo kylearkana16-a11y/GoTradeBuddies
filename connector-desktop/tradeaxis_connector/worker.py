@@ -296,7 +296,7 @@ class TerminalWorker:
             run.pause_next = 0
             if run.state.paused and self.link is not None:
                 self.link.off()  # no new screenshot while paused
-            run.status, run.detail = ("paused", "Paused. TradeAxis shows this account as Paused until you resume.") if run.state.paused else ("waiting", "Resuming.")
+            run.status, run.detail = ("paused", "Paused. GoTradeBuddies shows this account as Paused until you resume.") if run.state.paused else ("waiting", "Resuming.")
             run.next_try = 0
             run.full = True
             self.emit(run)
@@ -388,7 +388,7 @@ class TerminalWorker:
         if run is None:
             return
         if run.state.paused:
-            self.set(run, "paused", "Paused. TradeAxis shows this account as Paused until you resume.")
+            self.set(run, "paused", "Paused. GoTradeBuddies shows this account as Paused until you resume.")
             return
         if info.currency != run.state.currency:
             self.set(run, "failed", "MT5 reports another account currency than the authorized one. Nothing is sent.")
@@ -722,7 +722,7 @@ class TerminalWorker:
         if early:
             return False  # not taken yet; everything stays here for the next turn
         if not answer.ok:
-            log.warning("account %s: TradeAxis answered %s %s", mask(state.login), answer.status, answer.body.get("code", ""))
+            log.warning("account %s: GoTradeBuddies answered %s %s", mask(state.login), answer.status, answer.body.get("code", ""))
         if answer.ok:
             run.failures, run.last_sent = 0, now
             if not beat:
@@ -744,7 +744,7 @@ class TerminalWorker:
         if answer.status == 401:
             state.token = ""
             state.save()
-            run.status, run.detail = "revoked", f"Disconnected in TradeAxis ({answer.error}) Connect the account again to resume."
+            run.status, run.detail = "revoked", f"Disconnected in GoTradeBuddies ({answer.error}) Connect the account again to resume."
             self.emit(run)
             self.runs.pop(state.key, None)
             return False
@@ -752,7 +752,7 @@ class TerminalWorker:
             state.seq += 1000  # a restored older state file: move past the server's last accepted number
             state.save()
         busy = answer.status in (0, 408, 429) or answer.status >= 500 or answer.body.get("code") == "sequence"
-        self.fail(run, now, answer.error if answer.status else "TradeAxis is unreachable. Retrying.", "busy" if busy else "refused", answer.retry_after)
+        self.fail(run, now, answer.error if answer.status else "GoTradeBuddies is unreachable. Retrying.", "busy" if busy else "refused", answer.retry_after)
         return False
 
     @staticmethod
@@ -814,13 +814,13 @@ class TerminalWorker:
         elif now - cs.last_event > 60 or stable in ("disabled", "not_installed", "not_permitted"):
             cs.status = stable
             cs.detail = {
-                "disabled": "Automatic screenshots are off for this account in TradeAxis.",
+                "disabled": "Automatic screenshots are off for this account in GoTradeBuddies.",
                 "not_installed": "Install the screenshot component: More > Install the screenshot component in this window.",
                 "unavailable": "TradeAxis Capture is not running in MT5. Attach it to any chart.",
                 "ready": "Ready: entry and exit charts are captured after each deal.",
                 "failed": cs.detail,
                 "not_permitted": "MT5 reports that the broker disabled Expert Advisors for this account, so automatic screenshots are not "
-                                 "available. Use manual upload in the TradeAxis journal. Synchronization continues.",
+                                 "available. Use manual upload in the GoTradeBuddies journal. Synchronization continues.",
             }.get(stable, "")
         if token and stable != cs.reported and stable in ("disabled", "not_installed", "ready", "unavailable", "failed", "not_permitted") and now >= cs.backoff:
             answer = self.client.state(token, None, stable)

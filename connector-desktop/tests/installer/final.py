@@ -56,6 +56,8 @@ need(running() >= 1, "1.4.0 runs")
 need(setup(new) == 0 and version() == number, "updated while running")
 time.sleep(12)
 need(running() >= 1 and (HOME / "accounts" / "kept.json").exists() and (HOME / "update.json").exists(), "the new version opened again; data kept")
+MENU = Path(os.environ["APPDATA"]) / "Microsoft" / "Windows" / "Start Menu" / "Programs"
+need((MENU / "GoTradeBuddies Connector" / "GoTradeBuddies Connector.lnk").exists() and not (MENU / "TradeAxis Connector").exists(), "one Start menu entry, with the new name")
 need(setup(new) == 0 and version() == number, "repaired with the same version")
 listening = subprocess.run(["powershell", "-NoProfile", "-Command",
                             "Get-NetTCPConnection -State Listen | ? { (Get-Process -Id $_.OwningProcess).Name -eq 'TradeAxisConnector' } | Measure-Object | % Count"],

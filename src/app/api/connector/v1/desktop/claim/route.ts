@@ -8,7 +8,7 @@ import { claimDesktop } from "@/server/dal/connector";
 import { measured } from "@/server/ops/metrics";
 
 /**
- * P2J-R: TradeAxis Connector (Windows) claims the accounts the signed-in owner approved in the browser. No session: the secret verifier,
+ * P2J-R: GoTradeBuddies Connector (Windows) claims the accounts the signed-in owner approved in the browser. No session: the secret verifier,
  * whose hash the browser approval holds, is the authorization; each approval is bound to one exact MT5 identity, valid 10 minutes, used once.
  * Unapproved terminals answer "waiting", so the connector simply asks again (every 3 seconds) until the owner approves or it gives up.
  */
@@ -32,7 +32,7 @@ async function handle(request: NextRequest) {
     return answer(200, { ok: true, terminals, poll: 3, expiresInMinutes: DESKTOP.claimMinutes });
   } catch (error) {
     console.error("connector claim failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not complete the authorization right now. The connector tries again.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not complete the authorization right now. The connector tries again.");
   }
 }
 

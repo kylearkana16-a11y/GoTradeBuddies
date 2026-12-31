@@ -1,4 +1,4 @@
-# Builds TradeAxis Connector: tests, the frozen app (PyInstaller) and the installer (Inno Setup), then copies the installer where the
+# Builds GoTradeBuddies Connector: tests, the frozen app (PyInstaller) and the installer (Inno Setup), then copies the installer where the
 # local TradeAxis serves it (public/connector, git-ignored) and prints its SHA-256. Run from anywhere: powershell -File build\build.ps1
 # P2K.9: -Channel production -Server https://... builds for one fixed address; it needs a production release key and Authenticode signing
 # ($env:TRADEAXIS_SIGN_COMMAND, docs/backend/code-signing.md). -Python uses an existing environment. -NoPublish leaves public\connector alone.
@@ -62,18 +62,18 @@ $options = @("/Q", "/DAppVersion=$version")
 if ($sign) { $options += "/DSign", "/Srelease=$sign" }
 & $iscc @options build\installer.iss
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed" }
-$setup = Join-Path $root "dist\TradeAxisConnectorSetup.exe"
+$setup = Join-Path $root "dist\GoTradeBuddiesConnectorSetup.exe"
 if ($sign) { $s = Get-AuthenticodeSignature $setup; if ($s.Status -ne "Valid" -or -not $s.TimeStamperCertificate) { throw "Setup is not validly signed" } }
 if ($NoPublish) { "Installer: $setup"; return }
 $public = Join-Path (Split-Path -Parent $root) "public\connector"
 Copy-Item $setup $public -Force
 $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLower()
-"{0} *TradeAxisConnectorSetup.exe" -f $hash | Set-Content -Encoding ascii (Join-Path $public "TradeAxisConnectorSetup.exe.sha256")
+"{0} *GoTradeBuddiesConnectorSetup.exe" -f $hash | Set-Content -Encoding ascii (Join-Path $public "GoTradeBuddiesConnectorSetup.exe.sha256")
 # What TradeAxis shows next to the download (src/server/installer.ts checks it against the file it really serves).
 $commit = (git rev-parse HEAD) + $(if (git status --porcelain -- .) { "-modified" })
 $installed = (Get-ChildItem dist\TradeAxisConnector -Recurse -File | Measure-Object Length -Sum).Sum
 $manifest = @{ version = $version; bytes = (Get-Item $setup).Length; sha256 = $hash; channel = $Channel; installedBytes = $installed; authenticode = [bool]$sign
   commit = $commit } | ConvertTo-Json
-[IO.File]::WriteAllText((Join-Path $public "TradeAxisConnectorSetup.json"), $manifest)
+[IO.File]::WriteAllText((Join-Path $public "GoTradeBuddiesConnectorSetup.json"), $manifest)
 "Installer: $setup ($([math]::Round((Get-Item $setup).Length / 1MB, 1)) MB) sha256 $hash"
 "Next: node scripts\release\connector.mjs sign (docs/backend/connector-distribution.md). Until then no connector accepts this file as an update."
