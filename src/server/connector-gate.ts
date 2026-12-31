@@ -34,7 +34,7 @@ export async function deviceGate(
   const client = clientKey(request);
   if (!token) {
     withinLimit(`denied:${client}`, RATE.denied.limit, RATE.denied.windowMs);
-    return { refusal: refuse(401, "token", unpaired ?? "This connector is not authorized. Authorize it in TradeAxis.") };
+    return { refusal: refuse(401, "token", unpaired ?? "This connector is not authorized. Authorize it in GoTradeBuddies.") };
   }
   const hash = sha256(token);
   if (tokenBlocked(hash, client)) return { refusal: refuse(429, "rate", "Too many refused requests. Wait 10 minutes.", DENIED_WAIT) };
@@ -63,7 +63,7 @@ export async function deviceAnswer(gate: { hash: string; client: string }, resul
   return answer(result.status, result.body, result.retryAfter ?? (result.status === 429 ? 600 : undefined));
 }
 
-const overloaded = () => refuse(503, "busy", "TradeAxis is busy. The connector tries again by itself.", comeBack());
+const overloaded = () => refuse(503, "busy", "GoTradeBuddies is busy. The connector tries again by itself.", comeBack());
 /** The answer to a message that failed: overload asks to come back later, anything else is reported by name only. */
 export function deviceFailure(what: string, error: unknown, message: string) {
   if (error instanceof Overloaded) return overloaded();

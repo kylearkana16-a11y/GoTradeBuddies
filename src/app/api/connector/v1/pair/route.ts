@@ -31,14 +31,14 @@ async function handle(request: NextRequest) {
   const parsed = parsePairRequest(body.value);
   if ("error" in parsed) return refuse(422, "invalid", parsed.error);
   const leave = await enterInTurn("connect", 2, 50, 10_000);
-  if (!leave) return refuse(503, "unavailable", "TradeAxis is busy. Try again in a minute.");
+  if (!leave) return refuse(503, "unavailable", "GoTradeBuddies is busy. Try again in a minute.");
   try {
     const result = await pairConnector(parsed);
     if (result.status === 401 && !within) return refuse(429, "rate", TOO_MANY, wait);
     return answer(result.status, result.body);
   } catch (error) {
     console.error("connector pair failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not pair the connector right now. Try again in a minute.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not pair the connector right now. Try again in a minute.");
   } finally {
     leave();
   }

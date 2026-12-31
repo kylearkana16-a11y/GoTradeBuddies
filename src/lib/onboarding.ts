@@ -70,7 +70,7 @@ export function guideSteps(me: Me, workspace: Pick<Workspace, "accounts" | "trad
   return [
     { id: "profile", title: "Complete your profile", done: Boolean(me.firstName && me.username), href: "/settings?tab=profile" },
     { id: "account", title: "Create your first trading account", done: workspace.accounts.length > 0, href: "/accounts/connections" },
-    { id: "download", title: "Download TradeAxis Connector", done: me.guideDone.includes("download") || connected || synchronized, href: "/accounts/connections" },
+    { id: "download", title: "Download GoTradeBuddies Connector", done: me.guideDone.includes("download") || connected || synchronized, href: "/accounts/connections" },
     { id: "connect", title: "Connect MT5", done: connected || synchronized, href: "/accounts/connections" },
     { id: "trades", title: "View synchronized trades", done: synchronized && workspace.trades.length > 0, href: "/journal" },
     { id: "explore", title: "Explore Journal and Analytics", done: me.guideDone.includes("explore"), href: "/analytics" },

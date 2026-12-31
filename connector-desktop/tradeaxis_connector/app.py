@@ -62,6 +62,7 @@ def on_quit_request(act) -> None:
 
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
+RUN_NAME = "TradeAxis Connector"  # the entry of every earlier version, also in build/installer.iss: another name would start the app twice
 
 
 def set_autostart(on: bool) -> None:
@@ -71,10 +72,10 @@ def set_autostart(on: bool) -> None:
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as key:
         if on and getattr(sys, "frozen", False):
-            winreg.SetValueEx(key, APP_NAME, 0, winreg.REG_SZ, f'"{sys.executable}" --background')
+            winreg.SetValueEx(key, RUN_NAME, 0, winreg.REG_SZ, f'"{sys.executable}" --background')
         else:
             try:
-                winreg.DeleteValue(key, APP_NAME)
+                winreg.DeleteValue(key, RUN_NAME)
             except FileNotFoundError:
                 pass
 
@@ -86,7 +87,7 @@ def autostart_on() -> bool:
     import winreg
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as key:
-            return bool(winreg.QueryValueEx(key, APP_NAME)[0])
+            return bool(winreg.QueryValueEx(key, RUN_NAME)[0])
     except OSError:
         return False
 
@@ -297,7 +298,7 @@ class Card:
     def menu(self) -> None:
         menu = tk.Menu(self.app.root, tearoff=False, bg=P["surface"], fg=P["text"], activebackground=P["subtle"], activeforeground=P["text"], bd=0)
         where = f"/accounts/{self.row['accountId']}" if self.row.get("accountId") else "/accounts"
-        menu.add_command(label="Open in TradeAxis", command=lambda: webbrowser.open(self.app.settings.server_url + where))
+        menu.add_command(label="Open in GoTradeBuddies", command=lambda: webbrowser.open(self.app.settings.server_url + where))
         menu.add_command(label="Reconnect to MT5", command=lambda: self.app.supervisor.command(self.key, "reconnect"))
         if self.row.get("capture", "disabled") not in ("disabled", "not_permitted"):  # switched on in TradeAxis, where all its settings are
             menu.add_command(label="Install the screenshot component…", command=lambda: ScreenshotDialog(self.app, self.row))
@@ -433,7 +434,7 @@ class App:
         logo(top).pack(side="left", padx=(0, 10))
         names = ttk.Frame(top)
         names.pack(side="left")
-        ttk.Label(names, text="TradeAxis Connector", style="Title.TLabel").pack(anchor="w")
+        ttk.Label(names, text="GoTradeBuddies Connector", style="Title.TLabel").pack(anchor="w")
         self.summary = ttk.Label(names, style="Muted.TLabel")
         self.summary.pack(anchor="w")
         ttk.Button(top, text="Help", command=self.help).pack(side="right")
@@ -455,7 +456,7 @@ class App:
         box = tk.Frame(edge, bg=P["surface"], padx=16, pady=12)
         box.pack(fill="x", padx=1, pady=1)
         tk.Label(box, text="Connection code", bg=P["surface"], fg=P["text"], font=("Segoe UI Semibold", 11)).pack(anchor="w")
-        tk.Label(box, text="In TradeAxis, open Accounts > Connect MT5, select your accounts and choose Generate Connection Code.", bg=P["surface"], fg=P["muted"],
+        tk.Label(box, text="In GoTradeBuddies, open Accounts > Connect MT5, select your accounts and choose Generate Connection Code.", bg=P["surface"], fg=P["muted"],
                  font=("Segoe UI", 9)).pack(anchor="w", pady=(1, 8))
         line = tk.Frame(box, bg=P["surface"])
         line.pack(fill="x")
@@ -487,7 +488,7 @@ class App:
         self.list.pack(fill="both", expand=True, padx=20)
         self.welcome = ttk.Label(self.list.body, style="Muted.TLabel", justify="left", text=(
             "No account is connected yet.\n\n"
-            "1.  Enter the code from TradeAxis above.\n"
+            "1.  Enter the code from GoTradeBuddies above.\n"
             "2.  Open MetaTrader 5 and sign in to the first account.\n"
             "3.  Click Sync This Account here. For the next account, sign in to it in MT5 and repeat.\n\n"
             "Reporting-only: the connector never asks for your MT5 password and never places, changes or closes a trade."))
@@ -516,7 +517,7 @@ class App:
         self.connect_button.state(["disabled"])
         self.connect_mark.pack(side="left")
         self.connect_mark.set("ring", "text")
-        self.say("Checking the code with TradeAxis…")
+        self.say("Checking the code with GoTradeBuddies…")
 
         def work():
             result = self.supervisor.redeem(code)
@@ -528,7 +529,7 @@ class App:
         if error or not accounts:
             self.connect_mark.pack_forget()
             self.connect_mark.set("", "text")
-            self.say(error or "TradeAxis connected no account with this code. " + " ".join(f"{x.get('label', '')}: {x.get('error', '')}" for x in refused), "negative")
+            self.say(error or "GoTradeBuddies connected no account with this code. " + " ".join(f"{x.get('label', '')}: {x.get('error', '')}" for x in refused), "negative")
             self.typed()
             return
         try:
@@ -602,7 +603,7 @@ class App:
     def disconnect(self, key: str) -> None:
         row = next((r for r in self.rows() if r["key"] == key), None)
         if row and messagebox.askyesno(APP_NAME, f"Disconnect {row['label'] or mask(row['login'])}?\n\nSynchronization stops and this PC's "
-                                       "authorization for it is revoked. Every synchronized trade, journal note and snapshot stays in TradeAxis."):
+                                       "authorization for it is revoked. Every synchronized trade, journal note and snapshot stays in GoTradeBuddies."):
             token = self.supervisor.release(key)
             self.refresh()
             self.in_background(lambda: self.supervisor.revoke(token), lambda text: self.say(text))
@@ -672,7 +673,7 @@ class App:
                     pass
 
     def exit(self) -> None:
-        if messagebox.askyesno(APP_NAME, "Exit TradeAxis Connector?\n\nSynchronization stops until you open it again; it then catches up by "
+        if messagebox.askyesno(APP_NAME, "Exit GoTradeBuddies Connector?\n\nSynchronization stops until you open it again; it then catches up by "
                                "itself. MetaTrader 5 and your trades are not affected."):
             self.quit()
 
@@ -697,7 +698,7 @@ class App:
             return
         later = lambda f: (lambda *_: self.root.after(0, f))  # noqa: E731 - tray callbacks run on the tray's thread
         menu = pystray.Menu(
-            pystray.MenuItem("Open TradeAxis Connector", later(self.show), default=True),
+            pystray.MenuItem("Open GoTradeBuddies Connector", later(self.show), default=True),
             pystray.MenuItem(lambda _i: self.summary_text[:60], None, enabled=False),
             pystray.MenuItem("Pause all", later(lambda: self.supervisor.all("pause"))),
             pystray.MenuItem("Resume all", later(lambda: self.supervisor.all("resume"))),
@@ -792,7 +793,7 @@ class AuthorizeDialog:
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="Approve in your browser", style="Title.TLabel").pack(anchor="w")
         ttk.Label(frame, style="Muted.TLabel", wraplength=560, justify="left", text=(
-            "TradeAxis opened in your browser. Sign in if asked, check that it shows this code, and approve the accounts:")).pack(anchor="w", pady=(6, 6))
+            "GoTradeBuddies opened in your browser. Sign in if asked, check that it shows this code, and approve the accounts:")).pack(anchor="w", pady=(6, 6))
         ttk.Label(frame, text=auth.code, font=("Consolas", 22, "bold")).pack(anchor="w")
         self.state = ttk.Label(frame, wraplength=560, justify="left", padding=(0, 10))
         self.state.pack(anchor="w")
@@ -837,7 +838,7 @@ class AuthorizeDialog:
         if waiting:
             lines.append(f"Waiting for your approval of {waiting} account{'s' if waiting != 1 else ''}…")
         if errors:
-            lines.append(f"TradeAxis: {errors[0]}")
+            lines.append(f"GoTradeBuddies: {errors[0]}")
         self.state.configure(text="\n".join(lines))
         if not waiting:
             self.progress.stop()
@@ -860,7 +861,7 @@ class SetupWizard:
         frame.pack(fill="both", expand=True)
         ttk.Label(frame, text="Set up another MT5 terminal", style="Title.TLabel").pack(anchor="w")
         ttk.Label(frame, style="Muted.TLabel", wraplength=640, justify="left", text=(
-            "One MT5 terminal is signed in to one account at a time. For another account, TradeAxis Connector makes a separate terminal: "
+            "One MT5 terminal is signed in to one account at a time. For another account, GoTradeBuddies Connector makes a separate terminal: "
             "a copy of MT5's program files only (never logins, settings or charts), started in portable mode so its data stays in its own "
             "folder. Your existing terminals are not changed.")).pack(anchor="w", pady=(4, 10))
 
@@ -885,7 +886,7 @@ class SetupWizard:
         step2.pack(fill="x", pady=(10, 0))
         ttk.Label(step2, wraplength=640, justify="left", text=(
             "In the new MT5 window choose File > Login to Trade Account, enter the account's login and password and pick its server "
-            "(type the broker's name if it is not listed). TradeAxis Connector never asks for or sees that password.")).pack(anchor="w")
+            "(type the broker's name if it is not listed). GoTradeBuddies Connector never asks for or sees that password.")).pack(anchor="w")
         self.start_button = ttk.Button(step2, text="Start the new terminal", command=self.start, state="disabled")
         self.start_button.pack(anchor="w", pady=(6, 0))
 
@@ -973,7 +974,7 @@ class SetupWizard:
             self.connect_button.state(["!disabled"])
             return
         if item and item.connected_key:
-            self.state.configure(text="This account is already connected in TradeAxis Connector. Sign this terminal in to another account.")
+            self.state.configure(text="This account is already connected in GoTradeBuddies Connector. Sign this terminal in to another account.")
         elif item and item.error:
             self.state.configure(text=f"Waiting: {item.error}")
         self.top.after(5000, self.watch)
@@ -999,7 +1000,7 @@ class ScreenshotDialog:
         self.status = ttk.Label(frame, style="Muted.TLabel", wraplength=570, justify="left")
         self.status.pack(anchor="w", pady=(6, 10))
         ttk.Label(frame, wraplength=570, justify="left", text=(
-            "1. In TradeAxis, open this account > Connection > Automatic screenshots, read what is captured and give your consent "
+            "1. In GoTradeBuddies, open this account > Connection > Automatic screenshots, read what is captured and give your consent "
             "(entry, exit or both). Everything stays off until you do.\n"
             "2. Install the capture component into this account's MT5 terminal (below). It is an Expert Advisor that saves one image of the "
             "traded symbol's chart after each entry or exit deal, only into that terminal's own folder. It never trades and never uses the "
@@ -1009,12 +1010,12 @@ class ScreenshotDialog:
             "Brokers and prop firms may restrict or forbid Expert Advisors, including ones that only capture charts. Install it only if "
             "your broker permits it on this account and has approved it where approval is required. Not available on Alpha Capital "
             "Group Free Trial accounts or where MT5 reports Expert Advisors disabled; use manual upload in the journal instead. To stop, "
-            "switch screenshots off in TradeAxis, Pause the account here, or remove the Expert Advisor from the chart.")).pack(anchor="w")
+            "switch screenshots off in GoTradeBuddies, Pause the account here, or remove the Expert Advisor from the chart.")).pack(anchor="w")
         bar = ttk.Frame(frame)
         bar.pack(fill="x", side="bottom")
         self.install_button = ttk.Button(bar, text="Install capture component", style="Accent.TButton", command=self.install)
         self.install_button.pack(side="left")
-        ttk.Button(bar, text="Open TradeAxis", command=lambda: webbrowser.open(f"{app.settings.server_url}/accounts")).pack(side="left", padx=6)
+        ttk.Button(bar, text="Open GoTradeBuddies", command=lambda: webbrowser.open(f"{app.settings.server_url}/accounts")).pack(side="left", padx=6)
         ttk.Button(bar, text="Close", command=top.destroy).pack(side="right")
         self.refresh()
 
@@ -1036,7 +1037,7 @@ class ScreenshotDialog:
             # Installed only after TradeAxis switched capture on for this account: never for an account it is not available on
             # (an Alpha Capital Group Free Trial is never switched on), never before the owner's consent and broker confirmation.
             self.install_button.state(["disabled"])
-            text = ("Automatic screenshots are off for this account in TradeAxis, or not available on it. Switch them on there first "
+            text = ("Automatic screenshots are off for this account in GoTradeBuddies, or not available on it. Switch them on there first "
                     "(step 1); the component can be installed after that.")
         else:
             self.install_button.state(["!disabled"])
@@ -1062,14 +1063,14 @@ class SettingsDialog:
         top = self.top = dialog(app.root, "Settings", "580x570")
         frame = ttk.Frame(top, padding=20)
         frame.pack(fill="both", expand=True)
-        ttk.Label(frame, text="TradeAxis address").pack(anchor="w")
+        ttk.Label(frame, text="GoTradeBuddies address").pack(anchor="w")
         self.url = tk.StringVar(value=s.server_url)
         # A production build talks to one address only.
         ttk.Entry(frame, textvariable=self.url, width=50, state="readonly" if CHANNEL == "production" else "normal").pack(anchor="w", pady=(2, 10))
         self.reconnect = tk.BooleanVar(value=s.auto_reconnect)
         self.autostart = tk.BooleanVar(value=autostart_on())
         self.low = tk.BooleanVar(value=s.low_resource)
-        ttk.Checkbutton(frame, text="Reconnect automatically when MT5 or TradeAxis comes back", variable=self.reconnect).pack(anchor="w")
+        ttk.Checkbutton(frame, text="Reconnect automatically when MT5 or GoTradeBuddies comes back", variable=self.reconnect).pack(anchor="w")
         ttk.Checkbutton(frame, text="Start with Windows (runs in the background, in the tray)", variable=self.autostart).pack(anchor="w")
         ttk.Checkbutton(frame, text="Low-resource mode (positions every 10 s, account every 30 s)", variable=self.low).pack(anchor="w")
         row = ttk.Frame(frame)
@@ -1087,7 +1088,7 @@ class SettingsDialog:
         ttk.Radiobutton(look, text="Dark", value="dark", variable=self.theme).pack(side="left", padx=(0, 10))
         ttk.Radiobutton(look, text="Light", value="light", variable=self.theme).pack(side="left")
         ttk.Label(frame, style="Muted.TLabel", wraplength=500, justify="left", text=(
-            "Automatic screenshots are set in TradeAxis only: account page > Connection.")).pack(anchor="w", pady=(12, 0))
+            "Automatic screenshots are set in GoTradeBuddies only: account page > Connection.")).pack(anchor="w", pady=(12, 0))
         ttk.Label(frame, style="Muted.TLabel", text=f"Data folder: {home()}").pack(anchor="w", pady=(12, 0))
         news = ttk.Frame(frame)
         news.pack(anchor="w", pady=(12, 0), fill="x")
@@ -1118,17 +1119,17 @@ class SettingsDialog:
     def save(self) -> None:
         url = self.url.get().strip().rstrip("/")
         if not valid_server(url):
-            messagebox.showerror(APP_NAME, "Use an https:// address, or http://localhost / http://127.0.0.1 for TradeAxis on this PC.", parent=self.top)
+            messagebox.showerror(APP_NAME, "Use an https:// address, or http://localhost / http://127.0.0.1 for GoTradeBuddies on this PC.", parent=self.top)
             return
         moved = url != self.app.settings.server_url
         if moved and self.app.updater.state in BUSY:
             messagebox.showerror(APP_NAME, "Wait until the update has finished, then change the address.", parent=self.top)
             return
         if moved and load_accounts():
-            messagebox.showerror(APP_NAME, "Disconnect this PC first: its accounts are authorized with the current TradeAxis address.", parent=self.top)
+            messagebox.showerror(APP_NAME, "Disconnect this PC first: its accounts are authorized with the current GoTradeBuddies address.", parent=self.top)
             return
         if moved and url.startswith("https://") and not messagebox.askyesno(APP_NAME, f"Send your account data to this address from now on?\n\n{url}\n\n"
-                                                                             "Continue only if this is your own TradeAxis.", parent=self.top, icon="warning"):
+                                                                             "Continue only if this is your own GoTradeBuddies.", parent=self.top, icon="warning"):
             return
         try:
             settings = Settings(server_url=url, start_with_windows=self.autostart.get(), auto_reconnect=self.reconnect.get(),
@@ -1155,17 +1156,17 @@ class SettingsDialog:
 
 class HelpDialog:
     TEXT = (
-        ("Connection code", "Made in TradeAxis under Accounts > Connect MT5 for the accounts you select there. It works once, for 10 minutes. "
+        ("Connection code", "Made in GoTradeBuddies under Accounts > Connect MT5 for the accounts you select there. It works once, for 10 minutes. "
          "Each account it names stays authorized on this PC until you disconnect it, so routine synchronization needs no new code."),
         ("Ready to sync / Sync This Account", "The account is open in MT5 now. Its first synchronization starts when you click; after that it goes on by itself."),
-        ("Waiting for MT5", "The account is not open in any MT5 terminal on this PC. TradeAxis keeps its last synchronized data. Sign in to it in MT5; the "
+        ("Waiting for MT5", "The account is not open in any MT5 terminal on this PC. GoTradeBuddies keeps its last synchronized data. Sign in to it in MT5; the "
          "connector notices it and never switches accounts itself."),
-        ("Offline or Stale", "MT5 was closed, or TradeAxis has not confirmed a synchronization for some minutes. Nothing is lost: everything missed is sent later."),
-        ("Sync failed", "The account's card explains why, for example a server or currency changed in TradeAxis. Correct it, then click Sync Now."),
-        ("Not authorized", "The account was disconnected in TradeAxis, or its authorization ended after 90 days without use. Enter a new code."),
+        ("Offline or Stale", "MT5 was closed, or GoTradeBuddies has not confirmed a synchronization for some minutes. Nothing is lost: everything missed is sent later."),
+        ("Sync failed", "The account's card explains why, for example a server or currency changed in GoTradeBuddies. Correct it, then click Sync Now."),
+        ("Not authorized", "The account was disconnected in GoTradeBuddies, or its authorization ended after 90 days without use. Enter a new code."),
         ("Several accounts at once", "One MT5 terminal is signed in to one account at a time. For more at the same time, use Other ways to connect > Set up "
          "another MT5 terminal; every running terminal is synchronized on its own."),
-        ("Updates", "The connector looks for a new version about once a day and installs it only when you click Update now. Only versions signed by TradeAxis "
+        ("Updates", "The connector looks for a new version about once a day and installs it only when you click Update now. Only versions signed by GoTradeBuddies "
          "are accepted, and the version you have is kept if the new one does not work."),
         ("Safety", "Reporting-only: no trading, no passwords, no account switching. You may also tick MT5 > Tools > Options > Expert Advisors > "
          "'Disable automatic trading via external Python API'; the connector keeps working."),
@@ -1184,7 +1185,7 @@ class HelpDialog:
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     from .log import setup
-    setup().info("TradeAxis Connector %s starting (%s)", __version__, " ".join(argv) or "no arguments")
+    setup().info("GoTradeBuddies Connector %s starting (%s)", __version__, " ".join(argv) or "no arguments")
     if argv[:1] == ["--self-test"] and len(argv) == 2:  # started by Setup after it installed this version (selftest.py)
         from .selftest import run
         return run(argv[1])

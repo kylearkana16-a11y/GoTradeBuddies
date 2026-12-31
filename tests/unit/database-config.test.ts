@@ -42,6 +42,7 @@ describe("server settings", () => {
     ["DATABASE_URL", env.DATABASE_URL.replace("?sslmode=verify-full", ""), "sslmode"],
     ["DATABASE_URL", env.DATABASE_URL.replace("verify-full", "require"), "verify-full"],
     ["TRADEAXIS_OWNER_ID", undefined, "owner:create"],
+    ["TRADEAXIS_TESTER_IDS", "tester@example.com", "user IDs"],
     ["APP_URL", "http://tradeaxis.example", "https"],
     ["DATABASE_URL", "postgresql://tradeaxis_app:secret-pw@127.0.0.1/postgres", "both"],
     ["NEXT_PUBLIC_SUPABASE_URL", "http://abc.supabase.co", "https"],

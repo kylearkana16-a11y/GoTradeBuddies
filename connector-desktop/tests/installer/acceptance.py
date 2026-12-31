@@ -187,7 +187,7 @@ def main() -> int:
     keys = json.dumps({"keys": [{"id": "test", "channel": "local", "public": sign(key)}]})
     for work in (a.new, a.next):
         (work / "dist" / "TradeAxisConnector" / "_internal" / "tradeaxis_connector" / "release_keys.json").write_text(keys)
-    new = again(a.new, "1.6.0", None, a.iscc)
+    new = again(a.new, "1.6.1", None, a.iscc)
     good = again(a.next, "1.7.0", None, a.iscc)
     bad = again(a.next, "1.8.0", "_internal/numpy", a.iscc)
 
@@ -224,14 +224,14 @@ def main() -> int:
         check("1.4.0 synchronizes", flows(site, 60))
 
         code, took = run_setup(new)
-        check("update to 1.6.0 while synchronizing", code == 0 and version() == "1.6.0", f"{took:.1f} s")
-        check("1.6.0 opened again and synchronizes", flows(site) and apps() == 1)
-        kept("after 1.4.0 to 1.6.0")
+        check("update to 1.6.1 while synchronizing", code == 0 and version() == "1.6.1", f"{took:.1f} s")
+        check("1.6.1 opened again and synchronizes", flows(site) and apps() == 1)
+        kept("after 1.4.0 to 1.6.1")
         subprocess.run([str(EXE)], timeout=30)
         check("a second start opens no second connector", apps() == 1)
 
         code, _ = run_setup(new)
-        check("the same version again repairs", code == 0 and flows(site) and version() == "1.6.0")
+        check("the same version again repairs", code == 0 and flows(site) and version() == "1.6.1")
 
         def press(file: Path, number: str, sequence: int, state: str) -> float:
             site.setup, site.statement = file, json.loads(sign(key, str(file), number, sequence))

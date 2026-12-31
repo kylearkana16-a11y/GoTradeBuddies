@@ -19,7 +19,7 @@ async function handle(request: NextRequest) {
     return await deviceAnswer(gate, await reportState(gate.hash, parsed));
   } catch (error) {
     console.error("connector state failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not save the connector state. The connector tries again.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not save the connector state. The connector tries again.");
   } finally {
     gate.done();
   }

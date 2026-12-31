@@ -17,7 +17,7 @@ registration. Plan: `deployment.md`.
 | Sign in, sign out | Server Actions through `@supabase/ssr`, with httpOnly cookies. By password, or by an emailed code or link. Sign-out then loads the login page anew, which clears memory. An emailed code replaces the password; it is not a second factor |
 | Password recovery | Emailed link → `/auth/recovery` → new password → every session ended → sign in. Works once, for an hour. Needs a recent emailed link or code (`amr` claim), so an open session alone cannot change the password. The answer never reveals whether an email exists |
 | Session | `src/proxy.ts` refreshes it and calls `getClaims()`. A new client per request, never a shared one |
-| Protected routes | `src/proxy.ts` checks every request, prefetches included; the `(workspace)` layout and every data function call `requireUser()`. Only the owner's id, issuer and role are accepted. Redirects after sign-in are fixed |
+| Protected routes | `src/proxy.ts` checks every request, prefetches included; the `(workspace)` layout and every data function call `requireUser()`. Only the owner's and approved testers' ids, with the right issuer and role, are accepted. Redirects after sign-in are fixed |
 | User deletion and email change | Require a recent sign-in |
 
 `getClaims()` verifies the token. `getSession()` on the server does not, so it is never used for a decision. Permanent deletion checks the user
@@ -812,8 +812,11 @@ Design: `connector-distribution.md`.
 
 ## Owner-only private testing (P2L-PRIVATE-TESTING-R)
 
-- **One account.** While registration is closed the server accepts only the session of the account named by `TRADEAXIS_OWNER_ID` (`viewerFrom`, `src/server/session.ts`). Pages, server
+- **Named accounts only.** While registration is closed the server accepts only the sessions of the account named by `TRADEAXIS_OWNER_ID` and, since 2027-01-01, of those in `TRADEAXIS_TESTER_IDS` (`viewerFrom`, `src/server/session.ts`). Pages, server
   actions and data functions all ask it. The gate is the account's ID, not an address, so no email address is in the repository or in browser code. A session of any other account is refused.
+- **Testers.** An account is created with its address not proved and without a password; only the emailed link proves it. An account that is not on the list is refused with the answer of a wrong
+  password, also with a proved address, and gets no workspace. Workspaces stay apart by the query condition and by row security, as for public accounts. A tester cannot delete the account
+  in the app while registration is closed; the owner does it on request. Test: `tests/auth/workspace-zzzzzzzzzz-testers.spec.ts`.
 - **Two locks.** Registration is off in Supabase itself (`enable_signup = false`) and in the app (`TRADEAXIS_REGISTRATION` unset). Opening it needs both, and the launch gates.
 - **Coming Soon.** For a visitor the proxy answers `/` with a page that has no form, no figure and no link except the sign-in page. Every other private address leads to `/login`; addresses that
   change something refuse other sites as before. Sign-in, verification, emailed codes and password recovery are unchanged.

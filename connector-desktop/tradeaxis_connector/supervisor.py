@@ -34,7 +34,7 @@ MAX_PROBES = 4
 CLAIM_MINUTES = 10
 LOOK_EVERY = 3  # seconds between looks for terminals that opened or closed
 WATCH_IDLE = 30  # a watching worker ends this long after every account has its terminal
-OTHER_SERVER = "Authorized for another TradeAxis address. Nothing is sent. Connect it here with a new code."
+OTHER_SERVER = "Authorized for another GoTradeBuddies address. Nothing is sent. Connect it here with a new code."
 NOT_OPEN = "Open this account in MT5. The connector notices it by itself and never switches accounts."
 
 
@@ -406,8 +406,8 @@ class Supervisor:
         if not token:
             return "Disconnected on this PC."
         answer = self.client.revoke(token)
-        return "Disconnected. TradeAxis keeps every synchronized record." if answer.ok or answer.status == 401 else (
-            f"Disconnected on this PC, but TradeAxis could not be told ({answer.error}). Revoke it under Accounts > Connections.")
+        return "Disconnected. GoTradeBuddies keeps every synchronized record." if answer.ok or answer.status == 401 else (
+            f"Disconnected on this PC, but GoTradeBuddies could not be told ({answer.error}). Revoke it under Accounts > Connections.")
 
     def disconnect(self, key: str) -> str:
         """Disconnects one account: TradeAxis revokes its token (records stay), the local state is removed."""

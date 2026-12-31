@@ -76,7 +76,7 @@ def main(folder: str, target: str) -> int:
     version = re.search(r'__version__ = "([\d.]+)"', (ROOT / "tradeaxis_connector" / "__init__.py").read_text()).group(1)
     whole = hashlib.sha256(json.dumps(names, sort_keys=True).encode()).hexdigest()
     sbom = {"bomFormat": "CycloneDX", "specVersion": "1.6", "serialNumber": f"urn:uuid:{uuid.UUID(whole[:32])}", "version": 1,
-            "metadata": {"component": {"type": "application", "name": "TradeAxis Connector", "version": version,
+            "metadata": {"component": {"type": "application", "name": "GoTradeBuddies Connector", "version": version,
                                        "properties": [{"name": "tradeaxis:files", "value": str(len(names))}, {"name": "tradeaxis:tree-sha256", "value": whole}]}},
             "components": components}
     Path(target).write_text(json.dumps(sbom, indent=1) + "\n", encoding="utf-8", newline="\n")

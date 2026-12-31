@@ -61,10 +61,11 @@ def make(source: Path, work: Path, fake: bool, version: str | None = None) -> Pa
     for path in [*work.glob("tradeaxis_connector/*.py"), work / "build" / "installer.iss"]:
         enc = "utf-8-sig" if path.suffix == ".iss" else "utf-8"
         text = path.read_text(encoding=enc)
-        text = re.sub(r"TradeAxis Connector(?! release v1)", NAME, text).replace("{0BF9DE1E-6CE9-4E3A-A7CE-119F65092772}", GUID)
+        text = re.sub(r"TradeAxis Connector(?! release v1)", NAME, text.replace("GoTradeBuddies Connector", "GoTradeBuddies Isolated Test")).replace("{0BF9DE1E-6CE9-4E3A-A7CE-119F65092772}", GUID)
         text = re.sub(r"Local\\(\\?)TradeAxisConnector", r"Local\\\1TradeAxisIsolated", text)
         text = re.sub(r"tradeaxis-connector(?!-release)", "tradeaxis-isolated", text)
-        text = text.replace("SetupMutex=TradeAxisConnectorSetup", "SetupMutex=TradeAxisIsolatedSetup").replace("OutputBaseFilename=TradeAxisConnectorSetup", "OutputBaseFilename=IsolatedSetup")
+        text = text.replace("SetupMutex=TradeAxisConnectorSetup", "SetupMutex=TradeAxisIsolatedSetup")
+        text = re.sub("OutputBaseFilename=(TradeAxis|GoTradeBuddies)ConnectorSetup", "OutputBaseFilename=IsolatedSetup", text)
         text = text.replace("Compression=lzma2/max", "Compression=lzma2/fast")  # quicker to build; the script under test is the same
         path.write_text(text, encoding=enc)
     if version:

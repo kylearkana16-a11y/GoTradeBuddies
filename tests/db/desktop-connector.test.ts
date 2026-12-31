@@ -5,7 +5,7 @@ import { firmKey, parseAccountFields } from "@/lib/accounts/account-input";
 import { parseBatch, parseDesktopClaim, parseDetected, type DetectedAccount } from "@/lib/connector/protocol";
 
 /*
- * P2J-R database tests: TradeAxis Connector (desktop) browser authorization, claims, multi-account synchronization, self-revocation, token
+ * P2J-R database tests: GoTradeBuddies Connector (desktop) browser authorization, claims, multi-account synchronization, self-revocation, token
  * expiry and snapshot storage, as the restricted app role under row level security, on a disposable database. Synthetic accounts only.
  * Letters refer to the P2J-R test list.
  */

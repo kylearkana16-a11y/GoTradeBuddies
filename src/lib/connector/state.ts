@@ -30,7 +30,7 @@ export interface DeviceState {
   lastError: string | null;
   terminalConnected: boolean | null;
   backfillDone: boolean;
-  /** P2J-R1: when the owner paused this account in TradeAxis Connector; null when not paused. */
+  /** P2J-R1: when the owner paused this account in GoTradeBuddies Connector; null when not paused. */
   pausedAt?: string | null;
 }
 
@@ -76,7 +76,7 @@ function stateOf(devices: readonly DeviceState[], now: number, silence: number):
   if (active) {
     const seen = ms(active.lastSeenAt);
     // P2J-R1: a pause the connector reported. Nothing is sent while paused, so the figures are the last synchronized ones, never live.
-    if (active.pausedAt) return out("paused", last, `Paused in TradeAxis Connector since ${syncTime(active.pausedAt)}. Figures are from the last synchronization.`);
+    if (active.pausedAt) return out("paused", last, `Paused in GoTradeBuddies Connector since ${syncTime(active.pausedAt)}. Figures are from the last synchronization.`);
     if (active.lastError) return out("failed", last, active.lastError);
     if (seen === null) return out(active.lastSuccessAt ? "offline" : "connecting", last, active.lastSuccessAt ? null : "Waiting for the connector's first message.");
     if (now - seen > silence) return out("offline", last, "The connector has not reported recently. MT5 or the PC may be closed.");

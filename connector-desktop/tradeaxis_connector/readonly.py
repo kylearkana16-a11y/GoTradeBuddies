@@ -34,7 +34,7 @@ class ReportingOnly(RuntimeError):
 
 def _blocked(name: str):
     def refuse(*_args: Any, **_kwargs: Any):
-        raise ReportingOnly(f"MetaTrader5.{name} is disabled: TradeAxis Connector is reporting-only and never trades or switches accounts.")
+        raise ReportingOnly(f"MetaTrader5.{name} is disabled: GoTradeBuddies Connector is reporting-only and never trades or switches accounts.")
     refuse.__name__ = f"blocked_{name}"
     return refuse
 
@@ -61,4 +61,4 @@ class ReadOnlyMT5:
             raise ReportingOnly("Use attach(path): initialize with credentials is never allowed.")
         if name in READ:
             return getattr(self._m, name)
-        raise ReportingOnly(f"MetaTrader5.{name} is not available: TradeAxis Connector is reporting-only.")
+        raise ReportingOnly(f"MetaTrader5.{name} is not available: GoTradeBuddies Connector is reporting-only.")

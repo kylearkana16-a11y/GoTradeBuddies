@@ -188,7 +188,14 @@ Vercel's figures as read for P2K.1 and P2K.4 on 2026-12-26; verify on the real h
 
 - **Settings:** none to add. `TRADEAXIS_REGISTRATION` stays unset, and that also shows the Coming Soon page. `TRADEAXIS_OWNER_ID` must be the ID of the owner's account in the official
   project. `TRADEAXIS_SYNC_SECONDS` must not be set: the app refuses to start with it on a real project.
-- **Order:** deploy the web app first, then install connector 1.6.0. An older connector works with the new server in the meantime.
+- **Approved testers** (owner decision, 2027-01-01): `TRADEAXIS_TESTER_IDS` holds the Supabase user IDs, separated by commas, that may sign in besides the owner, each to a workspace of
+  their own. Registration stays closed. To add one:
+  1. `npm run tester:create` asks for the address, creates the account without a password and with the address **not proved**, and prints the user ID. It sends nothing. In the dashboard:
+     Authentication > Users > Add user, with "Auto Confirm User" **off**.
+  2. Add the ID to `TRADEAXIS_TESTER_IDS` at the hosting provider (Production, secret) and deploy the same commit again: a running deployment keeps its values.
+  3. The tester opens "Forgot password" on the sign-in page. The emailed link proves the address and leads to the page where they choose their password.
+  To remove one: take the ID out, deploy, and delete the account or end its sessions in Supabase. Revoke the tester's connectors first: a connector has its own token and does not ask this list.
+- **Order:** deploy the web app first, then install connector 1.6.1. An older connector works with the new server in the meantime.
 - **After deploying, without signing in:** `/` answers 200 with "Coming Soon."; `/register`, `/accounts`, `/journal`, `/settings`, `/api/live` and `/api/session` lead to `/login`; `/api/connector/v1/sync`
   without a token answers 401; `/api/health` answers as before.
-- **Rollback:** the previous deployment. There is no migration, and connector 1.6.0 works with the previous server.
+- **Rollback:** the previous deployment. There is no migration, and connector 1.6.1 works with the previous server. A deployment made before `TRADEAXIS_TESTER_IDS` was set lets the owner in alone.

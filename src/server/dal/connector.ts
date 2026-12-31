@@ -1111,7 +1111,7 @@ async function failRun(db: Db, owner: ConnectorOwner, accountId: string, code: s
   await db.syncRun.create({ data: { workspaceId: owner.workspaceId, connectionId: connection.id, startedAt: at, finishedAt: at, status: "failed", errorCode: code } });
 }
 
-/* ---------------- P2J-R: TradeAxis Connector (desktop) authorization ---------------- */
+/* ---------------- P2J-R: GoTradeBuddies Connector (desktop) authorization ---------------- */
 
 export interface DesktopReviewItem {
   /** login|server key: how the browser refers to a detected account. */
@@ -1171,7 +1171,7 @@ export interface DesktopPick { key: string; accountId: string; zone: string }
 export function authorizeDesktop(viewer: VerifiedClaims, challenge: string, detected: readonly DetectedAccount[], picks: readonly DesktopPick[]) {
   return inWorkspace(viewer, async (db, workspaceId) => {
     await requireSyncConsent(db, viewer);
-    if (!CHALLENGE.test(challenge)) throw new RecordError("invalid", "This authorization link is damaged. Start again in TradeAxis Connector.");
+    if (!CHALLENGE.test(challenge)) throw new RecordError("invalid", "This authorization link is damaged. Start again in GoTradeBuddies Connector.");
     if (!picks.length) throw new RecordError("invalid", "Choose at least one account to connect.");
     if (new Set(picks.map((p) => p.key)).size !== picks.length) throw new RecordError("invalid", "An account is chosen twice.");
     const accounts = await matchAccounts(db, workspaceId);
@@ -1182,7 +1182,7 @@ export function authorizeDesktop(viewer: VerifiedClaims, challenge: string, dete
     const approved: { accountId: string; label: string }[] = [];
     for (const pick of picks) {
       const item = detected.find((d) => desktopKey(d.identity) === pick.key);
-      if (!item) throw new RecordError("invalid", "An account was not in the connector's request. Start again in TradeAxis Connector.");
+      if (!item) throw new RecordError("invalid", "An account was not in the connector's request. Start again in GoTradeBuddies Connector.");
       if (!isSupportedZone(pick.zone)) throw new RecordError("invalid", `Choose the broker server time zone for MT5 login ${item.identity.login}.`);
       const { identity } = item;
       const found = detectAccount({ login: identity.login, server: identity.server, currency: identity.currency, environment: identity.tradeMode }, accounts);
@@ -1358,7 +1358,7 @@ export interface ConnectedAccount { id: string; label: string; environment: stri
 export interface Redeemed { accounts: ConnectedAccount[]; refused: { label: string; error: string }[] }
 
 /**
- * TradeAxis Connector redeems a connection code: in one transaction every account of the code becomes an active device with its own token
+ * GoTradeBuddies Connector redeems a connection code: in one transaction every account of the code becomes an active device with its own token
  * (returned once, stored as a hash) and its earlier connector is revoked; or, for a wrong, expired, replaced or used code, nothing happens
  * and the answer is null for all four alike. An account that changed since the code was made is refused by name; the others connect.
  */

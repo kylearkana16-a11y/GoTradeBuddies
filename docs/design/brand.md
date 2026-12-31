@@ -42,7 +42,7 @@ on TAKI's screens are illustrations, not results of a trader.
 Brand: signature navy `#08255F`, electric blue `#005BFF`, TAKI cyan `#1AC9EC`, midnight `#101C2C`, white, brand black `#080808`. Measured in the
 artwork: navy `#012664`, blue `#0059FD`, cyan `#19C6FE`, visor `#0E1D33`.
 
-The values in use are in `src/app/brand.css`, layered over the earlier palette of `v16.css`. TradeAxis Connector keeps that earlier palette until
+The values in use are in `src/app/brand.css`, layered over the earlier palette of `v16.css`. GoTradeBuddies Connector keeps that earlier palette until
 its own rebranding phase, and its tests compare it with `v16.css`, so until then the app and the web pages differ in colour on purpose. The measured pairs of text and ground reach a contrast of 4.5 to 1. Two approved values
 missed that and were darkened:
 
@@ -82,8 +82,9 @@ What a visitor sees at the address of the app during owner-only testing (`src/co
 
 Renaming these would break saved data, sign-in or installed connectors. Each needs its own compatibility review:
 
-- **TradeAxis Connector**, the Windows app, and TradeAxis Capture: names, installer, files, keys, folders, `/api/connector/*` and its messages,
-  which the installed app shows. Its rebranding is a later phase. Pages that mention the app use its present name, because that is what the user
-  finds in the Windows Start menu.
+- **GoTradeBuddies Connector**, the Windows app, has this visible name since 1.6.1 (owner decision, 2027-01-01): window, tray, Start menu, shortcut, list of apps and
+  the installer `GoTradeBuddiesConnectorSetup.exe`. These keep the former name, or an update would lose the connected accounts or run twice: `TradeAxisConnector.exe`,
+  the folders `TradeAxis Connector`, the startup entry, the protection of saved tokens, the signed text of a release, `tradeaxis-connector://` and `/api/connector/*`.
+- TradeAxis Capture, the MT5 component, with its files and folders, and the Expert Advisor `TradeAxisConnector.mq5`.
 - The repository, the folder, the package name, `TRADEAXIS_*` settings, the database role `tradeaxis_app`, cookies, `x-tradeaxis-*` headers,
   browser storage keys (`tradeaxis.*`) and the export format `tradeaxis-export-1`.

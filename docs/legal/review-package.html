@@ -53,17 +53,19 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <tr><td>Automatic screenshots</td><td>Optional, for each MT5 account</td><td>Built. Never part of registration</td></tr></tbody></table></div></section>
 <section id="versions"><h2>Draft and active versions</h2>
 <ul><li>Every document that is asked for has the version of its newest draft and, separately, the version in force. Today none is in force.</li><li>A draft is never mandatory for anyone. Changing a draft asks nobody again and leaves every recorded answer valid.</li><li>Somebody who refuses a version in force reaches no record, but can download the records and delete the account on the same page.</li><li>A text cannot change under the same version: docs/legal/versions.json holds the fingerprint of each one, and a test compares them.</li><li>A document becomes mandatory only when the owner enters an approved version as the one in force. Everybody with a public account is then asked once for that version, and reaches no record before accepting it.</li><li>An answer given to a draft, for example in a test, never counts for the approved version.</li><li>Tests treat the drafts as if they were in force. That setting works only with a disposable local database and is refused everywhere else.</li><li>News by email and automatic screenshots stay optional and separate, whatever happens to the other documents.</li></ul><div class="wide"><table><thead><tr><th scope="col">Document</th><th scope="col">Newest draft</th><th scope="col">Version in force</th></tr></thead><tbody><tr><td>Terms of Service</td><td>draft-2026-12-29</td><td>None</td></tr>
-<tr><td>Privacy Policy</td><td>draft-2026-12-29</td><td>None</td></tr>
+<tr><td>Privacy Policy</td><td>draft-2027-01-01</td><td>None</td></tr>
 <tr><td>Trading Disclaimer</td><td>draft-2026-12-28</td><td>None</td></tr>
 <tr><td>Data processing</td><td>draft-2026-12-27</td><td>None</td></tr>
-<tr><td>Read-only MT5 synchronization</td><td>draft-2026-12-26</td><td>None</td></tr>
+<tr><td>Read-only MT5 synchronization</td><td>draft-2027-01-01</td><td>None</td></tr>
 <tr><td>Automatic screenshots</td><td>capture-2026-12-25</td><td>None</td></tr>
 <tr><td>News by email</td><td>draft-2026-12-26</td><td>None</td></tr></tbody></table></div><h3>Versions so far</h3><div class="wide"><table><thead><tr><th scope="col">Document</th><th scope="col">Version</th><th scope="col">SHA-256 of the text</th><th scope="col">Where the text is</th></tr></thead><tbody><tr><td>Terms of Service</td><td>draft-2026-12-28</td><td>4397ec88c2acf88c5b8370e17b0ac71c7d887e3920a0af59488566ef71a33a8e</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
 <tr><td>Terms of Service</td><td>draft-2026-12-29</td><td>d906ee3b24cec83acf5dffea4dd634cb67e9d3824151530b4e2ca92188da60cf</td><td>src/lib/legal-texts.ts in the commit that adds this line</td></tr>
 <tr><td>Privacy Policy</td><td>draft-2026-12-28</td><td>741345f6cd8ec83f21d35ce04dd1669d4886d98127ff494ee4965eb49251232d</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
 <tr><td>Privacy Policy</td><td>draft-2026-12-29</td><td>6b8b9bf9f08ce44e6b9bcf982ed5095c065c97c5a8efff4bc675ca6fa4e9c7c3</td><td>src/lib/legal-texts.ts in the commit that adds this line</td></tr>
+<tr><td>Privacy Policy</td><td>draft-2027-01-01</td><td>360aca50d398b93e9514c26956d04e1140e151c2b3ad43091874fbcdda7b9301</td><td>src/lib/legal-texts.ts in the commit that adds this line</td></tr>
 <tr><td>Trading Disclaimer</td><td>draft-2026-12-28</td><td>a9e30807f5936d3c2dbfb3282013b0556d400566e52eefbb542c2f4d556caa73</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
 <tr><td>MT5 Connector Terms</td><td>draft-2026-12-28</td><td>e4a4c0e254be28b3a1beb7f0ac9d624388da798e8c3ed8dddfacf994fdc17d61</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
+<tr><td>MT5 Connector Terms</td><td>draft-2027-01-01</td><td>e5a87e1982a18212d0bc594e6f1da6feebb5d883ee9af7fcf515daec01d4edc6</td><td>src/lib/legal-texts.ts in the commit that adds this line</td></tr>
 <tr><td>Acceptable Use Policy</td><td>draft-2026-12-28</td><td>e8a69667d42ee108cefca2cb102d09a44aee29095871b3ae4e93c72ba3b6fe95</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
 <tr><td>Cookie Policy</td><td>draft-2026-12-28</td><td>34de1f30270465b53a7261a17888ccc7a0de602dff1c5408db32d2f54eea80ab</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
 <tr><td>Data Retention and Deletion Policy</td><td>draft-2026-12-28</td><td>713b66aa2bf625d6b58b1ded8ac9dec13928450b00833a9c4de90f902ad79ce0</td><td>src/lib/legal-texts.ts in commit 26e9293</td></tr>
@@ -193,7 +195,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 </section>
 <section id="privacy" class="policy">
 <h2>Privacy Policy</h2>
-<p class="draft">DRAFT, not in force. Version draft-2026-12-29. Address in the app: /privacy</p>
+<p class="draft">DRAFT, not in force. Version draft-2027-01-01. Address in the app: /privacy</p>
 <h3>1. Who is responsible</h3>
 <p>This policy explains how GoTradeBuddies handles personal data. The platform is operated from the Philippines. GoTradeBuddies is a brand. Its operator uses the provisional name Gotradebuddies, which is neither a person nor a registered business. A business registration is pending. The legal name of the individual or registered business that operates the platform is not confirmed yet. It will be stated here before this document takes effect.</p>
 <p>Privacy questions and requests: gotradebuddieshelp@gmail.com.</p>
@@ -206,7 +208,7 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 <tr><td>Financial records</td><td>Expenses, payouts, deposits, withdrawals and goals</td><td>You, an imported report or synchronization</td></tr>
 <tr><td>Journal</td><td>Notes, lessons, strategies and risk remarks</td><td>You</td></tr>
 <tr><td>Files</td><td>Screenshots, certificates, receipts and other images or PDF files</td><td>You, or automatic screenshots if you switched them on</td></tr>
-<tr><td>Connector</td><td>Which connector belongs to which account, its state and the times of its messages, and technical details of the MT5 terminal</td><td>TradeAxis Connector</td></tr>
+<tr><td>Connector</td><td>Which connector belongs to which account, its state and the times of its messages, and technical details of the MT5 terminal</td><td>GoTradeBuddies Connector</td></tr>
 <tr><td>Sessions</td><td>The name of your browser and system, such as &quot;Chrome on Windows&quot;, and when a session began and was last used</td><td>Your browser</td></tr>
 <tr><td>Security and activity records</td><td>Important changes in your workspace with their time, and short-lived counters that limit misuse. The counters hold scrambled keys, not your address</td><td>The service</td></tr>
 <tr><td>Consent records</td><td>The document, its version, your answer and the time</td><td>You</td></tr></tbody></table></div>
@@ -282,9 +284,9 @@ aside{border-left:4px solid var(--note);padding:.1rem 1rem;margin:.8rem 0}.check
 </section>
 <section id="connector" class="policy">
 <h2>MT5 Connector Terms</h2>
-<p class="draft">DRAFT, not in force. Version draft-2026-12-28. Address in the app: /legal/mt5-connector</p>
+<p class="draft">DRAFT, not in force. Version draft-2027-01-01. Address in the app: /legal/mt5-connector</p>
 <h3>1. What the connector is</h3>
-<p>TradeAxis Connector is an optional program for Windows that belongs to GoTradeBuddies. It reads MetaTrader 5 accounts that are open and signed in on your computer and sends their data to your workspace.</p>
+<p>GoTradeBuddies Connector is an optional program for Windows that belongs to GoTradeBuddies. It reads MetaTrader 5 accounts that are open and signed in on your computer and sends their data to your workspace.</p>
 <p>GoTradeBuddies is not affiliated with, endorsed by or sponsored by MetaQuotes, any broker or any prop firm. MetaTrader is a name of its owner.</p>
 <h3>2. Read-only</h3>
 <p>The connector does not place, change or close trades or orders, and it never asks for, reads or stores your MT5 password. You sign in to MT5 yourself.</p>

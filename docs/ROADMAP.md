@@ -117,18 +117,19 @@ Design, blockers and owner decisions: `docs/backend/implementation-plan.md`.
 | P2L-LEGAL-FINALIZATION | Legal drafts compared with the code, brand and legal operator apart, version register, export and deletion on the consent page, tests of expired and used codes, costs of the Version 18 plans, one launch checklist | **Released 2026-12-29, awaiting owner verification** (PR #71, `26f4eaa`, on localhost and Vercel; `docs/backend/release-management.md`, "Release log"). No migration, no package, no formula change, no text approved, registration closed. Open: `docs/backend/launch-readiness.md`, "Consolidated launch checklist" |
 | P2L-AUTH-EMAIL | Real email delivery: evidence for each stage from request to signed-in session, hosted checks without sending, comparison of email providers | **Blocked 2026-12-29 on the owner's mailbox check.** SMTP accepts messages; no receipt, no completed reset and no sign-in since 2026-12-23. Documentation only: no code, migration, provider change or purchase. Details: `docs/backend/security.md`, "Evidence by stage" |
 | P2L-AUTH-EMAIL-R | Resend (Free plan) prepared: sender, DNS records, SMTP values, way back to Gmail, delivery tests, usage limits; a DNS check without credentials; at most 50 registrations a day for all visitors together | **Preparation complete 2026-12-29; sender domain, Resend activation and real mailbox verification deferred by the owner.** No migration, no package. Gmail SMTP stays, Resend is not connected, no delivery is confirmed, registration closed. Details: `docs/backend/security.md`, "Resend setup" |
-| **P2L-PRIVATE-TESTING-R** | **Active phase.** Owner-only private testing: Coming Soon page for visitors, sign-in for the owner's account alone, every implemented function at the Pro level, MT5 synchronization every 30 minutes enforced by the server, connector 1.6.0 | **Implemented 2026-12-31, awaiting deployment and owner verification.** No migration, no package, no formula change. State and open items: `docs/backend/release-management.md`, "Batch 6" |
+| P2L-PRIVATE-TESTING-R | Owner-only private testing: Coming Soon page for visitors, sign-in for the owner's account alone, every implemented function at the Pro level, MT5 synchronization every 30 minutes enforced by the server, connector 1.6.0 | **Released 2027-01-01 (PR #77, `c0630bd`), awaiting owner verification.** No migration, no package, no formula change. State and open items: `docs/backend/release-management.md`, "Batch 6" |
+| **P2L-PRIVATE-TESTING-R2** | **Active phase.** Invitation-only testers beside the owner, each in a workspace of their own; the Windows app is named GoTradeBuddies Connector, version 1.6.1 | **Implemented 2027-01-01.** No migration, no package, no formula change. State and open items: `docs/backend/release-management.md`, "Batch 7" |
 | P2L | Public deployment on Vercel (owner authorization required): rotate exposed credentials before public access; production environment variables; Supabase production authentication URLs; Vercel deployment; public email registration with no per-user owner approval; approved SMTP rate limits; verify real email delivery, registration, login, password recovery, MT5 sync and workspace isolation; production acceptance tests | Not started |
 
-## Owner-only private testing (active, since 2026-12-31)
+## Private testing (active, since 2026-12-31)
 
-Owner decision, 2026-12-31. GoTradeBuddies is in private testing with one tester, the owner. This pauses public testing; it does not cancel the public
+Owner decisions, 2026-12-31 and 2027-01-01. GoTradeBuddies is in private testing by the owner and the testers the owner invites. This pauses public testing; it does not cancel the public
 deployment policy below.
 
-- A visitor sees the Coming Soon page. Only the owner's account can sign in; registration stays closed.
-- The owner has every implemented function at the Pro level, without subscription, trial or payment. The 8-account, 100 MB, upload, import and isolation limits stay.
+- A visitor sees the Coming Soon page. Only the owner and approved testers can sign in; registration stays closed.
+- Everybody who can sign in has every implemented function at the Pro level, without subscription, trial or payment. The 8-account, 100 MB, upload, import and isolation limits stay.
 - Every MT5 account synchronizes every 30 minutes. The server enforces it (`docs/backend/mt5-integration.md`, "P2L-PRIVATE-TESTING-R").
-- **Deferred:** commercial billing, the marketing website, additional testers, public registration and Phase 3.
+- **Deferred:** commercial billing, the marketing website, public registration and Phase 3.
 
 ## Temporary public repository
 

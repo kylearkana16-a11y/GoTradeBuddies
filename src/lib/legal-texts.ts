@@ -126,7 +126,7 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
             ["Financial records", "Expenses, payouts, deposits, withdrawals and goals", "You, an imported report or synchronization"],
             ["Journal", "Notes, lessons, strategies and risk remarks", "You"],
             ["Files", "Screenshots, certificates, receipts and other images or PDF files", "You, or automatic screenshots if you switched them on"],
-            ["Connector", "Which connector belongs to which account, its state and the times of its messages, and technical details of the MT5 terminal", "TradeAxis Connector"],
+            ["Connector", "Which connector belongs to which account, its state and the times of its messages, and technical details of the MT5 terminal", "GoTradeBuddies Connector"],
             ["Sessions", "The name of your browser and system, such as \"Chrome on Windows\", and when a session began and was last used", "Your browser"],
             ["Security and activity records", "Important changes in your workspace with their time, and short-lived counters that limit misuse. The counters hold scrambled keys, not your address", "The service"],
             ["Consent records", "The document, its version, your answer and the time", "You"],
@@ -262,7 +262,7 @@ export const LEGAL_TEXTS: Record<LegalId, LegalSection[]> = {
     {
       heading: "What the connector is",
       body: [
-        "TradeAxis Connector is an optional program for Windows that belongs to GoTradeBuddies. It reads MetaTrader 5 accounts that are open and signed in on your computer and sends their data to your workspace.",
+        "GoTradeBuddies Connector is an optional program for Windows that belongs to GoTradeBuddies. It reads MetaTrader 5 accounts that are open and signed in on your computer and sends their data to your workspace.",
         "GoTradeBuddies is not affiliated with, endorsed by or sponsored by MetaQuotes, any broker or any prop firm. MetaTrader is a name of its owner.",
       ],
     },

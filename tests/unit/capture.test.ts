@@ -18,7 +18,7 @@ describe("P2J-R1 capture requests", () => {
     expect(parseCaptureRequest(base, now)).toMatchObject({ deal: "1002", side: "entry", capturedAt: "2026-12-25T09:59:58.000Z", image: { size: 120_000 } });
   });
   test.each([
-    [{ v: 2 }, "Unsupported connector version. Update TradeAxis Connector."],
+    [{ v: 2 }, "Unsupported connector version. Update GoTradeBuddies Connector."],
     [{ login: "x" }, "The MT5 account identity is missing."],
     [{ deal: "12a" }, "The deal ticket is invalid."],
     [{ symbol: "../etc" }, "The symbol is invalid."],

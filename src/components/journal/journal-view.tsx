@@ -75,7 +75,7 @@ function SyncStatus({ accounts }: { accounts: readonly Account[] }) {
       <p>
         {synced
           ? "Trades are synchronized read-only from your trading platform."
-          : "No account is synchronized yet. Trades come from TradeAxis Connector (Accounts, Connect MT5) or supported MT5 CSV imports."}
+          : "No account is synchronized yet. Trades come from GoTradeBuddies Connector (Accounts, Connect MT5) or supported MT5 CSV imports."}
       </p>
       {accounts.length ? (
         accounts.map((a) => {

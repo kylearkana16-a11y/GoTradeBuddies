@@ -1,5 +1,5 @@
 /**
- * P2J-R1: automatic chart screenshots from the TradeAxis Connector. The connector captures one MT5 chart per broker deal (entry or exit)
+ * P2J-R1: automatic chart screenshots from the GoTradeBuddies Connector. The connector captures one MT5 chart per broker deal (entry or exit)
  * only while the signed-in owner's consent for that account is on, then asks this server for a single-use upload ticket naming the exact
  * deal, side, checksum and size, and sends the bytes once against it. Nothing here can name another account, a file path or a Storage key.
  */
@@ -80,7 +80,7 @@ const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 
 /** One capture request, fully validated, or the first problem found. */
 export function parseCaptureRequest(body: unknown, now = Date.now()): CaptureRequest | Fail {
-  if (!isObject(body) || body.v !== 1) return { error: "Unsupported connector version. Update TradeAxis Connector." };
+  if (!isObject(body) || body.v !== 1) return { error: "Unsupported connector version. Update GoTradeBuddies Connector." };
   const str = (v: unknown, re: RegExp) => (typeof v === "string" && re.test(v) ? v : null);
   const login = str(body.login, /^[0-9]{1,20}$/);
   const server = typeof body.server === "string" && body.server.trim() && body.server.length <= 120 ? body.server : null;
@@ -125,7 +125,7 @@ export function parseCaptureRequest(body: unknown, now = Date.now()): CaptureReq
 
 /** A connector state report: pause/resume and the screenshot component's status. */
 export function parseStateReport(body: unknown): StateReport | Fail {
-  if (!isObject(body) || body.v !== 1) return { error: "Unsupported connector version. Update TradeAxis Connector." };
+  if (!isObject(body) || body.v !== 1) return { error: "Unsupported connector version. Update GoTradeBuddies Connector." };
   const paused = body.paused === null || body.paused === undefined ? null : typeof body.paused === "boolean" ? body.paused : "invalid";
   if (paused === "invalid") return { error: "The pause state is invalid." };
   const status = body.captureStatus === null || body.captureStatus === undefined ? null : (CAPTURE_STATUSES.find((s) => s === body.captureStatus) ?? "invalid");

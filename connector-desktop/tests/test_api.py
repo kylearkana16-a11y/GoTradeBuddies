@@ -46,7 +46,7 @@ def test_a_redirect_is_an_error_and_the_token_is_not_sent_on(status):
     try:
         answer = api.Client(f"http://127.0.0.1:{first.server_port}").post("/x", {}, "tax1_synthetic")
         assert answer.status == status
-        assert "exact TradeAxis address" in answer.body["error"]
+        assert "exact GoTradeBuddies address" in answer.body["error"]
         assert seen == ["Bearer tax1_synthetic"]
         assert stolen == []
     finally:

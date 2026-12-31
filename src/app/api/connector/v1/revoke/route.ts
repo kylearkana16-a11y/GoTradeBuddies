@@ -17,7 +17,7 @@ async function handle(request: NextRequest) {
       : { status: 401, body: { ok: false, code: "revoked", error: "This connector was already disconnected." } });
   } catch (error) {
     console.error("connector revoke failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not disconnect the connector right now. Try again.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not disconnect the connector right now. Try again.");
   } finally {
     gate.done();
   }

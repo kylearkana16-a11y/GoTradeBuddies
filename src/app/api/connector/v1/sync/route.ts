@@ -14,14 +14,14 @@ export const dynamic = "force-dynamic";
 
 async function handle(request: NextRequest) {
   // Two at once: a repeated message may wait for the one it repeats.
-  const gate = await deviceGate(request, { rate: "sync", atOnce: 2, unpaired: "This connector is not paired. Pair it in TradeAxis." });
+  const gate = await deviceGate(request, { rate: "sync", atOnce: 2, unpaired: "This connector is not paired. Pair it in GoTradeBuddies." });
   if ("refusal" in gate) return gate.refusal;
   try {
     const body = await readJson(request, BODY.sync);
     if ("error" in body) return refuse(body.status, "invalid", body.error);
     return await deviceAnswer(gate, await ingestBatch(gate.hash, parseBatch(body.value)));
   } catch (error) {
-    return deviceFailure("sync", error, "TradeAxis could not save this message. The connector retries it.");
+    return deviceFailure("sync", error, "GoTradeBuddies could not save this message. The connector retries it.");
   } finally {
     gate.done();
   }

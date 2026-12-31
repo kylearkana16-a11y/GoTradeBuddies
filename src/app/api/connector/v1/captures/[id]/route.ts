@@ -30,7 +30,7 @@ async function handle(request: NextRequest, { params }: { params: Promise<{ id: 
     return await deviceAnswer(gate, await receiveCapture(gate.hash, id.toLowerCase(), ticket, body.bytes));
   } catch (error) {
     console.error("capture upload failed:", (error as Error).name);
-    return refuse(503, "unavailable", "TradeAxis could not save this screenshot. The connector tries again.");
+    return refuse(503, "unavailable", "GoTradeBuddies could not save this screenshot. The connector tries again.");
   } finally {
     gate.done();
   }

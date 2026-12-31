@@ -33,8 +33,8 @@ describe("the signed statement on the server", () => {
 
   test("the page shows notes only for the file that was signed", async () => {
     const folder = mkdtempSync(join(tmpdir(), "tradeaxis-release-"));
-    writeFileSync(join(folder, "TradeAxisConnectorSetup.exe"), body);
-    writeFileSync(join(folder, "TradeAxisConnectorSetup.json"), JSON.stringify({ version: "2.0.0", bytes: body.length, sha256: sha256(body) }));
+    writeFileSync(join(folder, "GoTradeBuddiesConnectorSetup.exe"), body);
+    writeFileSync(join(folder, "GoTradeBuddiesConnectorSetup.json"), JSON.stringify({ version: "2.0.0", bytes: body.length, sha256: sha256(body) }));
     const info = { version: "2.0.0", bytes: body.length, sha256: sha256(body) };
     expect(await installerInfo(folder)).toEqual(info);
     writeFileSync(join(folder, "release.json"), text(make()));

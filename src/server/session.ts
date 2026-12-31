@@ -21,11 +21,11 @@ const MAILBOX_SECONDS = 3600;
 
 /** What this app accepts as a session. The signature and expiry are already checked by `getClaims`. */
 export function viewerFrom(claims: Record<string, unknown> | undefined, now = Date.now() / 1000): Viewer | null {
-  const { ownerId, registration, supabaseUrl } = readServerEnv();
+  const { ownerId, testerIds, registration, supabaseUrl } = readServerEnv();
   if (!claims || claims.role !== "authenticated" || claims.is_anonymous) return null;
   const sub = claims.sub;
   // Supabase issues a session only once the address is confirmed.
-  if (typeof sub !== "string" || !UUID.test(sub) || (registration ? !claims.email : sub !== ownerId)) return null;
+  if (typeof sub !== "string" || !UUID.test(sub) || (registration ? !claims.email : sub !== ownerId && !testerIds.includes(sub))) return null;
   if (claims.iss !== `${supabaseUrl}/auth/v1`) return null;
   const methods = Array.isArray(claims.amr) ? (claims.amr as { method?: string; timestamp?: number }[]) : [];
   return {

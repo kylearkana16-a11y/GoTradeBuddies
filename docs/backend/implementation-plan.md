@@ -1540,7 +1540,17 @@ Tests: `tests/db/scheduled-sync` (server rules with a moved clock, and the same 
 `tests/auth/workspace-zzzzzzzzz-scheduled-sync.spec.ts` (pages, on a second server with the real 30 minutes) and the Coming Soon test in `tests/auth/auth.spec.ts`. The older adaptive
 tests run with `TRADEAXIS_SYNC_SECONDS=0`.
 
+## P2L-PRIVATE-TESTING-R2: invited testers and the connector's name (2027-01-01)
+
+`TRADEAXIS_TESTER_IDS` beside `TRADEAXIS_OWNER_ID` (`src/server/env.ts`, `src/server/session.ts`), `npm run tester:create`, GoTradeBuddies Connector 1.6.1. No migration, no package, no formula change.
+Access: `security.md`. Adding a tester: `deployment.md`, "Approved testers". Connector: `desktop-connector.md`. Release: `release-management.md`, "Batch 7".
+
+Tests: `tests/unit/auth`, `tests/unit/database-config`, `tests/auth/workspace-zzzzzzzzzz-testers.spec.ts` (proof of the address, own workspace, refusal of an account not on the list) and
+`connector-desktop/tests/installer/final.py` (install, update from 1.4.0, repair, uninstall, one Start menu entry with the new name).
+
 ## Exact next task
+
+**P2L-PRIVATE-TESTING-R2, owner:** the acceptance list of "Batch 7" in `release-management.md`.
 
 **P2L-PRIVATE-TESTING-R, owner:** "Batch 6" in `release-management.md`: Vercel access, local settings, then the acceptance list. Phase 3 stays on hold.
 

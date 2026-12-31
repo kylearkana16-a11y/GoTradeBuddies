@@ -1,4 +1,7 @@
 {
+  "1.6.1": [
+    "TradeAxis Connector is now called GoTradeBuddies Connector. Your connected accounts and settings stay."
+  ],
   "1.6.0": [
     "Synchronizes on the schedule TradeAxis sets, now every 30 minutes, and sends only what is new. The window shows the next synchronization.",
     "Trades closed while the PC or the internet was off are found and sent once after it returns.",

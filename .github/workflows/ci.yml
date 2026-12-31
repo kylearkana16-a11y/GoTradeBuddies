@@ -111,7 +111,7 @@ jobs:
         run: |
           $version = [regex]::Match((Get-Content connector-desktop/tradeaxis_connector/__init__.py -Raw), '__version__ = "([\d.]+)"').Groups[1].Value
           Copy-Item ../old/connector-desktop/dist/TradeAxisConnectorSetup.exe "$env:RUNNER_TEMP/old.exe"
-          Copy-Item connector-desktop/dist/TradeAxisConnectorSetup.exe "$env:RUNNER_TEMP/new.exe"
+          Copy-Item connector-desktop/dist/GoTradeBuddiesConnectorSetup.exe "$env:RUNNER_TEMP/new.exe"
           python connector-desktop/tests/installer/final.py "$env:RUNNER_TEMP/old.exe" "$env:RUNNER_TEMP/new.exe" $version
       - name: Setup logs
         if: failure()
@@ -227,7 +227,7 @@ jobs:
       - name: No demo record in a personal build, and no server setting in browser code
         run: |
           ! grep -rlE '87041026|15048291' .next/static .next/server --include='*.js' --include='*.html' --include='*.rsc'
-          ! grep -rlE 'tradeaxis_app|DATABASE_URL|DIRECT_URL|SERVICE_ROLE|OWNER_ID|sb_secret_|TURNSTILE_SECRET' .next/static
+          ! grep -rlE 'tradeaxis_app|DATABASE_URL|DIRECT_URL|SERVICE_ROLE|OWNER_ID|TESTER_IDS|sb_secret_|TURNSTILE_SECRET' .next/static
           # P2K.6: no page talks to Supabase's own API, so its key stays on the server too.
           ! grep -rlF "$NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY" .next/static
       # P2H: the bucket and its policies came with the migration; files are reached only through the signed-in user's own session.

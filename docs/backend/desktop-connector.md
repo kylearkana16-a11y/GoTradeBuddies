@@ -277,3 +277,14 @@ Follows the schedule TradeAxis sets (`mt5-integration.md`, "P2L-PRIVATE-TESTING-
 - With an older TradeAxis that names no interval it works as 1.5.0 did.
 - Version 1.5.0 and older go on working with the new schedule: `mt5-integration.md`.
 - Read-only as before. Not signed with a code-signing certificate, and there is no production update channel: install it by hand.
+
+## Connector 1.6.1 (P2L-PRIVATE-TESTING-R2)
+
+The app is called GoTradeBuddies Connector: window, tray, Start menu, desktop shortcut, list of apps and Setup (`GoTradeBuddiesConnectorSetup.exe`). What stays is listed in `docs/design/brand.md`.
+
+- Install it over any earlier version. The program folder, the data folder, the program file and the identity in Windows are the same, so authorizations, settings, message numbers and history
+  cursors stay. Setup renames the old shortcuts only after the new version passed its self-test.
+- Synchronization and the read-only rules are those of 1.6.0.
+- A build for testers starts with the hosted address: `build.ps1 -Server https://<address of the app>`. An address that is already saved on a PC stays.
+- **Not signed:** Windows shows "Unknown publisher" and SmartScreen may stop the first start (More info > Run anyway). Compare the SHA-256 given with the file. Never call it trusted by Windows.
+- There is no public download: the owner hands the file to each tester. A download host needs its own approval (`connector-distribution.md`, "Hosting").

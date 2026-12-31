@@ -1,13 +1,13 @@
 {
  "bomFormat": "CycloneDX",
  "specVersion": "1.6",
- "serialNumber": "urn:uuid:9598f9a0-557b-d89b-86d8-14c200c87a82",
+ "serialNumber": "urn:uuid:7d166456-010f-39c9-5790-2f89865ca7d9",
  "version": 1,
  "metadata": {
   "component": {
    "type": "application",
-   "name": "TradeAxis Connector",
-   "version": "1.6.0",
+   "name": "GoTradeBuddies Connector",
+   "version": "1.6.1",
    "properties": [
     {
      "name": "tradeaxis:files",
@@ -15,7 +15,7 @@
     },
     {
      "name": "tradeaxis:tree-sha256",
-     "value": "9598f9a0557bd89b86d814c200c87a8246f13a4d9192aeaf35cb2f4fb1e067da"
+     "value": "7d166456010f39c957902f89865ca7d973ec3c75662cd6c58d04de9178f55ee1"
     }
    ]
   }
