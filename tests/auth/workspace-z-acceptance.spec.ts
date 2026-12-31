@@ -27,7 +27,7 @@ const SOURCE = "Acceptance rate sheet";
 const OUT = "artifacts/acceptance";
 
 /** The previous calendar month, always in the past for the app's "not after today" checks, so every date is a historical one. */
-const now = new Date();
+const now = new Date(Date.now() + 8 * 3_600_000); // read with getUTC…: the day of the workspace (Asia/Manila), which reaches a new month and year first
 const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
 const YEAR = first.getUTCFullYear();
 const MONTH = first.getUTCMonth();
