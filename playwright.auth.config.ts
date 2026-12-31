@@ -16,6 +16,6 @@ export default defineConfig({
     // The adaptive synchronization, whose specs send messages seconds apart. Only a local stack may switch the schedule off.
     { command: "npm run start -- -p 3000", url: "http://localhost:3000/login", reuseExistingServer: false, env: { TRADEAXIS_SYNC_SECONDS: "0" } },
     // P2L-PRIVATE-TESTING-R: the same build and database as every real account meets them, every 30 minutes (workspace-zzzzzzzzz-scheduled-sync).
-    { command: "npm run start -- -p 3001", url: "http://localhost:3001/login", reuseExistingServer: false, env: { TRADEAXIS_SYNC_SECONDS: "", APP_URL: "http://localhost:3001" } },
+    { command: "npm run start -- -p 3002", url: "http://localhost:3002/login", reuseExistingServer: false, env: { TRADEAXIS_SYNC_SECONDS: "", APP_URL: "http://localhost:3002" } },
   ],
 });

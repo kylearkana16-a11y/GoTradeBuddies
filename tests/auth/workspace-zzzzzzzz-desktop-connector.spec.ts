@@ -396,7 +396,7 @@ test("P2J-R2: Overview shows compact live data under the calendar: scope, pages 
  */
 const OTHER = "http://localhost:3001";
 async function startOther(): Promise<ChildProcess> {
-  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3001"], { env: { ...process.env, APP_URL: OTHER }, stdio: "ignore" });
+  const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", "3001"], { env: { ...process.env, APP_URL: OTHER, TRADEAXIS_SYNC_SECONDS: "0" }, stdio: "ignore" });
   await expect.poll(() => fetch(`${OTHER}/login`).then((r) => r.status, () => 0), { timeout: 60_000 }).toBe(200);
   return child;
 }

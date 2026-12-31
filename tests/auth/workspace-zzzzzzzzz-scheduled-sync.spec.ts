@@ -9,7 +9,7 @@ import { open } from "../e2e/hydrated";
  * build and database (playwright.auth.config.ts). Time passes by moving the saved time of the last synchronization back. Synthetic values; the
  * account and firm are deleted through the app at the end, so CI's count check is unchanged.
  */
-const APP = "http://localhost:3001";
+const APP = "http://localhost:3002";
 const FIRM = "Schedule Test Broker";
 const LABEL = "Schedule Demo 50K";
 const LOGIN = "7007777";
