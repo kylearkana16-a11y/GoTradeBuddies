@@ -1,4 +1,5 @@
 import "server-only";
+import { SYNC_INTERVAL_MS } from "@/lib/connector/schedule";
 import { legalGaps } from "@/lib/legal";
 import { SUPABASE_CA } from "./supabase-ca";
 
@@ -33,6 +34,18 @@ function turnstileOf(env: Env, local: boolean) {
 export function schedulerSecret(env: Env = process.env): string | null {
   const secret = env.CRON_SECRET ?? "";
   return /^[\x21-\x7e]{32,200}$/.test(secret) ? secret : null;
+}
+
+/**
+ * P2L-PRIVATE-TESTING-R: the synchronization interval, or 0 for the adaptive synchronization of P2K.7-R. Fixed for every real account; only
+ * a local stack may choose another one, to test with short intervals.
+ */
+function syncIntervalOf(env: Env, local: boolean): number {
+  const text = env.TRADEAXIS_SYNC_SECONDS ?? "";
+  if (!text) return SYNC_INTERVAL_MS;
+  if (!local) throw new Error("TRADEAXIS_SYNC_SECONDS works only with a local Supabase stack.");
+  if (!/^\d{1,5}$/.test(text)) throw new Error("TRADEAXIS_SYNC_SECONDS must be a number of seconds.");
+  return Number(text) * 1000;
 }
 
 /** Validates the server's settings. Called on first use, so the demo needs none of them. */
@@ -92,6 +105,8 @@ export function readServerEnv(env: Env = process.env) {
     /** P2K.5: anyone with a confirmed address may sign in, each to a workspace of their own. Supabase must allow it as well. */
     registration,
     rehearsal,
+    /** Milliseconds between two synchronizations of one account; 0 = adaptive (local tests only). */
+    syncInterval: syncIntervalOf(env, local),
     /** P2K.6: the bot check of the sign-in forms, or null. Off on the Supabase project while registration is closed. */
     turnstile: registration || local ? turnstile : null,
   };

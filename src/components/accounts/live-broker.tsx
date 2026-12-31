@@ -16,6 +16,7 @@ import type { LiveAccount } from "@/server/dal/connector";
 import { resolveCandidateAction } from "@/server/actions/connector";
 import { Empty, money, Num, NumHead, OrdersTable, PositionsTable, STATE_TONE, useLiveView } from "./live-tables";
 import { refreshFromServer } from "./mt5-connect";
+import { mt5Title, StaleBadge, syncedText } from "./sync-schedule";
 
 const label = (type: string) => type.charAt(0).toUpperCase() + type.slice(1).replace(/_/g, " ");
 
@@ -47,7 +48,8 @@ export function LiveBroker({ account }: { account: Account }) {
   if (!sync) return null;
   const at = live?.observedAt ?? sync.lastSuccessAt;
   const head = (
-    <PanelHead title="Live MT5 data" description={at ? `Last synchronized ${syncSecond(at)}` : "Nothing synchronized yet"}>
+    <PanelHead title={mt5Title(sync)} description={syncedText(sync, at)}>
+      <StaleBadge sync={sync} />
       <StatusBadge tone={STATE_TONE[sync.state]} className="live-state" data-testid="live-state">
         <span aria-hidden="true" className="size-1.5 rounded-full bg-current" />
         {sync.label}
@@ -120,7 +122,7 @@ export function LiveBroker({ account }: { account: Account }) {
           {quiet && <span data-testid="live-quiet">{`. MT5 has reported no price change since ${syncSecond(picture.changedAt)}: the market may be closed or quiet.`}</span>}
         </p>
 
-        <Tabs label="Live MT5 data" items={tabs} value={section} onChange={setSection} className="live-tabs" />
+        <Tabs label={mt5Title(sync)} items={tabs} value={section} onChange={setSection} className="live-tabs" />
         <div ref={panel} role="region" aria-label={tabs.find(([id]) => id === section)![1]} className="live-panel">
           {section === "positions" && <><PositionsTable live={live} currency={currency} accountId={account.id} pageSize={10} sizes={[5, 10, 20]} /><PositionsCaption live={live} currency={currency} /></>}
           {section === "orders" && <OrdersTable live={live} accountId={account.id} pageSize={10} sizes={[5, 10, 20]} />}

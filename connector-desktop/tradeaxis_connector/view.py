@@ -18,6 +18,7 @@ LIGHT = {
     "warn": "#a16207", "greenBg": "#e9f6ed", "redBg": "#fceeee", "yellowBg": "#fff4df",
 }
 STALE_AFTER = 180  # the connector reports at least once a minute; three missed reports are not "Connected" any more
+LATE = 600  # P2L-PRIVATE-TESTING-R: a scheduled synchronization may be this late, as STALE_GRACE_MS in src/lib/connector/schedule.ts
 CODE_LENGTH, CODE_GROUP = 12, 4  # as CONNECT_CODE in src/lib/connector/protocol.ts
 
 # status -> (words, color, busy)
@@ -52,19 +53,21 @@ def view(row: dict, now: float) -> View:
     words, color, busy = STATUS.get(status, STATUS["waiting"])
     last = float(row.get("lastSuccess") or 0)
     live = status == "connected"
-    if live and now - last > STALE_AFTER:
+    interval = float(row.get("interval") or 0)
+    if live and now - last > (interval + LATE if interval else STALE_AFTER):
         words, color, live = "Stale", "warn", False
     if status == "revoked":
         action, can = "Enter a new code", True
     elif row.get("awaiting"):
         action, can = "Sync This Account", status == "ready"
     else:
-        action, can = "Sync Now", status in ("connected", "retrying", "failed")
+        # On a schedule TradeAxis takes nothing before the next turn; the button is then only good for trying again at once after a failure.
+        action, can = "Sync Now", status in ("retrying", "failed") or (status == "connected" and not interval)
     detail = str(row.get("detail", ""))
     if live:
-        detail = ""  # the figures say it
+        detail = next_sync(float(row.get("nextSync") or 0), interval, now) if interval else ""  # else the figures say it
     elif words == "Stale":
-        detail = "No confirmed synchronization for some minutes. The connector keeps trying."
+        detail = "The last synchronization is overdue. The connector keeps trying." if interval else "No confirmed synchronization for some minutes. The connector keeps trying."
     return View(words, color, busy, action, can, live, detail)
 
 
@@ -81,6 +84,12 @@ def last_sync(seconds: float, now: float) -> str:
         return "Never synchronized"
     day = "%H:%M:%S" if time.localtime(seconds)[:3] == time.localtime(now)[:3] else "%b %d, %H:%M"
     return "Last sync " + time.strftime(day, time.localtime(seconds))
+
+
+def next_sync(at: float, interval: float, now: float) -> str:
+    minutes = round(interval / 60)
+    every = f"Synchronizes every {minutes} minute{'' if minutes == 1 else 's'}" if minutes else f"Synchronizes every {int(interval)} seconds"
+    return f"{every}. Next: {time.strftime('%H:%M', time.localtime(at)) if at > now else 'due now'}"
 
 
 def summary(rows: list[dict], now: float) -> str:

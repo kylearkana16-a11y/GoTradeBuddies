@@ -809,3 +809,16 @@ Design: `connector-distribution.md`.
 - Rotation of every exposed credential, and of the publishable key, stays the mandatory first step of P2L ("Credential rotation").
 - The hosted Auth limits are chosen and verified for the expected number of users before registration opens (P2L).
 - Load tests use invented users on a disposable local stack. `run.mjs` refuses any other database host. Never point them at a hosted project that holds real records.
+
+## Owner-only private testing (P2L-PRIVATE-TESTING-R)
+
+- **One account.** While registration is closed the server accepts only the session of the account named by `TRADEAXIS_OWNER_ID` (`viewerFrom`, `src/server/session.ts`). Pages, server
+  actions and data functions all ask it. The gate is the account's ID, not an address, so no email address is in the repository or in browser code. A session of any other account is refused.
+- **Two locks.** Registration is off in Supabase itself (`enable_signup = false`) and in the app (`TRADEAXIS_REGISTRATION` unset). Opening it needs both, and the launch gates.
+- **Coming Soon.** For a visitor the proxy answers `/` with a page that has no form, no figure and no link except the sign-in page. Every other private address leads to `/login`; addresses that
+  change something refuse other sites as before. Sign-in, verification, emailed codes and password recovery are unchanged.
+- **Synchronization interval.** The server alone decides it, from the saved time of the account's last complete synchronization. The connector's version, its clock and its messages cannot shorten
+  it. An early message is answered before its records are looked at and stores only the time of contact. An unfinished history cannot carry balances, positions or orders, and its
+  pages are limited per interval, so it is no way around.
+- **Not changed:** device tokens, revocation, sequence numbers, identity checks, rate limits, row security and workspace isolation.
+- **Not verified:** receipt of an email in a real mailbox, and a sign-in on the hosted app by the owner.

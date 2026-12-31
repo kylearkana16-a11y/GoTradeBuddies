@@ -50,6 +50,11 @@ LIVE_DEALS_CHECK = 2  # ... and new deals are looked for this often
 SETTLE = 60  # after MT5 got its broker connection back, or a position went without its deal: read the last week once more after this long
 # Trying again: a busy or unreachable TradeAxis soon, a refusal that needs the owner (another account, a wrong clock) slowly.
 RETRY = {"busy": (5, 300), "refused": (30, 600)}  # first wait and longest wait, seconds
+# P2L-PRIVATE-TESTING-R: a TradeAxis that names an interval takes an account's records once per interval. In between the connector collects on
+# this PC and only says that it is there.
+BEAT = 300  # seconds between two signs of life; TradeAxis calls a connector offline after 12 minutes
+BEAT_LEAST = 60  # ... also when MT5 loses and finds its broker again and again
+OVERLAP = 7 * 86_400  # every synchronization looks through the last week again and sends what TradeAxis has not confirmed
 LATER = 2 * 86_400  # history queries end two days after "now", whatever the broker zone
 
 
@@ -230,6 +235,12 @@ class AccountRun:
         self.dealt: set[str] = set()  # positions whose closing deals were accepted since the last look
         self.recheck_at = 0.0  # one pass over the last week for the missing ones at this time
         self.again_at = 0.0  # one more pass over the last week at this time
+        # P2L-PRIVATE-TESTING-R. After a restart the schedule goes on where it was; TradeAxis corrects it with its first answer.
+        self.interval = int(state.extra.get("interval") or 0) if state.backfill_done else 0  # seconds; 0 = TradeAxis names no schedule
+        self.next_sync = float(state.extra.get("lastSuccess") or 0) + self.interval
+        self.next_beat = 0.0
+        self.beat_at = 0.0
+        self.confirmed: dict[str, str] = {}  # deals of the last week that TradeAxis has saved, with their content
 
 
 class TerminalWorker:
@@ -298,6 +309,8 @@ class TerminalWorker:
                 self.set(run, "synchronizing", "Reading the account from MT5.")
         elif run and name in ("sync", "reconnect"):
             run.full, run.next_try, run.failures = True, 0, 0
+            if run.interval:  # the next turn sends the whole week again; TradeAxis takes nothing before it
+                self.emit(run)
             if name == "reconnect":
                 self.reader.detach()
                 self.next_attach = 0
@@ -309,7 +322,7 @@ class TerminalWorker:
         self.report({
             "key": s.key, "terminal": self.path, "status": run.status, "detail": run.detail, "lastSuccess": run.last_success,
             "paused": s.paused, "label": s.label, "login": s.login, "server": s.server, "company": s.company, "environment": s.environment,
-            "currency": s.currency, "awaiting": s.awaiting, **run.snapshot, "capture": run.capture.status, "captureDetail": run.capture.detail,
+            "currency": s.currency, "awaiting": s.awaiting, "interval": run.interval, "nextSync": run.next_sync if run.interval else 0, **run.snapshot, "capture": run.capture.status, "captureDetail": run.capture.detail,
             "dataPath": self.link.data_path if self.link else "",
         })
 
@@ -416,6 +429,8 @@ class TerminalWorker:
         now = self.clock()
         if self.live_client is None or run is None or run.state.paused or run.state.awaiting or not self.reader.attached or now < run.live_next:
             return
+        if run.interval:
+            return  # TradeAxis takes no prices between two synchronizations
         if not run.last_sent:
             return  # the first message is a synchronization: it says whether a page is open
         if not run.watched and not run.live_shape:
@@ -491,7 +506,73 @@ class TerminalWorker:
     def live_print(figures: dict, positions: list[dict], orders: list[dict], terminal: dict) -> str:
         return fingerprint([figures, positions, orders, terminal["connected"]])
 
+    def scheduled(self, run: AccountRun, info: Any, now: float) -> None:
+        """P2L-PRIVATE-TESTING-R: one synchronization per interval, a sign of life in between. MT5's own history is the queue: whatever could not
+        be sent is found in it again. What MT5 can tell only in the first minutes (`collect`) is kept on this PC until TradeAxis has it."""
+        state = run.state
+        term = self.reader.terminal()
+        connected = bool(term.connected) if term is not None else False
+        if run.broker_ok is not None and connected != run.broker_ok:
+            run.next_beat = min(run.next_beat, run.beat_at + BEAT_LEAST)
+            if connected:
+                run.again_at = now + SETTLE  # MT5 loads what it missed first
+        run.broker_ok = connected
+        offset = self.reader.offset([], now)
+        server_now = int(now) + offset * 60 if offset is not None else None
+        self.collect(run, now, server_now)
+        # Without its broker MT5 repeats old figures: they are not sent as new ones, and the turn is taken when it is back.
+        due = connected and now >= run.next_sync and now >= run.again_at
+        if not due and now < run.next_beat:
+            return
+        ident, terminal, account = payload.identity(info), payload.terminal_state(term, offset), payload.account_state(info)
+
+        def confirmed() -> bool:
+            return same_account(self.reader.account(), info)
+
+        positions = self.reader.positions()
+        if due:
+            self.set(run, "synchronizing", "Synchronizing.")
+            ok = self.sync_history(run, ident, terminal, account, positions, self.reader.orders(), server_now, confirmed)
+        else:
+            if not confirmed():
+                return
+            answer = self.send(run, payload.batch(0, now, ident, terminal, None))
+            ok = answer is not None and self.accept(run, answer, now, beat=True)
+        if not ok and run.next_try > now:
+            return  # failed: shown as such, and tried again by itself
+        if state.key not in self.runs:
+            return  # revoked
+        run.snapshot = {"positions": len(positions), "floating": account["profit"], "balance": account["balance"], "equity": account["equity"]}
+        self.set(run, "connected", "")
+        self.emit(run)
+
+    def collect(self, run: AccountRun, now: float, server_now: int | None) -> None:
+        """New deals are looked for all the time, on this PC only: the money at risk of a deal in another currency is exact only right after it."""
+        if now < run.next_deals_check:
+            return
+        run.next_deals_check = now + DEALS_CHECK
+        end = (server_now or int(now)) + LATER
+        run.check_start = max(0, run.state.cursor - 3600)
+        total = self.reader.deals_total(run.check_start, end)
+        if total == run.deals_seen:
+            return
+        kept = run.state.extra.setdefault("planned", {})
+        before = len(kept)
+        for d in self.reader.deals(run.check_start, end, run.state.currency, server_now)[0]:
+            if (d["riskMoney"] or d["rewardMoney"]) and d["ticket"] not in kept and d["ticket"] not in run.confirmed:
+                kept[d["ticket"]] = [d["riskMoney"], d["rewardMoney"]]
+        if len(kept) != before:
+            run.state.save()
+        run.deals_seen = total
+
+    @staticmethod
+    def content(d: dict) -> str:
+        """A deal as the broker recorded it; the planned money is added by this PC and may be missing later."""
+        return fingerprint({k: v for k, v in d.items() if k not in ("riskMoney", "rewardMoney")})
+
     def serve(self, run: AccountRun, info: Any, now: float) -> None:
+        if run.interval:
+            return self.scheduled(run, info, now)
         state = run.state
         # Open pages get moving prices from the live figures, so saving them can be slower. New, changed and closed positions, orders and
         # deals are still synchronized as soon as they are seen.
@@ -569,7 +650,8 @@ class TerminalWorker:
                      server_now: int | None, confirmed: Callable[[], bool]) -> bool:
         state = run.state
         now = self.clock()
-        start = 0 if not state.backfill_done else max(0, state.cursor - (7 * 86_400 if run.full else 3600))
+        # An interrupted first import goes on after its last confirmed page.
+        start = int(state.extra.get("imported") or 0) if not state.backfill_done else max(0, state.cursor - (OVERLAP if run.full or run.interval else 3600))
         # The "new deals?" count is taken before reading, over a window that stays fixed until the next pass, so a deal that arrives while
         # this pass runs changes the count and triggers the next pass.
         run.check_start = max(0, state.cursor - 3600)
@@ -577,6 +659,15 @@ class TerminalWorker:
         deals, newest = self.reader.deals(start, (server_now or int(now)) + LATER, state.currency, server_now)
         if not confirmed():
             return False
+        kept = state.extra.get("planned", {})
+        for d in deals:
+            if d["ticket"] in kept and not d["riskMoney"] and not d["rewardMoney"]:
+                d["riskMoney"], d["rewardMoney"] = kept[d["ticket"]]
+        if run.interval:
+            listed = {d["ticket"] for d in deals}
+            run.confirmed = {} if run.full else {t: c for t, c in run.confirmed.items() if t in listed}
+            deals = [d for d in deals if run.confirmed.get(d["ticket"]) != self.content(d)]
+        recent = payload.wall(max(0, newest - OVERLAP - 86_400))
         pages = [deals[i:i + payload.PAGE] for i in range(0, len(deals), payload.PAGE)] or [[]]
         # Without its broker connection MT5 cannot know what happened until now: the cursor stays at what is known.
         end = max((server_now or 0) if terminal["connected"] else 0, newest, start)
@@ -587,9 +678,16 @@ class TerminalWorker:
             answer = self.send(run, payload.batch(0, now, ident, terminal, account, positions, orders, page, history))
             if answer is None or not self.accept(run, answer, now):
                 return False
+            run.confirmed.update({d["ticket"]: self.content(d) for d in page if d["time"] >= recent})
+            for d in page:
+                kept.pop(d["ticket"], None)
+            if not complete and not state.backfill_done:
+                state.extra["imported"] = last
+                state.save()
             run.dealt |= {d["position"] for d in page if d["position"] and d["entry"] != "in"}
             if complete:
                 state.backfill_done = True
+                state.extra.pop("imported", None)
                 state.cursor = max(state.cursor, end)
                 state.save()
         run.full = False
@@ -615,13 +713,21 @@ class TerminalWorker:
             run.digits_sent.update(fresh)
         return answer
 
-    def accept(self, run: AccountRun, answer: Answer, now: float) -> bool:
+    def accept(self, run: AccountRun, answer: Answer, now: float, beat: bool = False) -> bool:
+        """`beat`: a sign of life, which says nothing about the records and is no synchronization."""
         state = run.state
+        early = answer.status == 429 and answer.body.get("code") == "interval"
+        if answer.ok or early:
+            self.follow(run, answer.body, now)
+        if early:
+            return False  # not taken yet; everything stays here for the next turn
         if not answer.ok:
             log.warning("account %s: TradeAxis answered %s %s", mask(state.login), answer.status, answer.body.get("code", ""))
         if answer.ok:
-            run.failures, run.last_sent, run.last_success = 0, now, now
-            state.extra["lastSuccess"] = int(now)  # written with the next saved sequence number; shown after a restart
+            run.failures, run.last_sent = 0, now
+            if not beat:
+                run.last_success = now
+                state.extra["lastSuccess"] = int(now)  # written with the next saved sequence number; shown after a restart
             if answer.body.get("syncRequested"):
                 run.full = True
             if "watched" in answer.body:  # P2K.7-R: this TradeAxis takes live figures and says whether a page is open
@@ -648,6 +754,17 @@ class TerminalWorker:
         busy = answer.status in (0, 408, 429) or answer.status >= 500 or answer.body.get("code") == "sequence"
         self.fail(run, now, answer.error if answer.status else "TradeAxis is unreachable. Retrying.", "busy" if busy else "refused", answer.retry_after)
         return False
+
+    @staticmethod
+    def follow(run: AccountRun, body: dict, now: float) -> None:
+        """The schedule is TradeAxis's own: its interval, and the seconds until it takes this account's records again."""
+        interval, wait = body.get("interval"), body.get("nextIn")
+        run.interval = interval if type(interval) is int and 0 < interval <= 86_400 else 0
+        run.state.extra["interval"] = run.interval
+        if run.interval:
+            run.next_sync = now + min(run.interval, max(0, wait if type(wait) is int else run.interval))
+            run.beat_at, run.next_beat = now, now + BEAT
+            run.watched, run.live_ok = False, False
 
     # ---------- P2J-R1: pause reporting and screenshots ----------
 

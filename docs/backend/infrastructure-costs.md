@@ -9,6 +9,37 @@ invoices are visible to the owner only, in the two dashboards. Every monthly amo
 | **Extrapolated** | All monthly amounts below: the synchronization rules multiplied by assumed use and by list prices |
 | **Untested** | Hosted latency and capacity, more than 1,000 connectors, real MT5 terminals in numbers, real user behaviour |
 
+## Owner-only testing, every 30 minutes (P2L-PRIVATE-TESTING-R, 2026-12-31)
+
+One account on one market day: connector on for 24 hours, positions open for 12, a page open for 2, 6 trades.
+
+| Per account | Adaptive (before) | Every 30 minutes | Less | Kind |
+|---|---|---|---|---|
+| Requests a day | about 6,740 | about 290: 48 synchronizations, 240 signs of life | 96 % | Measured with the connector on a simulated clock; trade events estimated |
+| Requests a month, 22 market and 8 weekend days | about 160,000 | about 8,700 | 95 % | Calculated |
+| Processor time a day | about 26 s | about 3 s | 89 % | Calculated from the message costs below |
+| Database log written a day (measure of writes) | about 1.6 MB | about 0.3 MB | 80 % | Calculated from the message costs below |
+| Message bodies a day, both directions | about 5.8 MB | about 0.2 MB | 96 % | Calculated; request headers not counted |
+| Account snapshots a day, at most | about 160 | 48 | 70 % | From the rules |
+| Live streams | open as long as a page is | none | all | From the rules |
+
+| One message, measured on the owner's PC with a local PostgreSQL | Processor | Database log |
+|---|---|---|
+| Before: live message | 1.2 ms | 40 bytes |
+| Before: saved message, prices moved / nothing changed | 18.7 / 7.8 ms | 955 / 730 bytes |
+| Now: synchronization with one new trade / without | 28.5 / 16.0 ms | 16,400 / 3,500 bytes |
+| Now: sign of life | 8.2 ms | 310 bytes |
+| Now: older connector that asks too early / live message refused | 2.3 / 1.2 ms | 130 / 60 bytes |
+
+- **Measured** means synthetic messages, 40 of each kind, on one PC. The hosted database is farther away, so waiting time there is longer. No hosted use was read for this table.
+- **Eight accounts:** about 1.28 million requests a month before, about 70,000 now, against the 1 million of Vercel Hobby.
+- **First import:** one message per 1,000 deals, once. **Reconnecting** adds one or two messages, and one import after a new authorization. **An older connector** that does not know the schedule
+  sends about 290 to 480 refused messages a day.
+- **Memory** was not measured. A page stream kept a server function open for as long as the page was visible; now none stays open.
+- **Growth:** at most 48 snapshots and 48 run records a day and account, estimated 25 KB a day or 9 MB a year, plus the trades themselves.
+- **Monthly cost:** the app is on Vercel Hobby and Supabase Free, so the expected amount is $0 before and after. This is an **estimate from the plans, not an invoice**; no invoice was seen.
+  The saving is room inside the free limits. Nothing was bought or upgraded.
+
 ## Email (P2L-AUTH-EMAIL-R, 2026-12-29)
 
 | Item | A month | State |
@@ -48,6 +79,9 @@ At the assumed 4 messages a user and month, 3,000 serve about 750 users. The tab
 At 5,000 users and more: about $0.82 per active user and $0.46 per active account. Small numbers save less because the fixed fees dominate.
 
 ## Commercial plans, roadmap Version 18 (P2L-LEGAL-FINALIZATION, 2026-12-29)
+
+**The owner revised the synchronization targets on 2026-12-31:** Essential every 5 hours, Advanced every 3 hours, Pro every 30 minutes (Trial unchanged). The amounts below still use the
+earlier intervals. The new ones send fewer messages, so for Essential, Advanced and above all Pro they are upper estimates. Calculate them again with hosted figures before a price is final.
 
 A 14-day trial and three paid plans, **no permanent free plan**. Commercial planning targets of Phase 3, on hold: nothing is built, offered, billed or enforced, and prices are provisional.
 These figures replace the earlier ones for a Free plan, $14.99 and $29.99 (Git history).

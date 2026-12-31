@@ -46,13 +46,15 @@ async function sql<T extends Record<string, unknown>>(text: string, values: unkn
   }
 }
 
-/** One synthetic historical manual trade (no broker key, no import batch), closed two hours ago, in the owner's account `label`. */
+/** One synthetic historical manual trade (no broker key, no import batch), closed two hours ago but never last month
+ * (pages open with this month), in the owner's account `label`. */
 async function seedTrade(label: string, net: string, risk: string | null, strategy?: string) {
   const [row] = await sql<{ id: string }>(
     `INSERT INTO app.trades (workspace_id, account_id, trading_day, closed_at, source_timezone, symbol, direction, recorded_net, initial_risk, strategy_id)
-     SELECT a.workspace_id, a.id, ((now() - interval '2 hours') AT TIME ZONE 'Asia/Manila')::date, now() - interval '2 hours', 'Asia/Manila', 'XAUUSD', 'Buy',
+     SELECT a.workspace_id, a.id, (c.at AT TIME ZONE 'Asia/Manila')::date, c.at, 'Asia/Manila', 'XAUUSD', 'Buy',
             $2::numeric, $3::numeric, (SELECT s.id FROM app.strategies s WHERE s.workspace_id = a.workspace_id AND s.name = $4)
-     FROM app.accounts a WHERE a.label = $1 RETURNING id`,
+     FROM app.accounts a, (SELECT greatest(now() - interval '2 hours', date_trunc('month', now() AT TIME ZONE 'Asia/Manila') AT TIME ZONE 'Asia/Manila') AS at) c
+     WHERE a.label = $1 RETURNING id`,
     [label, net, risk, strategy ?? null],
   );
   if (!row) throw new Error(`No account ${label}`);

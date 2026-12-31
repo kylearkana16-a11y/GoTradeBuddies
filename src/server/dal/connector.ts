@@ -3,17 +3,19 @@ import {
   CADENCE, CHALLENGE, CONNECT_CODE, DESKTOP, PAIRING, brokerInstant, mt5Wall, serverKeyOf, suggestZone, toTradeDealRow, type DesktopClaim, type DetectedAccount, type PairRequest,
   type SyncBatch, type SyncDeal,
 } from "@/lib/connector/protocol";
+import { EARLY_RETRY_S, intervalText, LIVE_RETRY_S, MAX_PAGES, untilDue } from "@/lib/connector/schedule";
 import type { LiveOrder, LivePicture } from "@/lib/connector/live";
 import {
   changeCount, changedSince, content, dropPicture, ordersOf, publishPicture, trustedDevices, watched, type LiveDevice, type TrustedDevice,
 } from "@/server/live-hub";
 import { inPlace } from "@/server/connector-load";
 import { announce, forgetDevices, pause, put, PUT_MS } from "@/server/live-shared";
-import { accountSync, OFFLINE_AFTER_MS, type AccountSync, type DeviceState } from "@/lib/connector/state";
+import { accountSync, offlineAfter, type AccountSync, type DeviceState } from "@/lib/connector/state";
 import { isSupportedZone, parseDecimal, reviewDeals, type ExistingRecords, type PositionItem, type TradeDealRow } from "@/lib/mt5-import";
 import { detectAccount } from "@/lib/mt5-report";
 import { Prisma } from "@/generated/prisma/client";
 import { challengeOf, connectCodeHash, desktopClaimHash, newConnectCode, newDeviceToken, newPairingCode, sha256 } from "@/server/connector-auth";
+import { readServerEnv } from "@/server/env";
 import { type ConnectorOwner, livePairings, type VerifiedClaims, withConnector } from "@/server/db";
 import { effectiveSwitches, expireCaptures, withdrawRevokedDevices } from "./captures";
 import { audit, type Db, EXPIRED, idleTooLong, inWorkspace, inWorkspaceThenRecheck, RecordError } from "./core";
@@ -118,7 +120,7 @@ export async function connectorDataOf(db: Db, workspaceId: string): Promise<Conn
   const sync: Record<string, AccountSync> = {};
   for (const account of accounts) {
     const own = rows.filter((d) => d.accountId === account.id).map(toState);
-    if (own.length) sync[account.id] = accountSync(own, t);
+    if (own.length) sync[account.id] = accountSync(own, t, readServerEnv().syncInterval);
   }
   return { devices, sync };
 }
@@ -501,7 +503,8 @@ async function rebuild(
 
 export type ConnectorAnswer =
   | { status: 200 | 202; body: Row }
-  | { status: 401 | 409 | 422; body: { ok: false; code: string; error: string } };
+  | { status: 401 | 409 | 422; body: { ok: false; code: string; error: string } }
+  | { status: 429; body: { ok: false; code: "interval"; error: string; interval: number; nextIn: number }; retryAfter: number };
 
 const refuse = (status: 401 | 409 | 422, code: string, error: string): ConnectorAnswer => ({ status, body: { ok: false, code, error } });
 
@@ -554,11 +557,50 @@ const sameDeal = (stored: Prisma.TradeDealGetPayload<object>, d: SyncDeal) =>
   big(stored.commission) === exact(d.commission) && big(stored.swap) === exact(d.swap) && big(stored.fee) === exact(d.fee);
 
 /**
+ * P2L-PRIVATE-TESTING-R: messages that came before their account's turn. A connector that knows no schedule may repeat itself within seconds;
+ * for a while it is answered from here, without the database. Per process: the database decides, this only spares it.
+ */
+interface Early { until: number; seen: number }
+const earlyDevices = () => ((globalThis as { tradeAxisEarly?: Map<string, Early> }).tradeAxisEarly ??= new Map());
+const MAX_EARLY = 10_000;
+
+const tooEarly = (intervalMs: number, waitMs: number, longest = EARLY_RETRY_S): ConnectorAnswer => {
+  const nextIn = Math.max(1, Math.ceil(waitMs / 1000));
+  return {
+    status: 429, retryAfter: Math.min(nextIn, longest),
+    body: { ok: false, code: "interval", error: `TradeAxis synchronizes this account every ${intervalText(intervalMs)}. Nothing is lost: the connector sends it at the next synchronization.`, interval: intervalMs / 1000, nextIn },
+  };
+};
+
+/**
+ * How long this account has to wait until TradeAxis takes its records again, in ms; 0 = now. The database decides, never the connector, whatever
+ * its version: the last complete synchronization of the account counts, also when the connector was connected again. Until the history is
+ * complete every page of it may come, and only pages of it. An unfinished history is a full page and never moves the turn, so a
+ * connector that never finishes is stopped by the number of pages.
+ */
+async function waitForTurn(db: Db, workspaceId: string, connection: { id: string; lastSuccessAt: Date | null }, backfillDone: boolean, batch: SyncBatch, at: Date, intervalMs: number): Promise<number> {
+  const wait = backfillDone ? untilDue(connection.lastSuccessAt, intervalMs, at.getTime()) : 0;
+  if (wait > 0) return wait;
+  if (!backfillDone && !batch.history) return Math.min(intervalMs, 60_000);
+  if (batch.history && !batch.history.complete && !batch.deals.length) return intervalMs;
+  const pages = await db.syncRun.count({ where: { workspaceId, connectionId: connection.id, status: "succeeded", startedAt: { gt: new Date(at.getTime() - intervalMs) } } });
+  return pages >= MAX_PAGES ? intervalMs : 0;
+}
+
+/**
  * One connector message. Everything happens in one transaction as the device's workspace owner: identity and sequence checks, snapshot,
  * open positions and orders, insert-only deals, trade rebuild, events and the connection status. A refused message writes only the refusal
  * on the device (so the page can show Sync failed); it stores no broker data.
  */
 export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error: string }): Promise<ConnectorAnswer> {
+  const { syncInterval: interval } = readServerEnv();
+  const carries = "error" in batch || batch.account !== null || batch.positions !== null || batch.orders !== null || batch.deals.length > 0 || batch.history !== null;
+  const early = earlyDevices().get(tokenHash);
+  if (interval && carries && early) {
+    const t = Date.now();
+    if (t < early.until && t >= early.seen && t - early.seen < CADENCE.heartbeatWrite * 1000) return tooEarly(interval, early.until - t);
+    earlyDevices().delete(tokenHash);
+  }
   let after: () => Promise<boolean | void> = async () => {}; // what open pages are told, only once the transaction is committed; whether one is open
   const result = await inPlace("sync", () => withConnector("device", tokenHash, async (db, owner) => {
     const [device] = await db.$queryRaw<{ id: string }[]>`SELECT id FROM app.connector_devices WHERE id = ${owner.deviceId}::uuid FOR UPDATE`;
@@ -575,7 +617,7 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
       await db.connectorDevice.update({ where: { id: d.id }, data: { lastError: error, lastSeenAt: at } });
       if (d.accountId) await failRun(db, owner, d.accountId, code, at);
       // Open pages show Sync failed once, not at every retry.
-      if (d.status === "active" && d.lastError !== error) after = () => announce(owner.workspaceId, "records");
+      if (d.status === "active" && d.lastError !== error) after = async () => (interval ? undefined : announce(owner.workspaceId, "records"));
       return refuse(status, code, error);
     };
     if ("error" in batch) return fail(422, "invalid", batch.error);
@@ -623,15 +665,44 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
       events.push({ ...where, kind, eventKey: key, occurredAt, ...extra });
 
     // Connection events, from what was actually observed: a gap since the last message, or the terminal's own broker link.
-    const gap = d.lastSeenAt && at.getTime() - d.lastSeenAt.getTime() > OFFLINE_AFTER_MS;
+    const gap = d.lastSeenAt && at.getTime() - d.lastSeenAt.getTime() > offlineAfter(interval);
     if (gap) {
-      const lost = new Date(d.lastSeenAt!.getTime() + OFFLINE_AFTER_MS);
+      const lost = new Date(d.lastSeenAt!.getTime() + offlineAfter(interval));
       event("connection_lost", `conn:${d.id}:lost:${lost.toISOString()}`, lost);
       event("connection_restored", `conn:${d.id}:restored:${at.toISOString()}`, at);
     }
     if (!batch.terminal.connected && d.terminalConnected !== false) event("sync_stale", `conn:${d.id}:stale:${at.toISOString()}`, at, { reason: "terminal_disconnected" });
     // P2J-R1: an accepted message means the account is no longer paused (a Resume whose state report was lost still ends the pause).
     if (d.pausedAt) event("sync_resumed", `conn:${d.id}:sync_resumed:${at.toISOString()}`, at);
+
+    // P2L-PRIVATE-TESTING-R: outside the account's turn only the connector's presence is recorded: no figure, position, order or deal.
+    const wait = interval ? (carries ? await waitForTurn(db, owner.workspaceId, connection, d.backfillDone, batch, at, interval)
+      : d.backfillDone ? untilDue(connection.lastSuccessAt, interval, at.getTime()) : 0) : 0;
+    if (interval && (wait > 0 || !carries)) {
+      if (events.length) await db.tradingEvent.createMany({ data: events, skipDuplicates: true });
+      await db.connectorDevice.update({
+        where: { id: d.id },
+        // A refused message is not acknowledged: repeated, it must not pass for one that was saved.
+        data: { ...(!carries && { lastSeq: batch.seq, lastBatchId: batch.batchId }), lastSeenAt: at, lastError: null, pausedAt: null, ...terminalFields },
+      });
+      if (carries) {
+        if (earlyDevices().size >= MAX_EARLY) earlyDevices().clear();
+        earlyDevices().set(tokenHash, { until: at.getTime() + wait, seen: at.getTime() });
+        return tooEarly(interval, wait);
+      }
+      return {
+        status: 200,
+        body: {
+          ok: true, status: "active", ack: batch.seq, cursor: connection.cursor ?? "", syncRequested: d.syncRequestedAt !== null, backfillDone: d.backfillDone,
+          poll: CADENCE.heartbeat, gzip: true, interval: interval / 1000, nextIn: Math.ceil(wait / 1000),
+          capture: await effectiveSwitches(db, owner.workspaceId, accountId, connection),
+        },
+      } as ConnectorAnswer;
+    }
+    // With a schedule only the complete synchronization is the account's turn. The pages before it bring deals and nothing else, so nobody
+    // gets newer figures by never finishing.
+    const finished = !interval || !batch.history || batch.history.complete;
+    if (!finished) batch.account = batch.positions = batch.orders = null;
 
     // P2J-R1: broker symbol precision, only as MT5 reported it; written only when new or changed.
     if (batch.symbols.length) {
@@ -795,24 +866,25 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
       await db.connectorDevice.update({
         where: { id: d.id },
         data: {
-          lastSeq: batch.seq, lastBatchId: batch.batchId, lastSeenAt: at, lastSuccessAt: at, lastError: null, backfillDone, ...terminalFields, pausedAt: null,
+          lastSeq: batch.seq, lastBatchId: batch.batchId, lastSeenAt: at, ...(finished && { lastSuccessAt: at }), lastError: null, backfillDone, ...terminalFields, pausedAt: null,
           ...(requested && batch.history?.complete && { syncRequestedAt: null }),
         },
       });
-      await db.accountConnection.update({ where: { id: connection.id }, data: { status: "current", lastSuccessAt: at, cursor, ...live } });
+      await db.accountConnection.update({ where: { id: connection.id }, data: { status: "current", ...(finished && { lastSuccessAt: at }), cursor, ...live } });
     } else {
       await db.connectorDevice.update({ where: { id: d.id }, data: { lastSeq: batch.seq, lastBatchId: batch.batchId } });
       if (Object.keys(live).length) await db.accountConnection.update({ where: { id: connection.id }, data: live });
     }
     // P2J-R: a run is recorded for history (deals or a history window), not for every few-second refresh of prices and figures.
-    if (batch.deals.length > 0 || batch.history !== null) {
+    if (interval || batch.deals.length > 0 || batch.history !== null) {
       await db.syncRun.create({ data: { workspaceId: owner.workspaceId, connectionId: connection.id, startedAt: at, finishedAt: now(), status: "succeeded", counts: counts as unknown as Prisma.InputJsonValue } });
     }
     // P2J-R1 durable cleanup: held screenshot bytes past their deadline are dropped on every accepted message too, not only when the
     // owner opens TradeAxis (two indexed updates; usually nothing matches).
     await expireCaptures(db, owner.workspaceId);
     after = async () => {
-      if ("error" in batch) return;
+      // With a schedule no page follows a stream: nothing is shared or announced, and nobody has to ask whether a page is open.
+      if ("error" in batch || interval) return;
       const picture = pictureOf(accountId, zone, batch, at.getTime(), false, ordersOf(owner.workspaceId, accountId));
       let open: boolean | undefined;
       const entry = trustedDevices().get(tokenHash);
@@ -832,6 +904,7 @@ export async function ingestBatch(tokenHash: string, batch: SyncBatch | { error:
       status: 200,
       body: {
         ok: true, status: "active", ack: batch.seq, cursor: cursor ?? "", syncRequested: requested && !batch.history?.complete, backfillDone, poll: CADENCE.heartbeat, gzip: true,
+        ...(interval && { interval: interval / 1000, nextIn: finished ? interval / 1000 : 0 }),
         // P2J-R1: the screenshot switches the owner consented to for this account; the connector captures nothing else.
         capture: await effectiveSwitches(db, owner.workspaceId, accountId, connection),
       },
@@ -946,6 +1019,9 @@ async function trustedLive(tokenHash: string, received: number): Promise<LiveDev
 /** One live message: authorized and identity-checked like a synchronization, shown on open pages, never kept as history. */
 export async function receiveLive(tokenHash: string, batch: SyncBatch, again = false): Promise<ConnectorAnswer> {
   const received = Date.now();
+  // Prices between two turns are not taken from any connector, so nothing is checked, shown or written for them.
+  const { syncInterval } = readServerEnv();
+  if (syncInterval) return tooEarly(syncInterval, syncInterval, LIVE_RETRY_S);
   const device = await trustedLive(tokenHash, received);
   if ("body" in device) return device;
   if (batch.identity.login !== device.login || serverKeyOf(batch.identity.server) !== device.serverKey || batch.identity.currency !== device.currency) {

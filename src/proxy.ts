@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { contentSecurityPolicy, DATA_POLICY } from "@/lib/security-headers";
-import { isMachinePath, isPublicPath, safeReturn } from "@/lib/auth";
+import { COMING_SOON, isMachinePath, isPublicPath, safeReturn } from "@/lib/auth";
 import { PERSONAL } from "@/lib/mode";
 import { authClient } from "@/server/auth-client";
 import { readServerEnv } from "@/server/env";
@@ -27,17 +27,18 @@ export async function proxy(request: NextRequest) {
   const data = path.startsWith("/api/");
   if (!["GET", "HEAD"].includes(request.method) ? !fromOwnPage(request) : data && fromOtherSite(request)) return refused(403);
 
-  const { appUrl, supabaseUrl, turnstile } = readServerEnv();
+  const { appUrl, supabaseUrl, turnstile, registration } = readServerEnv();
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = data
     ? DATA_POLICY
     : contentSecurityPolicy({ nonce, storage: supabaseUrl, https: appUrl.startsWith("https:"), turnstile: turnstile !== null && isPublicPath(path), development });
   // Next.js takes the nonce for its own scripts from the policy of the request. Values a visitor sent are replaced.
-  const go = () => {
+  const go = (page?: URL) => {
     const headers = new Headers(request.headers);
     headers.set(POLICY, policy);
     headers.set("x-nonce", nonce);
-    return NextResponse.next({ request: { headers }, headers: { [POLICY]: policy } });
+    const init = { request: { headers }, headers: { [POLICY]: policy } };
+    return page ? NextResponse.rewrite(page, init) : NextResponse.next(init);
   };
   let response = go();
   const client = authClient({
@@ -53,6 +54,17 @@ export async function proxy(request: NextRequest) {
   if (isPublicPath(path)) {
     if (Number(request.headers.get("content-length") ?? 0) <= VISITOR_BODY) return response;
     return refused(413);
+  }
+
+  // P2L-PRIVATE-TESTING-R: the address of the app itself announces it. Every other private address still leads to the sign-in page.
+  if (path === "/" && !registration && ["GET", "HEAD"].includes(request.method)) {
+    const page = request.nextUrl.clone();
+    page.pathname = COMING_SOON;
+    page.search = "";
+    const soon = go(page);
+    for (const cookie of response.cookies.getAll()) soon.cookies.set(cookie);
+    soon.headers.set("Cache-Control", "private, no-store");
+    return soon;
   }
 
   const login = request.nextUrl.clone();

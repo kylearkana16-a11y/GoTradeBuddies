@@ -70,6 +70,14 @@ consent. The legal documents have a reading layout of their own (`src/components
 - TAKI enters once, when the first of these pages opens, and not again between them. Motion follows `src/app/motion.css`, and reduced motion
   removes it.
 
+## Coming Soon page
+
+What a visitor sees at the address of the app during owner-only testing (`src/components/auth/coming-soon.tsx`, `src/app/coming-soon.css`).
+
+- Approved text only: GoTradeBuddies, Coming Soon., Your Personal Trading Buddy., Track. Understand. Improve., Currently in Private Testing. One small link, Private Tester Access, opens the sign-in page.
+- Logo, TAKI cutout and colours are those of the sign-in pages. TAKI stands beside the text, on a phone below it, always on the lower line. Both themes, from 320 px.
+- No form, price, list of functions or figures. It is not the marketing website, which is a later phase.
+
 ## Names that stay
 
 Renaming these would break saved data, sign-in or installed connectors. Each needs its own compatibility review:

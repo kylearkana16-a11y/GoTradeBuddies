@@ -133,7 +133,7 @@ test("the server client limits each transaction to its user and leaves nothing o
   const results = await Promise.all(users.map(({ user }) => withUser({ sub: user }, (db) => db.account.findMany({ select: { id: true } }))));
   expect(results).toEqual(users.map(({ account }) => [{ id: account }]));
   // Stored cents come back exactly.
-  const [trade] = await withUser({ sub: a.user }, (db) => db.trade.findMany());
+  const trade = await withUser({ sub: a.user }, (db) => db.trade.findUniqueOrThrow({ where: { id: a.trade } })); // by id: a test above added another
   expect(trade.recordedNet.toFixed(2)).toBe("208.34");
   // The same connection sees nothing once a user's transaction has ended.
   await asA("SELECT 1");

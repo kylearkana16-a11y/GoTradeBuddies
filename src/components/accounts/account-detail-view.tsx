@@ -20,6 +20,7 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import { isProp, type Account, type Trade } from "@/lib/domain/types";
 import { syncTime } from "@/lib/connector/state";
 import { syncSecond } from "@/lib/connector/live-format";
+import { scheduleText } from "./sync-schedule";
 import { LiveBroker } from "./live-broker";
 import { CaptureSettings } from "./capture-settings";
 import { Mt5ConnectDialog } from "./connect-mt5";
@@ -137,7 +138,9 @@ function ConnectionNotice({ account: saved, onConnect }: { account: Account; onC
       {connectionLabel(account).synced
         ? connectionLabel(account).current === false
           ? `Last synchronized ${syncTime(connectionLabel(account).at ?? null)}. These figures are not current until the connector reports again.`
-          : "Balance and equity come from the broker's latest snapshot."
+          : account.connection?.sync?.intervalMs
+            ? `Balance and equity are as of the last synchronization, ${syncTime(connectionLabel(account).at ?? null)}. ${scheduleText(account.connection.sync)}.`
+            : "Balance and equity come from the broker's latest snapshot."
         : account.observedAt
           ? "Balance, equity and margin come from the latest imported MT5 report, not a live connection."
           : "Nothing is synchronized from the broker. Balance and equity stay unavailable until a real synchronization or a report import."}

@@ -53,7 +53,7 @@ export function LoginForm({ notice, done, next, registration, botKey }: { notice
           </Link>
         </p>
       ) : (
-        <p className="mt-4 mb-0 border-t border-border pt-4 text-[13px] text-muted-foreground">New accounts are not open yet.</p>
+        <p className="mt-4 mb-0 border-t border-border pt-4 text-[13px] text-muted-foreground">Private testing. New accounts are not open yet.</p>
       )}
     </>
   );

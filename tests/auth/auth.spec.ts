@@ -7,6 +7,7 @@ const MAIL = "http://127.0.0.1:54324";
 const API = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
 const SHOTS = "artifacts/acceptance/p2l-legal-r";
+const SOON = "artifacts/acceptance/p2l-private-testing-r/coming-soon";
 const FIRST = "first long password 1";
 const SECOND = "second long password 2";
 const ROUTES = [
@@ -83,7 +84,7 @@ test("registration is closed in Supabase itself", async () => {
 });
 
 test("every private address leads a visitor to the sign-in page", async ({ request }) => {
-  for (const path of ROUTES) {
+  for (const path of ROUTES.filter((p) => p !== "/")) {
     for (const headers of [{}, { rsc: "1" }, { rsc: "1", "next-router-prefetch": "1" }] as Record<string, string>[]) {
       const response = await request.get(path, { headers, maxRedirects: 0 });
       expect(response.status(), path).toBe(307);
@@ -91,7 +92,49 @@ test("every private address leads a visitor to the sign-in page", async ({ reque
     }
   }
   const forged = { cookie: "sb-127-auth-token=base64-eyJhY2Nlc3NfdG9rZW4iOiJhLmIuYyJ9" };
-  expect((await request.get("/", { headers: forged, maxRedirects: 0 })).status()).toBe(307);
+  expect((await request.get("/accounts", { headers: forged, maxRedirects: 0 })).status()).toBe(307);
+});
+
+// P2L-PRIVATE-TESTING-R
+test("a visitor finds the Coming Soon page at the address of the app, and nothing of the workspace", async ({ browser, request }) => {
+  const forged = { cookie: "sb-127-auth-token=base64-eyJhY2Nlc3NfdG9rZW4iOiJhLmIuYyJ9" };
+  for (const headers of [{}, forged] as Record<string, string>[]) {
+    const response = await request.get("/", { headers, maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    expect(response.headers()["cache-control"]).toMatch(/no-store/);
+    expect(response.headers()["content-security-policy"]).toContain("'strict-dynamic'");
+    const html = await response.text();
+    expect(html).toContain("Coming Soon.");
+    expect(html).not.toMatch(/data-workspace|id="sidebar"|<form|owner@example/);
+  }
+  // Only looking is answered: a sent form still leads to the sign-in page. Registration stays closed at its own address.
+  const sent = await request.post("/", { headers: { origin: "http://localhost:3000", "sec-fetch-site": "same-origin" }, data: "x", maxRedirects: 0 });
+  expect([sent.status(), new URL(sent.headers().location, "http://localhost:3000").pathname]).toEqual([307, "/login"]);
+  const register = await request.get("/register", { maxRedirects: 0 });
+  expect([register.status(), new URL(register.headers().location, "http://localhost:3000").pathname]).toEqual([307, "/login"]);
+
+  mkdirSync(SOON, { recursive: true });
+  for (const colorScheme of ["dark", "light"] as const) {
+    for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [320, 568]]) {
+      const visitor = await browser.newContext({ viewport: { width, height } });
+      if (colorScheme === "light") await visitor.addInitScript(() => localStorage.setItem("tradeaxis.theme", "light"));
+      const tab = await visitor.newPage();
+      const problems: string[] = [];
+      tab.on("pageerror", (error) => problems.push(error.message));
+      await open(tab, "/");
+      await expect(tab).toHaveURL("/");
+      await expect(tab.getByRole("heading", { level: 1 })).toHaveText("GoTradeBuddies");
+      for (const text of ["Coming Soon.", "Your Personal Trading Buddy.", "Track. Understand. Improve.", "Currently in Private Testing."]) await expect(tab.getByText(text, { exact: true })).toBeVisible();
+      await expect.poll(() => tab.locator(".soon-taki").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
+      expect(await tab.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await tab.screenshot({ path: `${SOON}/${colorScheme}-${width}.png`, fullPage: true });
+      await tab.getByRole("link", { name: "Private Tester Access" }).click();
+      await expect(tab).toHaveURL("/login");
+      await expect(tab.getByText("Private testing. New accounts are not open yet.")).toBeVisible();
+      expect(problems).toEqual([]);
+      await visitor.close();
+    }
+  }
 });
 
 test("another name of this computer leads to the address of the emailed links", async ({ request }) => {

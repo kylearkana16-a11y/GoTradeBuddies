@@ -1,3 +1,5 @@
+import { intervalText, SCHEDULED_OFFLINE_MS, STALE_GRACE_MS } from "./schedule";
+
 /**
  * P2J connection states, derived from what the server actually received. Connected is shown only after verified communication: an accepted
  * message within the offline threshold while the terminal reports its own broker link. Nothing here is ever set by the browser.
@@ -40,12 +42,32 @@ export interface AccountSync {
   /** Figures are current only in the Connected state; anything else shows them as of `lastSuccessAt`. */
   current: boolean;
   detail: string | null;
+  /** P2L-PRIVATE-TESTING-R: set while a schedule is on. `state` then says whether the connector is there, `stale` whether its data is overdue. */
+  intervalMs?: number;
+  nextSyncAt?: string | null;
+  stale?: boolean;
 }
 
 const ms = (iso: string | null) => (iso ? Date.parse(iso) : null);
 
-/** The state of one account from its devices (all of them, revoked included). */
-export function accountSync(devices: readonly DeviceState[], now = Date.now()): AccountSync {
+/** How long a connector may be silent before it counts as gone. */
+export const offlineAfter = (intervalMs: number) => (intervalMs ? SCHEDULED_OFFLINE_MS : OFFLINE_AFTER_MS);
+
+/** The state of one account from its devices (all of them, revoked included). `intervalMs`: the server's schedule, 0 without one. */
+export function accountSync(devices: readonly DeviceState[], now = Date.now(), intervalMs = 0): AccountSync {
+  const sync = stateOf(devices, now, offlineAfter(intervalMs));
+  if (!intervalMs || sync.state === "not_connected" || sync.state === "disconnected") return sync;
+  const last = ms(sync.lastSuccessAt);
+  const stale = last !== null && now - last > intervalMs + STALE_GRACE_MS;
+  const running = ["connected", "stale", "failed", "synchronizing"].includes(sync.state);
+  return {
+    ...sync, intervalMs, stale, current: sync.current && !stale,
+    nextSyncAt: running && last !== null ? new Date(last + intervalMs).toISOString() : null,
+    detail: sync.detail ?? (stale ? `The connector is connected, but the synchronization due every ${intervalText(intervalMs)} is late.` : null),
+  };
+}
+
+function stateOf(devices: readonly DeviceState[], now: number, silence: number): AccountSync {
   const out = (state: SyncState, lastSuccessAt: string | null, detail: string | null = null): AccountSync => ({
     state, label: SYNC_LABEL[state], lastSuccessAt, current: state === "connected", detail,
   });
@@ -57,7 +79,7 @@ export function accountSync(devices: readonly DeviceState[], now = Date.now()): 
     if (active.pausedAt) return out("paused", last, `Paused in TradeAxis Connector since ${syncTime(active.pausedAt)}. Figures are from the last synchronization.`);
     if (active.lastError) return out("failed", last, active.lastError);
     if (seen === null) return out(active.lastSuccessAt ? "offline" : "connecting", last, active.lastSuccessAt ? null : "Waiting for the connector's first message.");
-    if (now - seen > OFFLINE_AFTER_MS) return out("offline", last, "The connector has not reported recently. MT5 or the PC may be closed.");
+    if (now - seen > silence) return out("offline", last, "The connector has not reported recently. MT5 or the PC may be closed.");
     if (!active.backfillDone) return out("synchronizing", last, "Loading the account history.");
     if (active.terminalConnected === false) return out("stale", last, "MT5 reports no connection to the broker.");
     return out("connected", last);

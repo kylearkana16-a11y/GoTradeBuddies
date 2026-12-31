@@ -53,14 +53,14 @@ export async function deviceGate(
 }
 
 /** Sends the result of a device's request; a refused token counts toward the address limit, an accepted one is remembered. */
-export async function deviceAnswer(gate: { hash: string; client: string }, result: { status: number; body: object }) {
+export async function deviceAnswer(gate: { hash: string; client: string }, result: { status: number; body: object; retryAfter?: number }) {
   const usedUp = noteToken(gate.hash, result.status !== 401, gate.client);
   if (result.status === 401) {
     const shared = await noteDenied(gate.client);
     if (usedUp || !shared.ok) return refuse(429, "rate", "Too many refused requests. Wait 10 minutes.", shared.ok ? DENIED_WAIT : shared.retryAfter);
   }
   // The connector keeps a refused screenshot and asks again; nothing changes until the owner saved some or freed space.
-  return answer(result.status, result.body, result.status === 429 ? 600 : undefined);
+  return answer(result.status, result.body, result.retryAfter ?? (result.status === 429 ? 600 : undefined));
 }
 
 const overloaded = () => refuse(503, "busy", "TradeAxis is busy. The connector tries again by itself.", comeBack());
