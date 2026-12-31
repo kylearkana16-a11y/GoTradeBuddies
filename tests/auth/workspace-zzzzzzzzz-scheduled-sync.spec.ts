@@ -153,8 +153,11 @@ test("overdue figures are called stale while the connector is still there, and a
 });
 
 test("after the outage one synchronization brings the missed trade once, and Journal and calendar follow", async () => {
-  const back = await send({ account: figures("50394.00", "50409.00"), deals: [...trade(71001, "303.00"), ...trade(71002, "103.00")] });
-  expect([back.status(), await back.json()]).toMatchObject([200, { nextIn: 1800 }]);
+  // The server remembers the early message of the first test for up to 50 seconds without asking the database, whose clock was moved here.
+  await expect.poll(async () => {
+    const back = await send({ account: figures("50394.00", "50409.00"), deals: [...trade(71001, "303.00"), ...trade(71002, "103.00")] });
+    return [back.status(), (await back.json()).nextIn === 1800];
+  }, { timeout: 70_000, intervals: [5_000] }).toEqual([200, true]);
   expect(await count("SELECT count(*) AS n FROM app.trade_deals d JOIN app.accounts a ON a.id = d.account_id WHERE a.login = $1", [LOGIN])).toBe(4);
   await open(page, "/accounts/connections");
   await expect(card()).toContainText("Connected");
@@ -173,7 +176,7 @@ test("an open page shows the next synchronization by itself", async () => {
   await page.getByLabel("Journal environment").selectOption("demo");
   const net = page.getByRole("group", { name: /^Realized net P&L: / }).first().locator(".metric-val");
   await expect(net).toHaveText("+$394.00");
-  await expect.poll(async () => (await send({ account: figures("50491.00", "50506.00"), deals: trade(71003, "103.00") })).status(), { timeout: 30_000, intervals: [2_000] }).toBe(200);
+  await expect.poll(async () => (await send({ account: figures("50491.00", "50506.00"), deals: trade(71003, "103.00") })).status(), { timeout: 70_000, intervals: [2_000] }).toBe(200);
   await expect(net).toHaveText("+$491.00", { timeout: 120_000 });
 });
 

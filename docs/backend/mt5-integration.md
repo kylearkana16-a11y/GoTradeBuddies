@@ -457,8 +457,8 @@ Rules: `src/lib/connector/schedule.ts`. Enforcement: `ingestBatch` and `receiveL
 | No records (a sign of life) | 200 with `interval` and `nextIn`. Only the time of the last contact changes |
 | Live figures (`/live`) | 429 without database work |
 
-- **The turn belongs to the account**, not to the connector: it is the time of the last complete synchronization the server saved. A new pairing, a restart, Sync now or a
-  changed connector does not shorten it. Two messages at the same moment: one is taken.
+- **The turn belongs to the account**, not to the connector: it is the time of the last complete synchronization the server saved. A restart, Sync now or a changed connector does not shorten it.
+  A new authorization, which only the owner can approve in the browser, imports the history once at once; its next turn is 30 minutes later. Two messages at the same moment: one is taken.
 - **Older connectors** (up to 1.5.0) treat the 429 as "later" and send the same records again, so nothing is lost. They keep asking about every 5 minutes. They do
   not know the schedule, so their own window can call the account late. Connector 1.6.0 asks once per turn.
 - **Pages of an unfinished history** carry deals only. They change no balance, equity or position, do not move the turn, and at most 200 are taken per interval.
